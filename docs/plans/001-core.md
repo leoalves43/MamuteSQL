@@ -21,7 +21,7 @@ Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamut
 - [x] T7 search_path picker (2 clicks, per-tab session) + schema-aware autocomplete (tables/columns of path schemas, qualified and unqualified). Done: AC6 checked in browser with mock; driver tested on PG 9.6 and 17.
 - [x] T8 Safety: statement guard (DELETE/UPDATE without WHERE, DROP, TRUNCATE; also inside CTEs and EXPLAIN ANALYZE) with confirm dialog, env colour dot on tabs + top bar for prod/staging, read-only sessions (SET default_transaction_read_only). Done: AC7 checked in browser with mock; read-only verified on PG 9.6 and 17. Env colours not yet seen with a real registered server.
 - [x] T9 Export of query results: mamute-export (XLSX, CSV, JSON, SQL INSERTs, HTML, XML; 100k-row XLSX tested structurally), export_query command re-runs the statement uncapped, native save dialog, UI dialog. Done: AC4 covered by tests on the zip/sheet XML; NOT opened in Excel/LibreOffice (none installed here) and the real save dialog was not exercised by hand.
-- [x] T10 Object tree + DDL view + duplicate objects. Done: AC5.
-- [x] T11 AI: spike (R2), then Claude Code + Codex connectors, schema-only context. Done: spike doc + both connect.
-- [x] T12 Packaging (AppImage/deb first), startup benchmark. Done: AC8 measured and logged.
-- [x] T13 Splash art (owner's last item).
+- [x] T10 Object tree (schemas → grouped objects, filter), DDL view (table, view, matview, function, procedure) opened in a new tab, Duplicate table (same/other schema, structure or +data, FKs optional) as a reviewable script. Done: AC5 verified on PG 9.6 and 17 (copy DDL == source DDL after name normalisation; data and identity continue). Gaps: sequence/foreign-table DDL, triggers/grants/comments not copied (stated in the script header); UI seen only with mock backend.
+- [ ] T11 AI: spike (R2), then Claude Code + Codex connectors, schema-only context. Done: spike doc + both connect.
+- [ ] T12 Packaging (AppImage/deb first), startup benchmark. Done: AC8 measured and logged.
+- [ ] T13 Splash art (owner's last item).

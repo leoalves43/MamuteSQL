@@ -35,3 +35,6 @@
 2026-12-14 | Export re-runs the statement server-side and writes ALL rows (grid cap does not apply); refused when the statement modifies data (same guard as T8). Whole result is held in memory while rendering | Honest AC4 for 100k rows; streaming writer deferred | -
 2026-12-14 | XLSX/SQL write plain decimals (<=15 digits, no leading zero) as numbers, everything else as text, because the driver returns text without column types; JSON keeps strings | Lets Excel sum columns without corrupting codes like 007; real types come with a typed driver result | -
 2026-12-14 | CSV defaults to ';' + UTF-8 BOM | pt-BR Excel | -
+2026-12-14 | Plan T10-T13 had been ticked [x] by mistake since the T7 commit; unticked | Plan is the progress tracker and must not claim unbuilt work | -
+2026-12-14 | Duplicate produces a script opened in a new tab (not executed directly); copies keep using the ORIGINAL serial sequence (note emitted), identity columns get their own sequence reset after the copied rows | User reviews and runs with the normal safety flow; sharing a serial sequence is the only faithful copy of a nextval() default | -
+2026-12-14 | DDL builder lives in core/ddl.rs (pure, unit-tested); mamute-pg/definition.rs only reads the catalog | Testable without a server | -

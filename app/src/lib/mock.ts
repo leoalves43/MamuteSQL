@@ -1,9 +1,12 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import type {
+  CatalogObject,
+  DuplicateRequest,
   ExportSummary,
   Finding,
   ParamValue,
+  Script,
   ProbeRequest,
   ProbeResult,
   QueryOutcome,
@@ -92,5 +95,22 @@ export const mockApi: Api = {
   },
   async pickSavePath(defaultName): Promise<string | null> {
     return `/tmp/${defaultName}`;
+  },
+  async listObjects(_sessionId, schema): Promise<CatalogObject[]> {
+    return [
+      { schema, name: 'orders', kind: 'table' },
+      { schema, name: 'people', kind: 'table' },
+      { schema, name: 'v_orders', kind: 'view' },
+      { schema, name: 'sq', kind: 'sequence' },
+    ];
+  },
+  async objectDdl(_sessionId, schema, name): Promise<Script> {
+    return { sql: `-- mock DDL\nCREATE TABLE "${schema}"."${name}" (id integer);\n`, notes: [] };
+  },
+  async duplicateScript(_sessionId, request: DuplicateRequest): Promise<Script> {
+    return {
+      sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
+      notes: ['Mock script.'],
+    };
   },
 };

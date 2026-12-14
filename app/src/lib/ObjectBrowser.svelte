@@ -1,0 +1,196 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import { api } from './api';
+  import DuplicateDialog from './DuplicateDialog.svelte';
+  import { groupObjects, hasDdl } from './objects';
+  import type { CatalogObject, DuplicateRequest, ServerEntry } from './types';
+
+  interface Props {
+    server: ServerEntry;
+    database: string;
+    /** Opens `sql` in a new query tab of this database. */
+    onopenscript: (title: string, sql: string) => void;
+  }
+  let { server, database, onopenscript }: Props = $props();
+
+  let sessionId = $state<string | null>(null);
+  let schemas = $state<string[]>([]);
+  let loaded = $state<Record<string, CatalogObject[]>>({});
+  let open = $state<Record<string, boolean>>({});
+  let filter = $state('');
+  let duplicating = $state<CatalogObject | null>(null);
+  let error = $state('');
+
+  async function connect(): Promise<string> {
+    if (sessionId) return sessionId;
+    const id = await api.openSession(server.id, database);
+    sessionId = id;
+    return id;
+  }
+
+  async function reload() {
+    error = '';
+    try {
+      schemas = await api.listSchemas(await connect());
+      loaded = {};
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function toggle(schema: string) {
+    open[schema] = !open[schema];
+    if (!open[schema] || loaded[schema]) return;
+    try {
+      loaded[schema] = await api.listObjects(await connect(), schema);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function showDdl(object: CatalogObject) {
+    try {
+      const script = await api.objectDdl(await connect(), object.schema, object.name, object.kind);
+      onopenscript(`DDL ${object.name}`, script.sql);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function duplicate(request: DuplicateRequest) {
+    duplicating = null;
+    try {
+      const script = await api.duplicateScript(await connect(), request);
+      const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
+      onopenscript(`Copy ${request.new_name}`, notes + script.sql);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  $effect(() => {
+    // Only server/database may trigger this; reading sessionId here would loop (we write it).
+    void server.id;
+    void database;
+    untrack(() => {
+      const previous = sessionId;
+      sessionId = null;
+      if (previous) void api.closeSession(previous);
+      void reload();
+    });
+  });
+
+  onDestroy(() => {
+    if (sessionId) void api.closeSession(sessionId);
+  });
+</script>
+
+<section class="browser" aria-label="Objects of {database}">
+  <input
+    class="filter"
+    placeholder="Filter objects…"
+    bind:value={filter}
+    aria-label="Filter objects"
+  />
+  {#if error}<p class="error">{error}</p>{/if}
+  <ul>
+    {#each schemas as schema (schema)}
+      <li>
+        <button class="schema" onclick={() => toggle(schema)} aria-expanded={!!open[schema]}>
+          {open[schema] ? '▾' : '▸'}
+          {schema}
+        </button>
+        {#if open[schema]}
+          {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
+            <div class="group">{group.label} ({group.objects.length})</div>
+            {#each group.objects as object (object.kind + object.name)}
+              <div class="object">
+                <button
+                  class="name"
+                  disabled={!hasDdl(object.kind)}
+                  onclick={() => showDdl(object)}
+                  title={hasDdl(object.kind) ? 'Open DDL in a new tab' : 'DDL not supported yet'}
+                >
+                  {object.name}
+                </button>
+                {#if object.kind === 'table'}
+                  <button
+                    class="dup"
+                    onclick={() => (duplicating = object)}
+                    aria-label="Duplicate {object.name}"
+                  >
+                    Duplicate…
+                  </button>
+                {/if}
+              </div>
+            {/each}
+          {/each}
+        {/if}
+      </li>
+    {/each}
+  </ul>
+</section>
+
+{#if duplicating}
+  <DuplicateDialog
+    source={duplicating}
+    {schemas}
+    onsubmit={duplicate}
+    oncancel={() => (duplicating = null)}
+  />
+{/if}
+
+<style>
+  .browser {
+    border-top: 1px solid var(--border-subtle);
+    padding: var(--space-2);
+  }
+  .filter {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .schema,
+  .name {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: var(--space-1) var(--space-2);
+  }
+  .schema:hover,
+  .name:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  .group {
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: var(--space-1) var(--space-4);
+  }
+  .object {
+    display: flex;
+    align-items: center;
+    padding-left: var(--space-5);
+  }
+  .object:hover .dup,
+  .object:focus-within .dup {
+    visibility: visible;
+  }
+  .dup {
+    visibility: hidden;
+    font-size: 11px;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+  }
+  .name:disabled {
+    color: var(--text-muted);
+  }
+  .error {
+    color: var(--danger);
+    margin: var(--space-2) 0;
+  }
+</style>

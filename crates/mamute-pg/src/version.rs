@@ -16,6 +16,16 @@ impl ServerVersion {
         self.0 >= MIN_SUPPORTED
     }
 
+    /// `pg_attribute.attidentity` (identity columns) arrived in 10.
+    pub fn has_identity_columns(self) -> bool {
+        self.0 >= 100_000
+    }
+
+    /// `pg_attribute.attgenerated` (stored generated columns) arrived in 12.
+    pub fn has_generated_columns(self) -> bool {
+        self.0 >= 120_000
+    }
+
     /// `CREATE PROCEDURE` and `pg_proc.prokind` arrived in 11.
     pub fn has_procedures(self) -> bool {
         self.0 >= 110000
@@ -49,6 +59,12 @@ mod tests {
         assert!(old.is_supported() && !old.has_procedures());
         let new = ServerVersion::parse("170002").unwrap();
         assert!(new.has_procedures());
+        assert!(!old.has_identity_columns() && !old.has_generated_columns());
+        assert!(
+            ServerVersion(100_000).has_identity_columns()
+                && !ServerVersion(110_000).has_generated_columns()
+        );
+        assert!(new.has_generated_columns());
         assert!(!ServerVersion(90500).is_supported());
         assert_eq!(ServerVersion::parse("9.6.22"), None);
         assert_eq!(old.to_string(), "9.6.22");

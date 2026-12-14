@@ -1,6 +1,6 @@
 //! Database-agnostic types exchanged between the UI and a database driver.
 use crate::connection::SslMode;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// Everything needed to open one session; the password comes from the `SecretStore`.
@@ -25,7 +25,7 @@ impl fmt::Debug for ConnectionParams {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ObjectKind {
     Table,

@@ -10,6 +10,7 @@
     serverLabel,
     type ConnectionForm,
   } from './lib/connectionForm';
+  import ObjectBrowser from './lib/ObjectBrowser.svelte';
   import QueryTab from './lib/QueryTab.svelte';
   import ServerTree from './lib/ServerTree.svelte';
   import TabBar from './lib/TabBar.svelte';
@@ -46,13 +47,13 @@
   const serverOfTab = (tab: { serverId: string }) =>
     servers.find((server) => server.id === tab.serverId);
 
-  function openTab(server: ServerEntry, database: DatabaseEntry) {
-    const title = nextTitle(tabsState, databaseLabel(database));
+  function openTab(server: ServerEntry, database: DatabaseEntry, title?: string, sql = '') {
+    const tabTitle = title ?? nextTitle(tabsState, databaseLabel(database));
     const id = crypto.randomUUID();
     tabsState = addTab(tabsState, {
       id,
-      title,
-      sql: '',
+      title: tabTitle,
+      sql,
       serverId: server.id,
       database: database.name,
     });
@@ -106,6 +107,14 @@
         openTab(server, database);
       }}
     />
+    {#if selected}
+      <ObjectBrowser
+        server={selected.server}
+        database={selected.database.name}
+        onopenscript={(title, sql) =>
+          selected && openTab(selected.server, selected.database, title, sql)}
+      />
+    {/if}
     {#if servers.length === 0 && !loadError}
       <p class="muted hint">No servers yet. Press + to register one.</p>
     {/if}

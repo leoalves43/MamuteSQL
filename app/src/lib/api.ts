@@ -3,13 +3,17 @@ import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
+  CatalogObject,
+  DuplicateRequest,
   ExportFormat,
   ExportSummary,
   Finding,
+  ObjectKind,
   ParamValue,
   ProbeRequest,
   ProbeResult,
   QueryOutcome,
+  Script,
   ServerEntry,
   TableColumns,
 } from './types';
@@ -42,6 +46,9 @@ export interface Api {
     format: ExportFormat,
     path: string,
   ): Promise<ExportSummary>;
+  listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
+  objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
+  duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   /** Native "save as" dialog; null when the user cancels. */
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
 }
@@ -64,6 +71,10 @@ const tauriApi: Api = {
   checkSql: (sql) => invoke('check_sql', { sql }),
   exportQuery: (sessionId, sql, prefix, values, format, path) =>
     invoke('export_query', { sessionId, sql, prefix, values, format, path }),
+  listObjects: (sessionId, schema) => invoke('list_objects', { sessionId, schema }),
+  objectDdl: (sessionId, schema, name, kind) =>
+    invoke('object_ddl', { sessionId, schema, name, kind }),
+  duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

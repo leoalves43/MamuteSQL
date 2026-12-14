@@ -79,3 +79,26 @@ export interface ExportSummary {
   rows: number;
   path: string;
 }
+
+export type ObjectKind =
+  'table' | 'view' | 'materialized_view' | 'sequence' | 'foreign_table' | 'function' | 'procedure';
+
+export interface CatalogObject {
+  schema: string;
+  name: string;
+  kind: ObjectKind;
+}
+
+export interface Script {
+  sql: string;
+  notes: string[];
+}
+
+export interface DuplicateRequest {
+  schema: string;
+  name: string;
+  target_schema: string;
+  new_name: string;
+  include_data: boolean;
+  include_foreign_keys: boolean;
+}

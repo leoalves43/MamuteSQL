@@ -5,11 +5,13 @@ use crate::service::{
 };
 use crate::sessions::SessionRegistry;
 use mamute_core::connection::ServerEntry;
-use mamute_core::driver::TableColumns;
+use mamute_core::ddl::{DuplicateOptions, Script};
+use mamute_core::driver::{CatalogObject, ObjectKind, TableColumns};
 use mamute_core::params::ParamValue;
 use mamute_core::safety::{find_risks, Finding};
 use mamute_export::Format;
 use mamute_pg::PgSession;
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;
 use tauri::State;
@@ -195,4 +197,67 @@ pub async fn export_query(
     tauri::async_runtime::spawn_blocking(move || export_first_result(&sets, &format, &path))
         .await
         .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub async fn list_objects(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+) -> Result<Vec<CatalogObject>, String> {
+    sessions
+        .get(&session_id)?
+        .list_objects(&schema)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn object_ddl(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+    kind: ObjectKind,
+) -> Result<Script, String> {
+    sessions
+        .get(&session_id)?
+        .object_ddl(&schema, &name, kind)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// What the "Duplicate…" dialog collects.
+#[derive(Debug, Deserialize)]
+pub struct DuplicateRequest {
+    schema: String,
+    name: String,
+    target_schema: String,
+    new_name: String,
+    include_data: bool,
+    include_foreign_keys: bool,
+}
+
+/// Builds the copy script only; the UI opens it in a tab so the user reviews it before running.
+#[tauri::command]
+pub async fn duplicate_script(
+    sessions: Sessions<'_>,
+    session_id: String,
+    request: DuplicateRequest,
+) -> Result<Script, String> {
+    let options = DuplicateOptions {
+        include_data: request.include_data,
+        include_foreign_keys: request.include_foreign_keys,
+    };
+    sessions
+        .get(&session_id)?
+        .duplicate_script(
+            &request.schema,
+            &request.name,
+            &request.target_schema,
+            &request.new_name,
+            options,
+        )
+        .await
+        .map_err(|error| error.to_string())
 }
