@@ -21,7 +21,7 @@ Per-connection color (prod red); confirm `UPDATE/DELETE` without `WHERE` and `DR
 ## Acceptance criteria (testable)
 - AC1: Register 2 databases of one host in one dialog; tree shows them under the server alias, not the IP.
 - AC2: Open 5 query tabs; closing/reordering behaves like a browser; unsaved tabs survive restart.
-- AC3: `select :id, '{}'::jsonb` prompts for `id` only; changing prefix to `@` moves the prompt accordingly.
+- AC3: `select :id, '{}'::jsonb` prompts for `id` only; `::` is always the Postgres cast and stays intact in the text (as in EMS); changing prefix to `@` moves the prompt accordingly.
 - AC4: 100k-row result exports to a valid `.xlsx` that Excel/LibreOffice open without repair.
 - AC5: Duplicate a table (structure only, and structure+data) into the same or another schema; DDL matches the source.
 - AC6: Switching search_path is reachable in ≤2 interactions and reflected in autocomplete.

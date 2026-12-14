@@ -4,6 +4,7 @@ description = "Result-set exporters: XLSX, CSV, JSON, SQL, HTML, XML."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 authors.workspace = true
 
 [lints]

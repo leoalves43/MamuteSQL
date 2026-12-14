@@ -18,3 +18,4 @@
 2026-12-14 | AI via provider trait: CLI default, API optional; no paid calls in dev/tests (fake provider) | Owner wants zero usage cost | -
 2026-12-14 | Repo = APP/ (git init, name MamuteSQL). Credentials file "BD Embras" is git-ignored; no remote created | Avoid leaking creds / publishing before owner says | -
 2026-12-14 | Rust installed with rustup (minimal + clippy + rustfmt) in ~/.cargo; --no-modify-path | Owner OK; no system changes | -
+2026-12-14 | Param parser: doubled prefix run (:: @@) is an operator, never a parameter; $1 positional, strings, comments, dollar-quotes ignored. Known gap: array slice a[lo:hi] with identifiers reads :hi as a parameter | Owner: :: is cast like EMS | -

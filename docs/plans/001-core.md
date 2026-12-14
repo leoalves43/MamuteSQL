@@ -13,7 +13,7 @@ Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamut
 
 ## Tasks (one task = one commit; mark [x] when done)
 - [x] T1 Scaffold: workspace, LICENSE (Apache-2.0), DESIGN.md (pure-black tokens), fmt/clippy/prettier, `cargo test` green. Files: Cargo.toml, LICENSE, DESIGN.md, crates/*. Done: lint+test pass on empty crates.
-- [ ] T2 Param parser: `:name` with configurable prefix; ignores `::`, strings, comments, dollar-quotes. Files: mamute-core/src/params.rs. Done: AC3 tests incl. edge cases.
+- [x] T2 Param parser: `:name` with configurable prefix; ignores `::`, strings, comments, dollar-quotes. Files: mamute-core/src/params.rs. Done: AC3 tests incl. edge cases.
 - [ ] T3 Connection model + alias (server and database) + store + keyring wrapper. Files: mamute-core/src/connection*.rs. Done: round-trip test; no plaintext password on disk.
 - [ ] T4 Driver trait + Postgres driver: connect, list dbs/schemas/objects, run query, cancel. Own catalog queries. Files: mamute-pg. Done: integration tests vs a containerized Postgres.
 - [ ] T5 Tauri shell + registration screen (several DBs per server, schema selection). Done: AC1.

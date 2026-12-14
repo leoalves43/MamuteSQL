@@ -4,6 +4,7 @@ description = "AiProvider trait with CLI and API backends (Claude Code, OpenAI C
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 authors.workspace = true
 
 [lints]
