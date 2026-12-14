@@ -1,9 +1,11 @@
 //! Thin Tauri adapters; errors cross the IPC boundary as plain strings the UI can show.
+use crate::ai::{schemas_in_path, AiService, AskRequest, ProviderInfo};
 use crate::service::{
     export_first_result, parameter_names, prepare_sql, ConnectionService, ExportSummary,
     ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
 };
 use crate::sessions::SessionRegistry;
+use mamute_ai::AiReply;
 use mamute_core::connection::ServerEntry;
 use mamute_core::ddl::{DuplicateOptions, Script};
 use mamute_core::driver::{CatalogObject, ObjectKind, TableColumns};
@@ -260,4 +262,29 @@ pub async fn duplicate_script(
         )
         .await
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn ai_providers(ai: State<'_, AiService>) -> Result<Vec<ProviderInfo>, String> {
+    Ok(ai.list().await)
+}
+
+/// Sends the request plus the schema (names only, never rows) of the tab's search_path.
+#[tauri::command]
+pub async fn ai_ask(
+    ai: State<'_, AiService>,
+    sessions: Sessions<'_>,
+    session_id: String,
+    request: AskRequest,
+) -> Result<AiReply, String> {
+    let session = sessions.get(&session_id)?;
+    let (path, existing) = (
+        session.search_path().await.map_err(|e| e.to_string())?,
+        session.list_schemas().await.map_err(|e| e.to_string())?,
+    );
+    let schema = session
+        .list_columns(&schemas_in_path(&path, &existing))
+        .await
+        .map_err(|e| e.to_string())?;
+    ai.ask(request, schema).await
 }

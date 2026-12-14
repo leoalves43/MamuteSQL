@@ -38,3 +38,5 @@
 2026-12-14 | Plan T10-T13 had been ticked [x] by mistake since the T7 commit; unticked | Plan is the progress tracker and must not claim unbuilt work | -
 2026-12-14 | Duplicate produces a script opened in a new tab (not executed directly); copies keep using the ORIGINAL serial sequence (note emitted), identity columns get their own sequence reset after the copied rows | User reviews and runs with the normal safety flow; sharing a serial sequence is the only faithful copy of a nextval() default | -
 2026-12-14 | DDL builder lives in core/ddl.rs (pure, unit-tested); mamute-pg/definition.rs only reads the catalog | Testable without a server | -
+2026-12-14 | AI v1 = CLI providers only (plain subprocess, prompt via stdin, tools/sandbox off); API backends deferred | CLI is zero marginal cost and the owner'"'"'s stated default; ACP/protocol servers add complexity for no v1 gain | -
+2026-12-14 | No real AI call made during development; live test is #[ignore] | Owner rule: no paid calls in dev/tests | -

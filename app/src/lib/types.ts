@@ -102,3 +102,21 @@ export interface DuplicateRequest {
   include_data: boolean;
   include_foreign_keys: boolean;
 }
+
+export interface AiProviderInfo {
+  id: string;
+  label: string;
+  available: boolean;
+}
+
+export interface AiRequest {
+  provider_id: string;
+  task: string;
+  current_sql: string | null;
+  last_error: string | null;
+}
+
+export interface AiReply {
+  text: string;
+  sql: string | null;
+}

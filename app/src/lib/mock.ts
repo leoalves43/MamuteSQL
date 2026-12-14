@@ -1,6 +1,8 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import type {
+  AiProviderInfo,
+  AiReply,
   CatalogObject,
   DuplicateRequest,
   ExportSummary,
@@ -112,5 +114,15 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async aiProviders(): Promise<AiProviderInfo[]> {
+    return [
+      { id: 'claude-code', label: 'Claude Code', available: true },
+      { id: 'codex', label: 'OpenAI Codex', available: false },
+    ];
+  },
+  async aiAsk(_sessionId, request): Promise<AiReply> {
+    const sql = 'select * from geo.people limit 10;';
+    return { text: `Mock answer to "${request.task}":\n\`\`\`sql\n${sql}\n\`\`\``, sql };
   },
 };

@@ -3,6 +3,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
+  AiProviderInfo,
+  AiReply,
+  AiRequest,
   CatalogObject,
   DuplicateRequest,
   ExportFormat,
@@ -49,6 +52,8 @@ export interface Api {
   listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
+  aiProviders(): Promise<AiProviderInfo[]>;
+  aiAsk(sessionId: string, request: AiRequest): Promise<AiReply>;
   /** Native "save as" dialog; null when the user cancels. */
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
 }
@@ -75,6 +80,8 @@ const tauriApi: Api = {
   objectDdl: (sessionId, schema, name, kind) =>
     invoke('object_ddl', { sessionId, schema, name, kind }),
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
+  aiProviders: () => invoke('ai_providers'),
+  aiAsk: (sessionId, request) => invoke('ai_ask', { sessionId, request }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

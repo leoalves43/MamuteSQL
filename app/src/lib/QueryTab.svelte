@@ -2,6 +2,8 @@
   import { onDestroy, onMount } from 'svelte';
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
+  import AiPanel from './AiPanel.svelte';
+  import { pickProvider, sqlForPrompt } from './aiProvider';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import { buildFormat, defaultFileName, type ExportChoice } from './exportFormat';
@@ -11,7 +13,14 @@
   import { loadableSchemas } from './searchPath';
   import { buildSqlSchema } from './sqlSchema';
   import type { QueryTab } from './tabs';
-  import type { Environment, Finding, ParamValue, QueryOutcome } from './types';
+  import type {
+    AiProviderInfo,
+    AiReply,
+    Environment,
+    Finding,
+    ParamValue,
+    QueryOutcome,
+  } from './types';
   import VirtualGrid from './VirtualGrid.svelte';
 
   interface Props {
@@ -39,6 +48,12 @@
   let lastValues = $state<Record<string, ParamValue>>({});
   // The statement behind the visible result: export runs it again to get every row.
   let lastRun = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
+  let aiOpen = $state(false);
+  let aiProviders = $state<AiProviderInfo[]>([]);
+  let aiProviderId = $state<string | null>(null);
+  let aiBusy = $state(false);
+  let aiReply = $state<AiReply | null>(null);
+  let aiError = $state('');
   let exporting = $state(false);
   let exportNote = $state('');
   let confirming = $state<{
@@ -178,16 +193,72 @@
     }
   }
 
+  const AI_PROVIDER_KEY = 'mamute.aiProvider';
+
+  async function toggleAi() {
+    aiOpen = !aiOpen;
+    if (!aiOpen || aiProviders.length > 0) return;
+    try {
+      aiProviders = await api.aiProviders();
+      aiProviderId = pickProvider(aiProviders, localStorage.getItem(AI_PROVIDER_KEY));
+    } catch (failure) {
+      aiError = String(failure);
+    }
+  }
+
+  function chooseAiProvider(id: string) {
+    aiProviderId = id;
+    localStorage.setItem(AI_PROVIDER_KEY, id);
+  }
+
+  async function askAi(task: string) {
+    if (!aiProviderId) return;
+    aiBusy = true;
+    aiError = '';
+    try {
+      const id = await connect();
+      const request = {
+        provider_id: aiProviderId,
+        task,
+        current_sql: sqlForPrompt(editor?.text() ?? ''),
+        last_error: error || null,
+      };
+      aiReply = await api.aiAsk(id, request);
+    } catch (failure) {
+      aiReply = null;
+      aiError = String(failure);
+    } finally {
+      aiBusy = false;
+    }
+  }
+
   const cancel = () => (sessionId ? api.cancelQuery(sessionId) : Promise.resolve());
 </script>
 
 <section class="pane {environment ?? ''}" hidden={!active}>
+  {#if aiOpen}
+    <AiPanel
+      providers={aiProviders}
+      providerId={aiProviderId}
+      busy={aiBusy}
+      reply={aiReply}
+      error={aiError}
+      onprovider={chooseAiProvider}
+      onask={askAi}
+      oninsert={(sql) => {
+        editor?.setText(sql);
+        editor?.focus();
+      }}
+      onclose={() => (aiOpen = false)}
+    />
+  {/if}
   <div class="toolbar">
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
       Export…
     </button>
+    <button onclick={toggleAi} aria-pressed={aiOpen}>Ask AI</button>
     {#if environment && environment !== 'dev'}<span class="badge {environment}">
         {environment}
       </span>{/if}

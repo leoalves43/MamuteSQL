@@ -11,6 +11,10 @@ export interface EditorHandle {
   /** The selection when there is one, otherwise the whole text. */
   sqlToRun(): string;
   focus(): void;
+  /** The whole text, ignoring any selection (what the AI assistant gets as context). */
+  text(): string;
+  /** Replaces the whole text (an AI suggestion the user chose to insert). */
+  setText(text: string): void;
   /** Replaces the tables/columns offered by autocomplete. */
   setSchema(namespace: SqlNamespace): void;
   destroy(): void;
@@ -91,6 +95,9 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
       return from === to ? view.state.doc.toString() : view.state.sliceDoc(from, to);
     },
     focus: () => view.focus(),
+    text: () => view.state.doc.toString(),
+    setText: (text) =>
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
     setSchema: (namespace) =>
       view.dispatch({ effects: language.reconfigure(sqlLanguage(namespace)) }),
     destroy: () => view.destroy(),
