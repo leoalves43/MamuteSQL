@@ -1,0 +1,10 @@
+[package]
+name = "mamute-pg"
+description = "PostgreSQL driver behind the core Driver trait; version-aware catalog queries (min 9.6)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true

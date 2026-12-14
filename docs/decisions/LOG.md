@@ -1,0 +1,20 @@
+# Decisions (append-only): date | decision | why | supersedes
+2026-12-14 | Project is a Linux-first, multi-platform, open-source SQL client; PostgreSQL first, other DBs later via a driver interface | Owner wants DBeaver's multi-DB breadth without its UI | -
+2026-12-14 | Working name: Tusk (owner proposed Tusk43). SUPERSEDED | Elephant mascot of Postgres; NOTE Shape-Machine/tusk-gnome and tusk-macos already exist in same niche | -
+2026-12-14 | EMS license.txt:34 forbids reverse engineering. Owner (licensee) chose to allow analysis for personal use, no redistribution | Owner's decision and risk. Rule: behavior is reimplemented, never copied code/assets/icons/strings | -
+2026-12-14 | Open-source release must stay clean-room: nothing derived from EMS binary goes into the repo | Avoid license contamination if published | -
+2026-12-14 | Beekeeper Studio is GPL: read for ideas, do not paste code unless Tusk license is compatible | License hygiene | -
+2026-12-14 | Name: Mamute (owner choice over Tusk/Tusk43) | Tusk collides with tusk-gnome/tusk-macos; Mamute has no PostgreSQL-client collision (caelum/mamute is a Java Q&A engine) | Working name Tusk
+2026-12-14 | Owner authorizes REA analysis of PgManager.exe for personal use | Better function analysis; clean-room rule above still applies | -
+2026-12-14 | v1 AI = Claude Code + OpenAI Codex only | Owner priority | -
+2026-12-14 | ER diagram and schema compare deferred to v2 | Owner OK with it | -
+2026-12-14 | PROPOSED (needs PLAN approval): Rust core + Tauri 2 UI + CodeMirror 6; license MIT OR Apache-2.0 | Light, single binary, cross-OS, no Electron; Rust-ecosystem license norm | -
+2026-12-14 | EMS analysis via 'strings' (Ghidra timed out at 330 s on 127 MB PE). 265 catalog queries kept in ../referencias/ems-catalog-queries.txt, OUTSIDE APP/ and never committed | Reference only: write Mamute's own queries, do not paste | -
+2026-12-14 | License: Apache-2.0 | Owner choice | proposal MIT OR Apache-2.0
+2026-12-14 | Stack approved: Rust core + Tauri 2 UI + CodeMirror 6 | Owner "ok" | PROPOSED entry
+2026-12-14 | v2: data import, dump generation, table-level export wizard (plus compare/ER). v1 keeps exporting query results to XLSX/CSV/JSON | Smallest reversible reading of owner's note; flagged as open question | -
+2026-12-14 | Splash art deferred to the very end of the project | Owner request | -
+2026-12-14 | Minimum PostgreSQL 9.6 (Embras server is 9.6.22, connection validated read-only; server accepts SSL and non-SSL) | Real target server | PG12+ proposal
+2026-12-14 | AI via provider trait: CLI default, API optional; no paid calls in dev/tests (fake provider) | Owner wants zero usage cost | -
+2026-12-14 | Repo = APP/ (git init, name MamuteSQL). Credentials file "BD Embras" is git-ignored; no remote created | Avoid leaking creds / publishing before owner says | -
+2026-12-14 | Rust installed with rustup (minimal + clippy + rustfmt) in ~/.cargo; --no-modify-path | Owner OK; no system changes | -

@@ -1,0 +1,35 @@
+features[34]{area,feature,priority}:
+  connection,Register-DB wizard with SSH/SSL/HTTP tunnel,essential
+  connection,Several databases of one server in one screen,essential
+  connection,Alias for server AND database (display name),essential
+  connection,Host/DB tree with recent objects and tree search,essential
+  editor,Query tabs like a browser,essential
+  editor,Parameters with configurable prefix (default colon),essential
+  editor,Execute script editor with script explorer,essential
+  editor,Favorite queries and query log,desirable
+  editor,Query plan viewer,desirable
+  editor,Visual query builder (Design Query),optional
+  data,Grid with sort/group/filter and filter builder,essential
+  data,Export to XLSX CSV JSON SQL HTML XML PDF,essential
+  data,Import from CSV XLSX,desirable
+  data,BLOB viewer (text json xml image hex),optional
+  data,Master-detail grid levels,optional
+  objects,Table editor (columns FK checks indexes triggers rules policies),essential
+  objects,Duplicate Object wizard (table view procedure etc),essential
+  objects,Editors for views functions procedures sequences types domains,essential
+  objects,DDL view for any object,essential
+  objects,Dependency tree,desirable
+  objects,Search in metadata,desirable
+  tools,Compare Databases + sync script,desirable
+  tools,Extract/Copy Database,desirable
+  tools,Database Designer (ER diagram + reverse engineering),desirable
+  tools,Backup/Restore via pg_dump/pg_restore,desirable
+  tools,Analyze Vacuum Reindex Cluster Truncate,desirable
+  tools,SQL Monitor,optional
+  tools,Version control of schema (CVS SVN TFS),skip
+  tools,Report designer and print metadata,skip
+  server,Instance manager: connections locks prepared tx logfile,desirable
+  server,Config editor incl pg_hba and ident,optional
+  security,Users groups roles and Grant manager,desirable
+  prefs,Code completion SQL formatter color schemes key mapping,essential
+  prefs,Save/transfer settings,optional

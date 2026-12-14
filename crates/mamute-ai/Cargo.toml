@@ -1,0 +1,10 @@
+[package]
+name = "mamute-ai"
+description = "AiProvider trait with CLI and API backends (Claude Code, OpenAI Codex)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true

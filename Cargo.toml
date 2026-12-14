@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["crates/mamute-core", "crates/mamute-pg", "crates/mamute-export", "crates/mamute-ai"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["LeoAlves43"]
+repository = "https://github.com/LeoAlves43/MamuteSQL"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }

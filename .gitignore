@@ -1,0 +1,7 @@
+BD Embras
+.env
+.env.*
+*.secret
+target/
+node_modules/
+dist/

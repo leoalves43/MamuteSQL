@@ -1,0 +1,29 @@
+do beekeper:
+
+- eu gosto do visual minimalista
+- o editor sql usando quase a tela toda
+- modo escuro (preto e não grafite escuro como outros)
+
+do dbeaver:
+- gosto de funcionar com varios tipos de bancos de dados
+- exporta para varios tipos de arquivos
+- visual simples, leve e intuitivo
+
+do datagrip:
+- gosto da conexão com IAs
+- esquema de cores do editor sql
+- auto completar do codigo
+- poder selecionar quais bancos e schemas vou usar de determinada conexão
+- organização de objetos do banco
+- facilidade em alterar o search path
+
+do ems sql manager:
+- tela de registro de conexão com banco de dados
+- poder conectar em mais de um do mesmo servidor usando uma tela só
+- editor sql se dividir em abas igual um browser
+- exportar para xlsx (uso muito)
+- configurar qual caracter vou usar como parametro (geralmente uso :)
+- gostaria também que na hora que for configurar uma conexão poder criar "alias", um nome pra exibição, não só pro banco de dados mas pro servidor também, pois preciso ficar lembrando o ip dos servidores pra saber onde está tal banco
+- função de duplicar tableas,procedures, views e etc
+- tela de resultados de sql executados
+- tela de log, com sqls executados

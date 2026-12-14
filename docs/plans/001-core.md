@@ -1,0 +1,27 @@
+# Plan 001 — Mamute core (DRAFT, awaiting approval). Spec: ../specs/001-core.md
+
+## Architecture delta (greenfield)
+Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamute-pg` (Postgres driver behind `Driver` trait), `crates/mamute-export`, `crates/mamute-ai`, `app/` (Tauri 2 + TS/CodeMirror 6). Third-party libs wrapped behind own traits; dependencies injected. Logs in TOON/JSON.
+
+## Risks
+- R1 WebKitGTK grid lag on huge results -> virtualized grid, stream rows in pages (verify with AC8-style benchmark in T6).
+- R2 AI: `AiProvider` trait with two backends, CLI (default, zero marginal cost, uses owner's logged-in Claude Code / Codex) and API (optional, off by default). Dev/tests use a `FakeAiProvider`, never real calls. Spike before T11 to learn how DataGrip-style CLI integration works (ACP or plain subprocess).
+- R3 Credentials: keyring crate behavior differs per OS; fall back to explicit encrypted file only with owner OK.
+- R4 Irreversible: publishing repo/license (Apache-2.0 header policy). No publish before owner says so.
+- R5 Minimum server is PostgreSQL 9.6 (Embras runs 9.6.22, validated 2026-12-14). Catalog queries must be version-aware: no pg_sequence/procedures/generated cols before 10/11/12. Integration tests run PG 9.6 AND a current PG in Docker.
+- R6 (resolved 2026-12-14) Rust 1.100.1 installed via rustup in ~/.cargo (owner must have ~/.cargo/bin in PATH).
+
+## Tasks (one task = one commit; mark [x] when done)
+- [x] T1 Scaffold: workspace, LICENSE (Apache-2.0), DESIGN.md (pure-black tokens), fmt/clippy/prettier, `cargo test` green. Files: Cargo.toml, LICENSE, DESIGN.md, crates/*. Done: lint+test pass on empty crates.
+- [ ] T2 Param parser: `:name` with configurable prefix; ignores `::`, strings, comments, dollar-quotes. Files: mamute-core/src/params.rs. Done: AC3 tests incl. edge cases.
+- [ ] T3 Connection model + alias (server and database) + store + keyring wrapper. Files: mamute-core/src/connection*.rs. Done: round-trip test; no plaintext password on disk.
+- [ ] T4 Driver trait + Postgres driver: connect, list dbs/schemas/objects, run query, cancel. Own catalog queries. Files: mamute-pg. Done: integration tests vs a containerized Postgres.
+- [ ] T5 Tauri shell + registration screen (several DBs per server, schema selection). Done: AC1.
+- [ ] T6 Browser-like query tabs + CodeMirror + virtualized result grid. Done: AC2.
+- [ ] T7 search_path switcher + schema-aware autocomplete. Done: AC6.
+- [ ] T8 Safety: dangerous-statement guard, env color, read-only. Done: AC7.
+- [ ] T9 Result export XLSX/CSV/JSON (+SQL/HTML/XML). Done: AC4.
+- [x] T10 Object tree + DDL view + duplicate objects. Done: AC5.
+- [x] T11 AI: spike (R2), then Claude Code + Codex connectors, schema-only context. Done: spike doc + both connect.
+- [x] T12 Packaging (AppImage/deb first), startup benchmark. Done: AC8 measured and logged.
+- [x] T13 Splash art (owner's last item).
