@@ -30,3 +30,5 @@
 2026-12-14 | Browser test caught: virtual grid needs every flex/grid ancestor bounded (min-height 0, fixed grid row); otherwise all 100k rows render | Regression guard: re-run the 100k-row check when touching layout | -
 2026-12-14 | search_path is per query-tab session (SET on that connection), not persisted; clicking a schema moves it to the front of the path | Mirrors DataGrip "current schema"; avoids touching server/role defaults | -
 2026-12-14 | Autocomplete loads columns only for schemas on the search path (qualified + unqualified names); a tab connects when first shown | Keeps big databases cheap; restoring N tabs does not open N connections | -
+2026-12-14 | Statement guard is text-based and conservative (no server call); it is a slip-catcher, not a security control. Read-only = session SET default_transaction_read_only, which the user can undo; real protection needs a read-only DB role | Honest limits, documented in safety.rs and set_read_only | -
+2026-12-14 | Lexical scanner moved to core/lex.rs, shared by params.rs and safety.rs | No duplicated quote/comment/dollar-quote handling | -

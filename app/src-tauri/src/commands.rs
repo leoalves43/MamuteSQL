@@ -7,6 +7,7 @@ use crate::sessions::SessionRegistry;
 use mamute_core::connection::ServerEntry;
 use mamute_core::driver::TableColumns;
 use mamute_core::params::ParamValue;
+use mamute_core::safety::{find_risks, Finding};
 use mamute_pg::PgSession;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -65,6 +66,12 @@ pub async fn open_session(
     let session = PgSession::connect(&params)
         .await
         .map_err(|error| error.to_string())?;
+    if service.is_read_only(&server_id) {
+        session
+            .set_read_only()
+            .await
+            .map_err(|error| error.to_string())?;
+    }
     Ok(sessions.insert(session))
 }
 
@@ -158,4 +165,10 @@ pub async fn list_columns(
         .list_columns(&schemas)
         .await
         .map_err(|error| error.to_string())
+}
+
+/// Statements in `sql` that deserve a confirmation (DELETE/UPDATE without WHERE, DROP, TRUNCATE).
+#[tauri::command]
+pub fn check_sql(sql: String) -> Vec<Finding> {
+    find_risks(&sql)
 }

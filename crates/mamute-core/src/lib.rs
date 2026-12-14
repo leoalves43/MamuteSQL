@@ -3,5 +3,7 @@ pub mod book;
 pub mod connection;
 pub mod driver;
 pub mod identifiers;
+mod lex;
 pub mod params;
+pub mod safety;
 pub mod secrets;

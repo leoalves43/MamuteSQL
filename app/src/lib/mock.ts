@@ -1,6 +1,7 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import type {
+  Finding,
   ParamValue,
   ProbeRequest,
   ProbeResult,
@@ -78,5 +79,11 @@ export const mockApi: Api = {
   },
   async listColumns(_sessionId, schemas): Promise<TableColumns[]> {
     return mockTables.filter((table) => schemas.includes(table.schema));
+  },
+  async checkSql(sql: string): Promise<Finding[]> {
+    // Crude stand-in for the Rust detector, enough to exercise the dialog in a browser.
+    return /^\s*delete\s+from\s+\w+\s*;?\s*$/i.test(sql)
+      ? [{ statement: 1, risk: { kind: 'delete_without_where' } }]
+      : [];
   },
 };

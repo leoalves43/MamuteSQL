@@ -2,21 +2,25 @@
   import { onDestroy, onMount } from 'svelte';
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
+  import ConfirmDialog from './ConfirmDialog.svelte';
   import ParamsDialog from './ParamsDialog.svelte';
+  import { describeFinding } from './risks';
   import SearchPathBar from './SearchPathBar.svelte';
   import { loadableSchemas } from './searchPath';
   import { buildSqlSchema } from './sqlSchema';
   import type { QueryTab } from './tabs';
-  import type { ParamValue, QueryOutcome } from './types';
+  import type { Environment, Finding, ParamValue, QueryOutcome } from './types';
   import VirtualGrid from './VirtualGrid.svelte';
 
   interface Props {
     tab: QueryTab;
     active: boolean;
     prefix: string;
+    environment?: Environment;
+    readOnly?: boolean;
     onsql: (sql: string) => void;
   }
-  let { tab, active, prefix, onsql }: Props = $props();
+  let { tab, active, prefix, environment, readOnly = false, onsql }: Props = $props();
 
   let host: HTMLDivElement;
   let editor: EditorHandle | undefined;
@@ -31,6 +35,11 @@
   let shownSet = $state(0);
   let asking = $state<{ sql: string; names: string[] } | null>(null);
   let lastValues = $state<Record<string, ParamValue>>({});
+  let confirming = $state<{
+    sql: string;
+    values: Record<string, ParamValue>;
+    findings: Finding[];
+  } | null>(null);
 
   let current = $derived(outcome?.sets[shownSet]);
 
@@ -90,10 +99,27 @@
     try {
       const names = await api.queryParams(sql, prefix);
       if (names.length > 0) asking = { sql, names };
-      else await execute(sql, {});
+      else await guardedExecute(sql, {});
     } catch (failure) {
       error = String(failure);
     }
+  }
+
+  /** Asks for confirmation first when the SQL could wipe data by accident. */
+  async function guardedExecute(sql: string, values: Record<string, ParamValue>) {
+    try {
+      const findings = await api.checkSql(sql);
+      if (findings.length > 0) confirming = { sql, values, findings };
+      else await execute(sql, values);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function confirmedRun() {
+    const pending = confirming;
+    confirming = null;
+    if (pending) await execute(pending.sql, pending.values);
   }
 
   async function execute(sql: string, values: Record<string, ParamValue>) {
@@ -115,16 +141,20 @@
     const pending = asking;
     asking = null;
     lastValues = values;
-    if (pending) await execute(pending.sql, values);
+    if (pending) await guardedExecute(pending.sql, values);
   }
 
   const cancel = () => (sessionId ? api.cancelQuery(sessionId) : Promise.resolve());
 </script>
 
-<section class="pane" hidden={!active}>
+<section class="pane {environment ?? ''}" hidden={!active}>
   <div class="toolbar">
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
+    {#if environment && environment !== 'dev'}<span class="badge {environment}">
+        {environment}
+      </span>{/if}
+    {#if readOnly}<span class="badge readonly">read-only</span>{/if}
     <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
     <span class="muted status">
       {#if running}Running…{:else if current}
@@ -159,6 +189,16 @@
   {/if}
 </section>
 
+{#if confirming}
+  <ConfirmDialog
+    title="Run anyway?"
+    lines={confirming.findings.map(describeFinding)}
+    confirmLabel="Run anyway"
+    onconfirm={confirmedRun}
+    oncancel={() => (confirming = null)}
+  />
+{/if}
+
 {#if asking}
   <ParamsDialog
     names={asking.names}
@@ -177,6 +217,30 @@
   }
   .pane[hidden] {
     display: none;
+  }
+  .pane.prod {
+    box-shadow: inset 0 3px 0 var(--env-prod);
+  }
+  .pane.staging {
+    box-shadow: inset 0 3px 0 var(--env-staging);
+  }
+  .badge {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .badge.prod {
+    color: var(--env-prod);
+    border-color: var(--env-prod);
+  }
+  .badge.staging {
+    color: var(--env-staging);
+    border-color: var(--env-staging);
+  }
+  .badge.readonly {
+    color: var(--text-muted);
   }
   .toolbar {
     display: flex;

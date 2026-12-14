@@ -55,6 +55,17 @@ impl PgSession {
         Ok(collect_result_sets(messages))
     }
 
+    /// Makes every transaction of this session read-only. A safety net against slips, not a
+    /// security boundary: the user can `SET` it back, so real protection is a read-only role.
+    pub async fn set_read_only(&self) -> Result<(), DriverError> {
+        let statement = "set default_transaction_read_only = on";
+        self.client
+            .simple_query(statement)
+            .await
+            .map_err(|error| driver_error("set_read_only", &error))?;
+        Ok(())
+    }
+
     /// Asks the server to cancel the statement currently running on this session.
     pub async fn cancel(&self) -> Result<(), DriverError> {
         let token = self.client.cancel_token();

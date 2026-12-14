@@ -154,6 +154,12 @@ impl ConnectionService {
         })
     }
 
+    pub fn is_read_only(&self, server_id: &str) -> bool {
+        self.book()
+            .get(server_id)
+            .is_some_and(|server| server.read_only)
+    }
+
     fn saved_password(&self, id: &str) -> Result<String, String> {
         match self.secrets.load(id).map_err(|error| error.to_string())? {
             Some(password) => Ok(password),
@@ -312,5 +318,20 @@ mod tests {
             .unwrap_err()
             .contains("exactly one"));
         assert!(parameter_names("x", "z").unwrap_err().contains("'z'"));
+    }
+
+    #[test]
+    fn is_read_only_reflects_the_registered_flag_and_defaults_to_false() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, _) = service(&dir);
+        let mut locked = entry("ro");
+        locked.read_only = true;
+        service.save(locked, None).unwrap();
+        service.save(entry("rw"), None).unwrap();
+        assert!(
+            service.is_read_only("ro")
+                && !service.is_read_only("rw")
+                && !service.is_read_only("missing")
+        );
     }
 }

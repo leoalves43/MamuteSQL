@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { QueryTab } from './tabs';
+  import type { Environment } from './types';
 
   interface Props {
     tabs: QueryTab[];
     activeId: string | null;
+    environmentOf: (tab: QueryTab) => Environment | undefined;
     onactivate: (id: string) => void;
     onclose: (id: string) => void;
     onmove: (id: string, toIndex: number) => void;
   }
-  let { tabs, activeId, onactivate, onclose, onmove }: Props = $props();
+  let { tabs, activeId, environmentOf, onactivate, onclose, onmove }: Props = $props();
 
   let draggingId = $state<string | null>(null);
 
@@ -36,6 +38,7 @@
       onkeydown={(event) => event.key === 'Enter' && onactivate(tab.id)}
       onauxclick={(event) => event.button === 1 && onclose(tab.id)}
     >
+      <span class="dot {environmentOf(tab) ?? 'none'}" title={environmentOf(tab)}></span>
       <span class="title" title={tab.title}>{tab.title}</span>
       <button
         class="close"
@@ -76,6 +79,24 @@
   }
   .tab.dragging {
     opacity: 0.4;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .dot.none {
+    display: none;
+  }
+  .dot.dev {
+    background: var(--env-dev);
+  }
+  .dot.staging {
+    background: var(--env-staging);
+  }
+  .dot.prod {
+    background: var(--env-prod);
   }
   .title {
     flex: 1;

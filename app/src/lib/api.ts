@@ -2,6 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { mockApi } from './mock';
 import type {
+  Finding,
   ParamValue,
   ProbeRequest,
   ProbeResult,
@@ -29,6 +30,7 @@ export interface Api {
   getSearchPath(sessionId: string): Promise<string[]>;
   setSearchPath(sessionId: string, schemas: string[]): Promise<void>;
   listColumns(sessionId: string, schemas: string[]): Promise<TableColumns[]>;
+  checkSql(sql: string): Promise<Finding[]>;
 }
 
 const tauriApi: Api = {
@@ -46,6 +48,7 @@ const tauriApi: Api = {
   getSearchPath: (sessionId) => invoke('get_search_path', { sessionId }),
   setSearchPath: (sessionId, schemas) => invoke('set_search_path', { sessionId, schemas }),
   listColumns: (sessionId, schemas) => invoke('list_columns', { sessionId, schemas }),
+  checkSql: (sql) => invoke('check_sql', { sql }),
 };
 
 const insideTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

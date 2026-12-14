@@ -19,7 +19,7 @@ Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamut
 - [x] T5 Tauri 2 shell (app/src-tauri) + Svelte 5 UI + registration dialog (several DBs per server, aliases, load databases, env, SSL, read-only). Done: AC1 checked visually in browser with mock backend (service logic unit-tested); real Tauri debug binary built and launched 8 s without errors (window not inspected).
 - [x] T6 Query tabs (add/close/reorder state in tabs.ts, localStorage restore), CodeMirror 6 editor with DESIGN.md colours, `:param` dialog, virtualized grid, run/cancel via per-tab sessions, row cap 50k. Done: AC2 + AC3 UI checked in browser with mock backend (5 tabs restored, 100k rows render ~15 DOM rows); drag-reorder covered by unit tests only, not exercised by hand.
 - [x] T7 search_path picker (2 clicks, per-tab session) + schema-aware autocomplete (tables/columns of path schemas, qualified and unqualified). Done: AC6 checked in browser with mock; driver tested on PG 9.6 and 17.
-- [ ] T8 Safety: dangerous-statement guard, env color, read-only. Done: AC7.
+- [x] T8 Safety: statement guard (DELETE/UPDATE without WHERE, DROP, TRUNCATE; also inside CTEs and EXPLAIN ANALYZE) with confirm dialog, env colour dot on tabs + top bar for prod/staging, read-only sessions (SET default_transaction_read_only). Done: AC7 checked in browser with mock; read-only verified on PG 9.6 and 17. Env colours not yet seen with a real registered server.
 - [ ] T9 Result export XLSX/CSV/JSON (+SQL/HTML/XML). Done: AC4.
 - [x] T10 Object tree + DDL view + duplicate objects. Done: AC5.
 - [x] T11 AI: spike (R2), then Claude Code + Codex connectors, schema-only context. Done: spike doc + both connect.

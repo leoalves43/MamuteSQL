@@ -35,7 +35,8 @@ pub fn run() {
             commands::list_schemas,
             commands::get_search_path,
             commands::set_search_path,
-            commands::list_columns
+            commands::list_columns,
+            commands::check_sql
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run Mamute: {error}"));

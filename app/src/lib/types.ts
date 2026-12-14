@@ -55,3 +55,14 @@ export interface TableColumns {
   name: string;
   columns: string[];
 }
+
+export type Risk =
+  | { kind: 'delete_without_where' }
+  | { kind: 'update_without_where' }
+  | { kind: 'drop'; object: string }
+  | { kind: 'truncate' };
+
+export interface Finding {
+  statement: number;
+  risk: Risk;
+}

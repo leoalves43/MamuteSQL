@@ -117,6 +117,28 @@ async fn search_path_switches_and_columns_feed_autocomplete() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]
+async fn read_only_sessions_refuse_writes_but_still_read() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t4_ro")).await.unwrap();
+    session.set_read_only().await.unwrap();
+    let refused = session
+        .run("insert into t4_ro.people values (9, 'x')")
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("read-only"), "got: {refused}");
+    assert_eq!(
+        session
+            .run("select count(*) from t4_ro.people")
+            .await
+            .unwrap()[0]
+            .rows[0],
+        vec![Some("2".to_string())]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
 async fn server_errors_carry_the_server_message() {
     let session = PgSession::connect(&docker_params()).await.unwrap();
     let message = session

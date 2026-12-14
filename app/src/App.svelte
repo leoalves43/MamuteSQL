@@ -43,6 +43,9 @@
   // Fixed for now; becomes a preference (default ':') in a later task.
   const PARAM_PREFIX = ':';
 
+  const serverOfTab = (tab: { serverId: string }) =>
+    servers.find((server) => server.id === tab.serverId);
+
   function openTab(server: ServerEntry, database: DatabaseEntry) {
     const title = nextTitle(tabsState, databaseLabel(database));
     const id = crypto.randomUUID();
@@ -114,6 +117,7 @@
       <TabBar
         tabs={tabsState.tabs}
         activeId={tabsState.activeId}
+        environmentOf={(tab) => serverOfTab(tab)?.environment}
         onactivate={(id) => (tabsState = activateTab(tabsState, id))}
         onclose={(id) => (tabsState = closeTab(tabsState, id))}
         onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
@@ -122,6 +126,8 @@
         {#each tabsState.tabs as tab (tab.id)}
           <QueryTab
             {tab}
+            environment={serverOfTab(tab)?.environment}
+            readOnly={serverOfTab(tab)?.read_only ?? false}
             active={tab.id === tabsState.activeId}
             prefix={PARAM_PREFIX}
             onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
