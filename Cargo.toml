@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/mamute-core", "crates/mamute-pg", "crates/mamute-export", "crates/mamute-ai"]
+members = ["crates/mamute-core", "crates/mamute-pg", "crates/mamute-export", "crates/mamute-ai", "crates/mamute-store"]
 
 [workspace.package]
 version = "0.1.0"

@@ -19,3 +19,4 @@
 2026-12-14 | Repo = APP/ (git init, name MamuteSQL). Credentials file "BD Embras" is git-ignored; no remote created | Avoid leaking creds / publishing before owner says | -
 2026-12-14 | Rust installed with rustup (minimal + clippy + rustfmt) in ~/.cargo; --no-modify-path | Owner OK; no system changes | -
 2026-12-14 | Param parser: doubled prefix run (:: @@) is an operator, never a parameter; $1 positional, strings, comments, dollar-quotes ignored. Known gap: array slice a[lo:hi] with identifiers reads :hi as a parameter | Owner: :: is cast like EMS | -
+2026-12-14 | Secrets via keyring crate 4.x (Secret Service default collection = GNOME Keyring), behind core SecretStore trait; verified against the owner's real keyring. Book stored as TOML at XDG config, atomic write, no passwords | Owner: use default keyring | -
