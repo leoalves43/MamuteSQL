@@ -66,3 +66,16 @@ export interface Finding {
   statement: number;
   risk: Risk;
 }
+
+export type ExportFormat =
+  | { kind: 'xlsx' }
+  | { kind: 'csv'; delimiter: string; bom: boolean }
+  | { kind: 'json' }
+  | { kind: 'sql'; table: string }
+  | { kind: 'html' }
+  | { kind: 'xml' };
+
+export interface ExportSummary {
+  rows: number;
+  path: string;
+}

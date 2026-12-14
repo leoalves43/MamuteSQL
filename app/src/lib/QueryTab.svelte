@@ -3,6 +3,8 @@
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import ExportDialog from './ExportDialog.svelte';
+  import { buildFormat, defaultFileName, type ExportChoice } from './exportFormat';
   import ParamsDialog from './ParamsDialog.svelte';
   import { describeFinding } from './risks';
   import SearchPathBar from './SearchPathBar.svelte';
@@ -35,6 +37,10 @@
   let shownSet = $state(0);
   let asking = $state<{ sql: string; names: string[] } | null>(null);
   let lastValues = $state<Record<string, ParamValue>>({});
+  // The statement behind the visible result: export runs it again to get every row.
+  let lastRun = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
+  let exporting = $state(false);
+  let exportNote = $state('');
   let confirming = $state<{
     sql: string;
     values: Record<string, ParamValue>;
@@ -128,6 +134,8 @@
     try {
       const id = await connect();
       outcome = await api.runQuery(id, sql, prefix, values);
+      lastRun = { sql, values };
+      exportNote = '';
       shownSet = 0;
     } catch (failure) {
       outcome = null;
@@ -144,6 +152,32 @@
     if (pending) await guardedExecute(pending.sql, values);
   }
 
+  async function exportResult(choice: ExportChoice) {
+    exporting = false;
+    if (!lastRun) return;
+    try {
+      // Exporting re-executes the statement, so refuse anything that would change data twice.
+      if ((await api.checkSql(lastRun.sql)).length > 0) {
+        throw 'Export re-runs the statement, and this one modifies or drops data. Export a SELECT instead.';
+      }
+      const path = await api.pickSavePath(defaultFileName(choice.kind, tab.title), choice.kind);
+      if (!path) return;
+      const id = await connect();
+      const summary = await api.exportQuery(
+        id,
+        lastRun.sql,
+        prefix,
+        lastRun.values,
+        buildFormat(choice),
+        path,
+      );
+      exportNote = `Exported ${summary.rows} rows to ${summary.path}`;
+    } catch (failure) {
+      exportNote = '';
+      error = String(failure);
+    }
+  }
+
   const cancel = () => (sessionId ? api.cancelQuery(sessionId) : Promise.resolve());
 </script>
 
@@ -151,6 +185,9 @@
   <div class="toolbar">
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
+    <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
+      Export…
+    </button>
     {#if environment && environment !== 'dev'}<span class="badge {environment}">
         {environment}
       </span>{/if}
@@ -163,6 +200,8 @@
           : `${current.rows_affected} rows affected`}
         {#if current.truncated}
           · showing the first {current.rows.length}{/if}
+        {#if exportNote}
+          · {exportNote}{/if}
       {:else}Ctrl+Enter runs the selection, or everything{/if}
     </span>
   </div>
@@ -188,6 +227,10 @@
     </div>
   {/if}
 </section>
+
+{#if exporting}
+  <ExportDialog onexport={exportResult} oncancel={() => (exporting = false)} />
+{/if}
 
 {#if confirming}
   <ConfirmDialog

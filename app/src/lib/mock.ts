@@ -1,6 +1,7 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import type {
+  ExportSummary,
   Finding,
   ParamValue,
   ProbeRequest,
@@ -85,5 +86,11 @@ export const mockApi: Api = {
     return /^\s*delete\s+from\s+\w+\s*;?\s*$/i.test(sql)
       ? [{ statement: 1, risk: { kind: 'delete_without_where' } }]
       : [];
+  },
+  async exportQuery(_sessionId, _sql, _prefix, _values, _format, path): Promise<ExportSummary> {
+    return { rows: BIG_ROWS, path };
+  },
+  async pickSavePath(defaultName): Promise<string | null> {
+    return `/tmp/${defaultName}`;
   },
 };

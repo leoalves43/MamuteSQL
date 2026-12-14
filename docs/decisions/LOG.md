@@ -32,3 +32,6 @@
 2026-12-14 | Autocomplete loads columns only for schemas on the search path (qualified + unqualified names); a tab connects when first shown | Keeps big databases cheap; restoring N tabs does not open N connections | -
 2026-12-14 | Statement guard is text-based and conservative (no server call); it is a slip-catcher, not a security control. Read-only = session SET default_transaction_read_only, which the user can undo; real protection needs a read-only DB role | Honest limits, documented in safety.rs and set_read_only | -
 2026-12-14 | Lexical scanner moved to core/lex.rs, shared by params.rs and safety.rs | No duplicated quote/comment/dollar-quote handling | -
+2026-12-14 | Export re-runs the statement server-side and writes ALL rows (grid cap does not apply); refused when the statement modifies data (same guard as T8). Whole result is held in memory while rendering | Honest AC4 for 100k rows; streaming writer deferred | -
+2026-12-14 | XLSX/SQL write plain decimals (<=15 digits, no leading zero) as numbers, everything else as text, because the driver returns text without column types; JSON keeps strings | Lets Excel sum columns without corrupting codes like 007; real types come with a typed driver result | -
+2026-12-14 | CSV defaults to ';' + UTF-8 BOM | pt-BR Excel | -

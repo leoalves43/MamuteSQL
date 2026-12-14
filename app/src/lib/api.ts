@@ -1,7 +1,10 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
 import { invoke } from '@tauri-apps/api/core';
+import { save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
+  ExportFormat,
+  ExportSummary,
   Finding,
   ParamValue,
   ProbeRequest,
@@ -31,6 +34,16 @@ export interface Api {
   setSearchPath(sessionId: string, schemas: string[]): Promise<void>;
   listColumns(sessionId: string, schemas: string[]): Promise<TableColumns[]>;
   checkSql(sql: string): Promise<Finding[]>;
+  exportQuery(
+    sessionId: string,
+    sql: string,
+    prefix: string,
+    values: Record<string, ParamValue>,
+    format: ExportFormat,
+    path: string,
+  ): Promise<ExportSummary>;
+  /** Native "save as" dialog; null when the user cancels. */
+  pickSavePath(defaultName: string, extension: string): Promise<string | null>;
 }
 
 const tauriApi: Api = {
@@ -49,6 +62,13 @@ const tauriApi: Api = {
   setSearchPath: (sessionId, schemas) => invoke('set_search_path', { sessionId, schemas }),
   listColumns: (sessionId, schemas) => invoke('list_columns', { sessionId, schemas }),
   checkSql: (sql) => invoke('check_sql', { sql }),
+  exportQuery: (sessionId, sql, prefix, values, format, path) =>
+    invoke('export_query', { sessionId, sql, prefix, values, format, path }),
+  pickSavePath: (defaultName, extension) =>
+    save({
+      defaultPath: defaultName,
+      filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
+    }),
 };
 
 const insideTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

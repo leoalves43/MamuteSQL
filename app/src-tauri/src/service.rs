@@ -4,6 +4,7 @@ use mamute_core::connection::{ServerEntry, SslMode};
 use mamute_core::driver::{ConnectionParams, ResultSet};
 use mamute_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
 use mamute_core::secrets::SecretStore;
+use mamute_export::{render, Format};
 use mamute_store::book_file::{load_book, save_book};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -66,6 +67,30 @@ fn parse_prefix(prefix: &str) -> Result<ParamPrefix, String> {
             "parameter prefix {prefix:?} must be exactly one character"
         )),
     }
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExportSummary {
+    pub rows: usize,
+    pub path: String,
+}
+
+/// Exports the first result set that has columns (a SELECT) to `path`.
+pub fn export_first_result(
+    sets: &[ResultSet],
+    format: &Format,
+    path: &str,
+) -> Result<ExportSummary, String> {
+    let set = sets
+        .iter()
+        .find(|set| !set.columns.is_empty())
+        .ok_or("the statement returned no rows to export; run a SELECT")?;
+    let bytes = render(set, format).map_err(|error| error.to_string())?;
+    std::fs::write(path, bytes).map_err(|error| format!("cannot write {path:?}: {error}"))?;
+    Ok(ExportSummary {
+        rows: set.rows.len(),
+        path: path.to_string(),
+    })
 }
 
 pub struct ConnectionService {
@@ -333,5 +358,51 @@ mod tests {
                 && !service.is_read_only("rw")
                 && !service.is_read_only("missing")
         );
+    }
+
+    #[test]
+    fn export_writes_the_first_result_set_with_columns() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("out.csv").to_string_lossy().to_string();
+        let no_columns = ResultSet {
+            rows_affected: 3,
+            ..ResultSet::default()
+        };
+        let data = ResultSet {
+            columns: vec!["a".into()],
+            rows: vec![vec![Some("1".into())]],
+            ..ResultSet::default()
+        };
+        let summary = export_first_result(
+            &[no_columns, data],
+            &Format::Csv {
+                delimiter: ',',
+                bom: false,
+            },
+            &path,
+        )
+        .unwrap();
+        assert_eq!(summary.rows, 1);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\r\n1\r\n");
+    }
+
+    #[test]
+    fn export_explains_when_there_is_nothing_to_export_or_the_path_is_bad() {
+        let only_command = ResultSet {
+            rows_affected: 1,
+            ..ResultSet::default()
+        };
+        assert!(
+            export_first_result(&[only_command], &Format::Json, "x.json")
+                .unwrap_err()
+                .contains("no rows")
+        );
+        let data = ResultSet {
+            columns: vec!["a".into()],
+            ..ResultSet::default()
+        };
+        let error =
+            export_first_result(&[data], &Format::Json, "/nonexistent-dir/x.json").unwrap_err();
+        assert!(error.contains("/nonexistent-dir/x.json"));
     }
 }

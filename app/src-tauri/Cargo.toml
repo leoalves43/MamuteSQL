@@ -22,6 +22,8 @@ mamute-pg = { path = "../../crates/mamute-pg" }
 mamute-store = { path = "../../crates/mamute-store" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
+tauri-plugin-dialog = "2"
+mamute-export = { version = "0.1.0", path = "../../crates/mamute-export" }
 
 [dev-dependencies]
 tempfile = "3"

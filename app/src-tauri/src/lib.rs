@@ -14,6 +14,7 @@ const KEYRING_SERVICE: &str = "mamute";
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(SessionRegistry::<PgSession>::default())
         .setup(|app| {
             let path = default_book_path()
@@ -36,7 +37,8 @@ pub fn run() {
             commands::get_search_path,
             commands::set_search_path,
             commands::list_columns,
-            commands::check_sql
+            commands::check_sql,
+            commands::export_query
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run Mamute: {error}"));

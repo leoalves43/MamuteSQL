@@ -1,13 +1,14 @@
 //! Thin Tauri adapters; errors cross the IPC boundary as plain strings the UI can show.
 use crate::service::{
-    parameter_names, prepare_sql, ConnectionService, ProbeRequest, ProbeResult, QueryOutcome,
-    MAX_ROWS,
+    export_first_result, parameter_names, prepare_sql, ConnectionService, ExportSummary,
+    ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
 };
 use crate::sessions::SessionRegistry;
 use mamute_core::connection::ServerEntry;
 use mamute_core::driver::TableColumns;
 use mamute_core::params::ParamValue;
 use mamute_core::safety::{find_risks, Finding};
+use mamute_export::Format;
 use mamute_pg::PgSession;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -171,4 +172,27 @@ pub async fn list_columns(
 #[tauri::command]
 pub fn check_sql(sql: String) -> Vec<Finding> {
     find_risks(&sql)
+}
+
+/// Re-runs `sql` and writes *all* its rows (no grid cap) to `path`. The UI offers it only for
+/// the statement that produced the visible result.
+#[tauri::command]
+pub async fn export_query(
+    sessions: Sessions<'_>,
+    session_id: String,
+    sql: String,
+    prefix: String,
+    values: HashMap<String, ParamValue>,
+    format: Format,
+    path: String,
+) -> Result<ExportSummary, String> {
+    let session = sessions.get(&session_id)?;
+    let ready_sql = prepare_sql(&sql, &prefix, &values)?;
+    let sets = session
+        .run(&ready_sql)
+        .await
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || export_first_result(&sets, &format, &path))
+        .await
+        .map_err(|error| error.to_string())?
 }

@@ -10,6 +10,16 @@ pub fn quote_identifier(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
 
+/// `'it''s'`; text with a backslash uses `E'..'` so it is safe whatever
+/// `standard_conforming_strings` is set to.
+pub fn quote_literal(text: &str) -> String {
+    let quoted = text.replace('\'', "''");
+    if text.contains('\\') {
+        return format!("E'{}'", quoted.replace('\\', "\\\\"));
+    }
+    format!("'{quoted}'")
+}
+
 /// Parses the text of `SHOW search_path`, e.g. `"$user", public, "My ""S"""`.
 pub fn parse_search_path(text: &str) -> Vec<String> {
     let mut items = Vec::new();
@@ -54,6 +64,12 @@ pub fn set_search_path_sql(schemas: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quote_literal_escapes_quotes_and_uses_e_strings_for_backslashes() {
+        assert_eq!(quote_literal("it's"), "'it''s'");
+        assert_eq!(quote_literal("a\\b"), "E'a\\\\b'");
+    }
 
     #[test]
     fn quote_doubles_embedded_quotes() {

@@ -9,6 +9,7 @@
 //! let found = find_params("select :id, '{}'::jsonb", ParamPrefix::COLON);
 //! assert_eq!(found[0].name, "id");
 //! ```
+use crate::identifiers::quote_literal;
 use crate::lex::{
     is_escape_string, is_name_byte, skip_block_comment, skip_dollar_quote, skip_line_comment,
     skip_quoted, skip_run,
@@ -114,16 +115,6 @@ impl ParamValue {
             Self::Null => "NULL".to_string(),
         }
     }
-}
-
-/// `'it''s'`; text with a backslash uses `E'..'` so it is safe whatever
-/// `standard_conforming_strings` is set to.
-fn quote_literal(text: &str) -> String {
-    let quoted = text.replace('\'', "''");
-    if text.contains('\\') {
-        return format!("E'{}'", quoted.replace('\\', "\\\\"));
-    }
-    format!("'{quoted}'")
 }
 
 /// Replaces every parameter occurrence with its value; fails on the first one without a value.
