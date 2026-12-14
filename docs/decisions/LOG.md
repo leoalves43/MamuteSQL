@@ -25,3 +25,6 @@
 2026-12-14 | TLS via rustls+ring, certificate NOT verified for prefer/require (same as libpq require); ring provider deprecation allowed | Internal servers use self-signed certs; ring avoids aws-lc C build | -
 2026-12-14 | UI = Svelte 5 + Vite + TypeScript 6 (svelte-check does not accept TS 7 yet); browser dev uses src/lib/mock.ts when not inside Tauri | Small runtime, easy to test without a window | -
 2026-12-14 | Native confirm()/alert() are avoided in the UI (two-click delete) | Browser dialogs block automation and feel foreign | -
+2026-12-14 | Params are substituted client-side into the SQL text as quoted literals (Text), raw expressions (Raw) or NULL; backslash text uses E'..' | simple_query has no binding; quoted literals coerce to column types; matches EMS-style prompting | -
+2026-12-14 | One PgSession per query tab (lazy open, closed with the tab); result sets capped at 50k rows with a `truncated` flag; whole result is still read into memory first | Cancel and transactions are per tab; streaming/cursors deferred (risk R1) | -
+2026-12-14 | Browser test caught: virtual grid needs every flex/grid ancestor bounded (min-height 0, fixed grid row); otherwise all 100k rows render | Regression guard: re-run the 100k-row check when touching layout | -

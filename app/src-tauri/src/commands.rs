@@ -1,8 +1,17 @@
 //! Thin Tauri adapters; errors cross the IPC boundary as plain strings the UI can show.
-use crate::service::{ConnectionService, ProbeRequest, ProbeResult};
+use crate::service::{
+    parameter_names, prepare_sql, ConnectionService, ProbeRequest, ProbeResult, QueryOutcome,
+    MAX_ROWS,
+};
+use crate::sessions::SessionRegistry;
 use mamute_core::connection::ServerEntry;
+use mamute_core::params::ParamValue;
 use mamute_pg::PgSession;
+use std::collections::HashMap;
+use std::time::Instant;
 use tauri::State;
+
+type Sessions<'a> = State<'a, SessionRegistry<PgSession>>;
 
 #[tauri::command]
 pub fn list_servers(service: State<'_, ConnectionService>) -> Vec<ServerEntry> {
@@ -41,4 +50,60 @@ pub async fn probe_server(
         version: session.version().to_string(),
         databases,
     })
+}
+
+/// Opens a dedicated connection for a query tab on one of the server's databases.
+#[tauri::command]
+pub async fn open_session(
+    service: State<'_, ConnectionService>,
+    sessions: Sessions<'_>,
+    server_id: String,
+    database: String,
+) -> Result<String, String> {
+    let params = service.params_for_server(&server_id, &database)?;
+    let session = PgSession::connect(&params)
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(sessions.insert(session))
+}
+
+#[tauri::command]
+pub fn close_session(sessions: Sessions<'_>, session_id: String) {
+    sessions.remove(&session_id);
+}
+
+#[tauri::command]
+pub fn query_params(sql: String, prefix: String) -> Result<Vec<String>, String> {
+    parameter_names(&sql, &prefix)
+}
+
+#[tauri::command]
+pub async fn run_query(
+    sessions: Sessions<'_>,
+    session_id: String,
+    sql: String,
+    prefix: String,
+    values: HashMap<String, ParamValue>,
+) -> Result<QueryOutcome, String> {
+    let session = sessions.get(&session_id)?;
+    let ready_sql = prepare_sql(&sql, &prefix, &values)?;
+    let started = Instant::now();
+    let sets = session
+        .run(&ready_sql)
+        .await
+        .map_err(|error| error.to_string())?;
+    let sets = sets.into_iter().map(|set| set.capped(MAX_ROWS)).collect();
+    Ok(QueryOutcome {
+        sets,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+    })
+}
+
+#[tauri::command]
+pub async fn cancel_query(sessions: Sessions<'_>, session_id: String) -> Result<(), String> {
+    sessions
+        .get(&session_id)?
+        .cancel()
+        .await
+        .map_err(|error| error.to_string())
 }

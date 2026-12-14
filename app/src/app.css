@@ -82,3 +82,14 @@ button:disabled {
 .muted {
   color: var(--text-muted);
 }
+
+/* Editor syntax tokens (DESIGN.md "Editor syntax"). */
+:root {
+  --syntax-keyword: #cc7832;
+  --syntax-string: #6a8759;
+  --syntax-number: #6897bb;
+  --syntax-comment: #808080;
+  --syntax-function: #ffc66d;
+  --syntax-operator: #a9b7c6;
+  --row-height: 24px;
+}

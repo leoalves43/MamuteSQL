@@ -34,3 +34,18 @@ export interface ProbeResult {
   version: string;
   databases: string[];
 }
+
+export type ParamValue =
+  { kind: 'text'; value: string } | { kind: 'raw'; value: string } | { kind: 'null' };
+
+export interface ResultSet {
+  columns: string[];
+  rows: (string | null)[][];
+  rows_affected: number;
+  truncated: boolean;
+}
+
+export interface QueryOutcome {
+  sets: ResultSet[];
+  elapsed_ms: number;
+}

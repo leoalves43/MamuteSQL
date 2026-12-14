@@ -10,7 +10,21 @@
     serverLabel,
     type ConnectionForm,
   } from './lib/connectionForm';
+  import QueryTab from './lib/QueryTab.svelte';
   import ServerTree from './lib/ServerTree.svelte';
+  import TabBar from './lib/TabBar.svelte';
+  import {
+    activateTab,
+    addTab,
+    closeTab,
+    deserializeTabs,
+    moveTab,
+    nextTitle,
+    serializeTabs,
+    setSql,
+    emptyTabs,
+    type TabsState,
+  } from './lib/tabs';
   import type { DatabaseEntry, ServerEntry } from './lib/types';
 
   interface Editing {
@@ -22,10 +36,35 @@
   let editing = $state<Editing | null>(null);
   let selected = $state<{ server: ServerEntry; database: DatabaseEntry } | null>(null);
   let loadError = $state('');
+  let tabsState = $state<TabsState>(emptyTabs);
+  let tabsLoaded = false;
+
+  const TABS_KEY = 'mamute.tabs';
+  // Fixed for now; becomes a preference (default ':') in a later task.
+  const PARAM_PREFIX = ':';
+
+  function openTab(server: ServerEntry, database: DatabaseEntry) {
+    const title = nextTitle(tabsState, databaseLabel(database));
+    const id = crypto.randomUUID();
+    tabsState = addTab(tabsState, {
+      id,
+      title,
+      sql: '',
+      serverId: server.id,
+      database: database.name,
+    });
+  }
+
+  $effect(() => {
+    const snapshot = serializeTabs($state.snapshot(tabsState));
+    if (tabsLoaded) localStorage.setItem(TABS_KEY, snapshot);
+  });
 
   const refresh = async () => (servers = await api.listServers());
 
   onMount(() => {
+    tabsState = deserializeTabs(localStorage.getItem(TABS_KEY));
+    tabsLoaded = true;
     refresh().catch((error) => (loadError = `Cannot read saved servers: ${error}`));
   });
 
@@ -59,20 +98,36 @@
       selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
       onedit={(server) => (editing = { form: formFromServer(server), isSaved: true })}
       ondelete={remove}
-      onselect={(server, database) => (selected = { server, database })}
+      onselect={(server, database) => {
+        selected = { server, database };
+        openTab(server, database);
+      }}
     />
     {#if servers.length === 0 && !loadError}
       <p class="muted hint">No servers yet. Press + to register one.</p>
     {/if}
   </aside>
   <main>
-    {#if selected}
-      <p class="muted">
-        {serverLabel(selected.server)} / {databaseLabel(selected.database)} — the SQL editor arrives in
-        the next task.
-      </p>
+    {#if tabsState.tabs.length === 0}
+      <p class="muted empty">Pick a database in the tree to open a query tab.</p>
     {:else}
-      <p class="muted">Select a database in the tree.</p>
+      <TabBar
+        tabs={tabsState.tabs}
+        activeId={tabsState.activeId}
+        onactivate={(id) => (tabsState = activateTab(tabsState, id))}
+        onclose={(id) => (tabsState = closeTab(tabsState, id))}
+        onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
+      />
+      <div class="panes">
+        {#each tabsState.tabs as tab (tab.id)}
+          <QueryTab
+            {tab}
+            active={tab.id === tabsState.activeId}
+            prefix={PARAM_PREFIX}
+            onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
+          />
+        {/each}
+      </div>
     {/if}
   </main>
 </div>
@@ -89,7 +144,9 @@
 <style>
   .shell {
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 280px minmax(0, 1fr);
+    /* A fixed row track bounds main to the window; an auto row would grow with a 100k-row grid. */
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
   aside {
@@ -107,6 +164,16 @@
     padding: 0 var(--space-3);
   }
   main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .panes {
+    flex: 1;
+    min-height: 0;
+  }
+  .empty {
     padding: var(--space-5);
   }
   .hint,

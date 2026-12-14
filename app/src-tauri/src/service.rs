@@ -1,10 +1,12 @@
 //! Connection registry use-cases: book file + password store. No Tauri types, so it is unit-testable.
 use mamute_core::book::ConnectionBook;
 use mamute_core::connection::{ServerEntry, SslMode};
-use mamute_core::driver::ConnectionParams;
+use mamute_core::driver::{ConnectionParams, ResultSet};
+use mamute_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
 use mamute_core::secrets::SecretStore;
 use mamute_store::book_file::{load_book, save_book};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -26,6 +28,44 @@ pub struct ProbeRequest {
 pub struct ProbeResult {
     pub version: String,
     pub databases: Vec<String>,
+}
+
+/// Rows kept per result set; the grid is for browsing, export is for everything.
+pub const MAX_ROWS: usize = 50_000;
+
+#[derive(Debug, Serialize)]
+pub struct QueryOutcome {
+    pub sets: Vec<ResultSet>,
+    pub elapsed_ms: u64,
+}
+
+/// Parameter names the user must fill in, first-seen order, without duplicates.
+pub fn parameter_names(sql: &str, prefix: &str) -> Result<Vec<String>, String> {
+    let prefix = parse_prefix(prefix)?;
+    let found = find_params(sql, prefix);
+    Ok(unique_names(&found)
+        .into_iter()
+        .map(str::to_string)
+        .collect())
+}
+
+/// The SQL that will really run: parameters replaced by the user's values.
+pub fn prepare_sql(
+    sql: &str,
+    prefix: &str,
+    values: &HashMap<String, ParamValue>,
+) -> Result<String, String> {
+    substitute(sql, parse_prefix(prefix)?, values).map_err(|error| error.to_string())
+}
+
+fn parse_prefix(prefix: &str) -> Result<ParamPrefix, String> {
+    let mut chars = prefix.chars();
+    match (chars.next(), chars.next()) {
+        (Some(single), None) => ParamPrefix::new(single).map_err(|error| error.to_string()),
+        _ => Err(format!(
+            "parameter prefix {prefix:?} must be exactly one character"
+        )),
+    }
 }
 
 pub struct ConnectionService {
@@ -92,6 +132,25 @@ impl ConnectionService {
             user: request.user.clone(),
             password,
             ssl_mode: request.ssl_mode,
+        })
+    }
+
+    /// Parameters to open a session on one of the server's registered databases.
+    pub fn params_for_server(
+        &self,
+        server_id: &str,
+        database: &str,
+    ) -> Result<ConnectionParams, String> {
+        let server = self.book().get(server_id).cloned().ok_or_else(|| {
+            format!("unknown server {server_id:?}; expected an id from the saved servers")
+        })?;
+        Ok(ConnectionParams {
+            host: server.host,
+            port: server.port,
+            database: database.to_string(),
+            user: server.user,
+            password: self.saved_password(server_id)?,
+            ssl_mode: server.ssl_mode,
         })
     }
 
@@ -209,5 +268,49 @@ mod tests {
                 .database,
             "postgres"
         );
+    }
+
+    #[test]
+    fn params_for_server_uses_registered_fields_and_saved_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, _) = service(&dir);
+        service.save(entry("a"), Some("pw".into())).unwrap();
+        let params = service.params_for_server("a", "geo").unwrap();
+        assert_eq!(
+            (
+                params.host.as_str(),
+                params.database.as_str(),
+                params.password.as_str()
+            ),
+            ("10.0.0.1", "geo", "pw")
+        );
+        assert!(service
+            .params_for_server("nope", "geo")
+            .unwrap_err()
+            .contains("nope"));
+    }
+
+    #[test]
+    fn parameter_names_and_prepare_sql_honour_the_prefix() {
+        assert_eq!(
+            parameter_names("select :a, :b, :a, x::int", ":").unwrap(),
+            vec!["a", "b"]
+        );
+        let values = HashMap::from([("a".to_string(), ParamValue::Text("1".into()))]);
+        assert_eq!(
+            prepare_sql("select @a", "@", &values).unwrap(),
+            "select '1'"
+        );
+        assert!(prepare_sql("select :zz", ":", &HashMap::new())
+            .unwrap_err()
+            .contains("zz"));
+    }
+
+    #[test]
+    fn prefix_must_be_one_allowed_character() {
+        assert!(parameter_names("x", "::")
+            .unwrap_err()
+            .contains("exactly one"));
+        assert!(parameter_names("x", "z").unwrap_err().contains("'z'"));
     }
 }

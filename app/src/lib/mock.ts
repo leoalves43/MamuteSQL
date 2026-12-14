@@ -1,9 +1,32 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
-import type { ProbeRequest, ProbeResult, ServerEntry } from './types';
+import type { Api } from './api';
+import type { ParamValue, ProbeRequest, ProbeResult, QueryOutcome, ServerEntry } from './types';
 
 const servers: ServerEntry[] = [];
 
-export const mockApi = {
+const BIG_ROWS = 100_000;
+
+// Mirrors the Rust parser closely enough for the UI: skips `::` casts.
+function mockParams(sql: string): string[] {
+  const names = [...sql.matchAll(/(?<!:):([A-Za-z_]\w*)/g)].map((match) => match[1] ?? '');
+  return [...new Set(names)];
+}
+
+function mockOutcome(sql: string, values: Record<string, ParamValue>): QueryOutcome {
+  if (/fail/i.test(sql)) throw 'ERROR: relation "fail" does not exist (mock)';
+  const count = /big/i.test(sql) ? BIG_ROWS : 3;
+  const rows = Array.from({ length: count }, (_, i) => [
+    String(i + 1),
+    i % 2 ? null : `row ${i + 1}`,
+  ]);
+  const shown = Object.keys(values).length ? ` with ${JSON.stringify(values)}` : '';
+  return {
+    sets: [{ columns: ['id', `name${shown}`], rows, rows_affected: count, truncated: false }],
+    elapsed_ms: 12,
+  };
+}
+
+export const mockApi: Api = {
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },
@@ -20,4 +43,15 @@ export const mockApi = {
     if (request.host === 'fail') throw 'connect failed: connection refused (mock)';
     return { version: '9.6.22', databases: ['postgres', 'geosiap', 'reports'] };
   },
+  async openSession(): Promise<string> {
+    return `mock-session-${Math.random().toString(36).slice(2)}`;
+  },
+  async closeSession(): Promise<void> {},
+  async queryParams(sql: string): Promise<string[]> {
+    return mockParams(sql);
+  },
+  async runQuery(_sessionId, sql, _prefix, values): Promise<QueryOutcome> {
+    return mockOutcome(sql, values);
+  },
+  async cancelQuery(): Promise<void> {},
 };

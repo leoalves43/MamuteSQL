@@ -1,5 +1,6 @@
 //! Database-agnostic types exchanged between the UI and a database driver.
 use crate::connection::SslMode;
+use serde::Serialize;
 use std::fmt;
 
 /// Everything needed to open one session; the password comes from the `SecretStore`.
@@ -24,7 +25,8 @@ impl fmt::Debug for ConnectionParams {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ObjectKind {
     Table,
     View,
@@ -35,7 +37,7 @@ pub enum ObjectKind {
     Procedure,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CatalogObject {
     pub schema: String,
     pub name: String,
@@ -43,11 +45,24 @@ pub struct CatalogObject {
 }
 
 /// One statement's outcome. Cells are the server's text representation (`None` = NULL).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ResultSet {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<Option<String>>>,
     pub rows_affected: u64,
+    /// True when `rows` was cut at the row cap; `rows_affected` still holds the server's count.
+    pub truncated: bool,
+}
+
+impl ResultSet {
+    /// Keeps at most `max_rows` rows and flags the cut.
+    pub fn capped(mut self, max_rows: usize) -> Self {
+        if self.rows.len() > max_rows {
+            self.rows.truncate(max_rows);
+            self.truncated = true;
+        }
+        self
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -80,6 +95,17 @@ mod tests {
         };
         let text = format!("{params:?}");
         assert!(!text.contains("hunter2") && text.contains("u@h:5432/d"));
+    }
+
+    #[test]
+    fn capped_truncates_and_flags_only_when_needed() {
+        let set = ResultSet {
+            rows: vec![vec![None]; 5],
+            ..ResultSet::default()
+        };
+        assert!(!set.clone().capped(5).truncated);
+        let cut = set.capped(2);
+        assert_eq!((cut.rows.len(), cut.truncated), (2, true));
     }
 
     #[test]

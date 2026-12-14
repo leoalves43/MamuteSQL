@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import {
+  activateTab,
+  addTab,
+  closeTab,
+  deserializeTabs,
+  emptyTabs,
+  moveTab,
+  nextTitle,
+  serializeTabs,
+  setSql,
+  type QueryTab,
+  type TabsState,
+} from './tabs';
+
+const tab = (id: string): QueryTab => ({ id, title: id, sql: '', serverId: 's', database: 'd' });
+const strip = (...ids: string[]): TabsState =>
+  ids.reduce((state, id) => addTab(state, tab(id)), emptyTabs);
+const ids = (state: TabsState) => state.tabs.map((t) => t.id);
+
+describe('tabs like a browser', () => {
+  it('adds at the end and activates the new tab', () => {
+    const state = strip('a', 'b', 'c', 'd', 'e');
+    expect(ids(state)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(state.activeId).toBe('e');
+  });
+
+  it('closing the active tab activates the right neighbour, else the left, else nothing', () => {
+    const state = activateTab(strip('a', 'b', 'c'), 'b');
+    expect(closeTab(state, 'b').activeId).toBe('c');
+    expect(closeTab(strip('a', 'b'), 'b').activeId).toBe('a');
+    expect(closeTab(strip('a'), 'a')).toEqual(emptyTabs);
+  });
+
+  it('closing an inactive tab keeps the active one', () => {
+    const state = closeTab(strip('a', 'b', 'c'), 'a');
+    expect(ids(state)).toEqual(['b', 'c']);
+    expect(state.activeId).toBe('c');
+  });
+
+  it('reorders by moving a tab to an index, clamped to the ends', () => {
+    expect(ids(moveTab(strip('a', 'b', 'c'), 'c', 0))).toEqual(['c', 'a', 'b']);
+    expect(ids(moveTab(strip('a', 'b', 'c'), 'a', 99))).toEqual(['b', 'c', 'a']);
+    expect(ids(moveTab(strip('a', 'b'), 'zzz', 0))).toEqual(['a', 'b']);
+  });
+
+  it('numbers titles per database', () => {
+    const state = addTab(emptyTabs, { ...tab('1'), title: 'Geo' });
+    expect(nextTitle(emptyTabs, 'Geo')).toBe('Geo');
+    expect(nextTitle(state, 'Geo')).toBe('Geo 2');
+  });
+});
+
+describe('persistence', () => {
+  it('survives a restart with sql and active tab intact', () => {
+    const state = setSql(strip('a', 'b'), 'a', 'select 1');
+    const restored = deserializeTabs(serializeTabs(state));
+    expect(restored).toEqual(state);
+  });
+
+  it('falls back to an empty strip on garbage and drops malformed tabs', () => {
+    expect(deserializeTabs(null)).toEqual(emptyTabs);
+    expect(deserializeTabs('{nope')).toEqual(emptyTabs);
+    const mixed = JSON.stringify({ tabs: [tab('ok'), { id: 5 }], activeId: 'gone' });
+    expect(deserializeTabs(mixed)).toEqual({ tabs: [tab('ok')], activeId: 'ok' });
+  });
+});

@@ -9,6 +9,8 @@
 //! let found = find_params("select :id, '{}'::jsonb", ParamPrefix::COLON);
 //! assert_eq!(found[0].name, "id");
 //! ```
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fmt;
 
 /// Prefix characters that cannot clash with SQL lexical syntax (quotes, `$`, `-`, `/`, `*`).
@@ -21,15 +23,21 @@ pub struct ParamPrefix(u8);
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParamError {
     InvalidPrefix(char),
+    MissingValue(String),
 }
 
 impl fmt::Display for ParamError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self::InvalidPrefix(found) = self;
-        write!(
-            f,
-            "invalid parameter prefix {found:?}; expected one of {ALLOWED_PREFIXES:?}"
-        )
+        match self {
+            Self::InvalidPrefix(found) => write!(
+                f,
+                "invalid parameter prefix {found:?}; expected one of {ALLOWED_PREFIXES:?}"
+            ),
+            Self::MissingValue(name) => write!(
+                f,
+                "no value given for parameter {name:?}; expected one value per parameter"
+            ),
+        }
     }
 }
 
@@ -81,6 +89,65 @@ pub fn unique_names(params: &[ParamRef]) -> Vec<&str> {
         }
     }
     names
+}
+
+/// What the user typed for one parameter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "lowercase")]
+pub enum ParamValue {
+    /// Becomes a quoted string literal; PostgreSQL coerces it to the column type (`id = '5'`).
+    Text(String),
+    /// Inserted as typed: for expressions such as `1, 2, 3` or `now()`.
+    Raw(String),
+    Null,
+}
+
+impl ParamValue {
+    fn to_sql(&self) -> String {
+        match self {
+            Self::Text(text) => quote_literal(text),
+            Self::Raw(expression) => expression.clone(),
+            Self::Null => "NULL".to_string(),
+        }
+    }
+}
+
+/// `'it''s'`; text with a backslash uses `E'..'` so it is safe whatever
+/// `standard_conforming_strings` is set to.
+fn quote_literal(text: &str) -> String {
+    let quoted = text.replace('\'', "''");
+    if text.contains('\\') {
+        return format!("E'{}'", quoted.replace('\\', "\\\\"));
+    }
+    format!("'{quoted}'")
+}
+
+/// Replaces every parameter occurrence with its value; fails on the first one without a value.
+///
+/// ```
+/// use mamute_core::params::{substitute, ParamPrefix, ParamValue};
+/// use std::collections::HashMap;
+/// let values = HashMap::from([("id".to_string(), ParamValue::Text("5".into()))]);
+/// let sql = substitute("select :id::int", ParamPrefix::COLON, &values).unwrap();
+/// assert_eq!(sql, "select '5'::int");
+/// ```
+pub fn substitute(
+    sql: &str,
+    prefix: ParamPrefix,
+    values: &HashMap<String, ParamValue>,
+) -> Result<String, ParamError> {
+    let mut output = String::with_capacity(sql.len());
+    let mut copied_up_to = 0;
+    for param in find_params(sql, prefix) {
+        let value = values
+            .get(&param.name)
+            .ok_or_else(|| ParamError::MissingValue(param.name.clone()))?;
+        output.push_str(&sql[copied_up_to..param.start]);
+        output.push_str(&value.to_sql());
+        copied_up_to = param.end;
+    }
+    output.push_str(&sql[copied_up_to..]);
+    Ok(output)
 }
 
 fn is_name_byte(byte: u8) -> bool {
@@ -278,5 +345,75 @@ mod tests {
     fn unique_names_keeps_first_seen_order() {
         let found = find_params(":b :a :b :c :a", ParamPrefix::COLON);
         assert_eq!(unique_names(&found), vec!["b", "a", "c"]);
+    }
+
+    fn values(pairs: &[(&str, ParamValue)]) -> HashMap<String, ParamValue> {
+        pairs
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn substitute_quotes_text_and_keeps_casts_and_literals_untouched() {
+        let given = values(&[("id", ParamValue::Text("5".into()))]);
+        let sql = substitute(
+            "select :id::int, ':id', x::text",
+            ParamPrefix::COLON,
+            &given,
+        )
+        .unwrap();
+        assert_eq!(sql, "select '5'::int, ':id', x::text");
+    }
+
+    #[test]
+    fn substitute_escapes_quotes_and_backslashes() {
+        let given = values(&[
+            ("n", ParamValue::Text("o'brien".into())),
+            ("p", ParamValue::Text("a\\b".into())),
+        ]);
+        assert_eq!(
+            substitute(":n :p", ParamPrefix::COLON, &given).unwrap(),
+            "'o''brien' E'a\\\\b'"
+        );
+    }
+
+    #[test]
+    fn substitute_supports_raw_and_null_and_repeated_parameters() {
+        let given = values(&[
+            ("ids", ParamValue::Raw("1, 2".into())),
+            ("x", ParamValue::Null),
+        ]);
+        let sql = substitute(
+            "where a in (:ids) and b is not distinct from :x or c = :x",
+            ParamPrefix::COLON,
+            &given,
+        )
+        .unwrap();
+        assert_eq!(
+            sql,
+            "where a in (1, 2) and b is not distinct from NULL or c = NULL"
+        );
+    }
+
+    #[test]
+    fn substitute_reports_the_missing_parameter_by_name() {
+        let error = substitute(
+            "select :a, :b",
+            ParamPrefix::COLON,
+            &values(&[("a", ParamValue::Null)]),
+        )
+        .unwrap_err();
+        assert_eq!(error, ParamError::MissingValue("b".into()));
+        assert!(error.to_string().contains("\"b\""));
+    }
+
+    #[test]
+    fn substitute_without_parameters_returns_the_text_unchanged() {
+        let sql = "select 'x'::text -- :c";
+        assert_eq!(
+            substitute(sql, ParamPrefix::COLON, &HashMap::new()).unwrap(),
+            sql
+        );
     }
 }

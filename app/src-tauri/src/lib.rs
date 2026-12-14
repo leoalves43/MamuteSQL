@@ -1,16 +1,20 @@
 //! Tauri shell: wires the UI to the Rust core. Logic lives in `service`; `commands` is a thin adapter.
 mod commands;
 mod service;
+mod sessions;
 
+use mamute_pg::PgSession;
 use mamute_store::keyring_store::KeyringSecretStore;
 use mamute_store::paths::default_book_path;
 use service::ConnectionService;
+use sessions::SessionRegistry;
 use std::sync::Arc;
 
 const KEYRING_SERVICE: &str = "mamute";
 
 pub fn run() {
     tauri::Builder::default()
+        .manage(SessionRegistry::<PgSession>::default())
         .setup(|app| {
             let path = default_book_path()
                 .ok_or("cannot locate a config directory: set HOME or XDG_CONFIG_HOME")?;
@@ -22,7 +26,12 @@ pub fn run() {
             commands::list_servers,
             commands::save_server,
             commands::delete_server,
-            commands::probe_server
+            commands::probe_server,
+            commands::open_session,
+            commands::close_session,
+            commands::query_params,
+            commands::run_query,
+            commands::cancel_query
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run Mamute: {error}"));
