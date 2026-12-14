@@ -2,5 +2,6 @@
 pub mod book;
 pub mod connection;
 pub mod driver;
+pub mod identifiers;
 pub mod params;
 pub mod secrets;

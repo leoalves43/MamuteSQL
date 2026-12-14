@@ -1,10 +1,23 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
-import type { ParamValue, ProbeRequest, ProbeResult, QueryOutcome, ServerEntry } from './types';
+import type {
+  ParamValue,
+  ProbeRequest,
+  ProbeResult,
+  QueryOutcome,
+  ServerEntry,
+  TableColumns,
+} from './types';
 
 const servers: ServerEntry[] = [];
 
 const BIG_ROWS = 100_000;
+const mockTables: TableColumns[] = [
+  { schema: 'public', name: 'people', columns: ['id', 'name', 'born_at'] },
+  { schema: 'public', name: 'orders', columns: ['id', 'person_id', 'total'] },
+  { schema: 'geo', name: 'parcels', columns: ['gid', 'area', 'owner_id'] },
+];
+let mockPath = ['"$user"', 'public'].map((entry) => entry.replaceAll('"', ''));
 
 // Mirrors the Rust parser closely enough for the UI: skips `::` casts.
 function mockParams(sql: string): string[] {
@@ -54,4 +67,16 @@ export const mockApi: Api = {
     return mockOutcome(sql, values);
   },
   async cancelQuery(): Promise<void> {},
+  async listSchemas(): Promise<string[]> {
+    return ['geo', 'public'];
+  },
+  async getSearchPath(): Promise<string[]> {
+    return [...mockPath];
+  },
+  async setSearchPath(_sessionId, schemas): Promise<void> {
+    mockPath = [...schemas];
+  },
+  async listColumns(_sessionId, schemas): Promise<TableColumns[]> {
+    return mockTables.filter((table) => schemas.includes(table.schema));
+  },
 };

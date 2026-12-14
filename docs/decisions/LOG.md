@@ -28,3 +28,5 @@
 2026-12-14 | Params are substituted client-side into the SQL text as quoted literals (Text), raw expressions (Raw) or NULL; backslash text uses E'..' | simple_query has no binding; quoted literals coerce to column types; matches EMS-style prompting | -
 2026-12-14 | One PgSession per query tab (lazy open, closed with the tab); result sets capped at 50k rows with a `truncated` flag; whole result is still read into memory first | Cancel and transactions are per tab; streaming/cursors deferred (risk R1) | -
 2026-12-14 | Browser test caught: virtual grid needs every flex/grid ancestor bounded (min-height 0, fixed grid row); otherwise all 100k rows render | Regression guard: re-run the 100k-row check when touching layout | -
+2026-12-14 | search_path is per query-tab session (SET on that connection), not persisted; clicking a schema moves it to the front of the path | Mirrors DataGrip "current schema"; avoids touching server/role defaults | -
+2026-12-14 | Autocomplete loads columns only for schemas on the search path (qualified + unqualified names); a tab connects when first shown | Keeps big databases cheap; restoring N tabs does not open N connections | -

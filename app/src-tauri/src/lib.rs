@@ -31,7 +31,11 @@ pub fn run() {
             commands::close_session,
             commands::query_params,
             commands::run_query,
-            commands::cancel_query
+            commands::cancel_query,
+            commands::list_schemas,
+            commands::get_search_path,
+            commands::set_search_path,
+            commands::list_columns
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run Mamute: {error}"));

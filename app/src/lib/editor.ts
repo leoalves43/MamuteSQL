@@ -2,14 +2,17 @@ import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import type { SqlNamespace } from './sqlSchema';
 
 export interface EditorHandle {
   /** The selection when there is one, otherwise the whole text. */
   sqlToRun(): string;
   focus(): void;
+  /** Replaces the tables/columns offered by autocomplete. */
+  setSchema(namespace: SqlNamespace): void;
   destroy(): void;
 }
 
@@ -58,8 +61,11 @@ const theme = EditorView.theme(
   { dark: true },
 );
 
+const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });
+
 export function createEditor(parent: HTMLElement, options: EditorOptions): EditorHandle {
   const runKeys = [{ key: 'Mod-Enter', run: () => (options.onRun(), true) }];
+  const language = new Compartment();
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -69,7 +75,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
         history(),
         closeBrackets(),
         autocompletion(),
-        sql({ dialect: PostgreSQL }),
+        language.of(sqlLanguage()),
         syntaxHighlighting(highlight),
         theme,
         keymap.of([...runKeys, ...defaultKeymap, ...historyKeymap]),
@@ -85,6 +91,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
       return from === to ? view.state.doc.toString() : view.state.sliceDoc(from, to);
     },
     focus: () => view.focus(),
+    setSchema: (namespace) =>
+      view.dispatch({ effects: language.reconfigure(sqlLanguage(namespace)) }),
     destroy: () => view.destroy(),
   };
 }

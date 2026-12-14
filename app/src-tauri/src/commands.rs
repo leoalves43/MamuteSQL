@@ -5,6 +5,7 @@ use crate::service::{
 };
 use crate::sessions::SessionRegistry;
 use mamute_core::connection::ServerEntry;
+use mamute_core::driver::TableColumns;
 use mamute_core::params::ParamValue;
 use mamute_pg::PgSession;
 use std::collections::HashMap;
@@ -104,6 +105,57 @@ pub async fn cancel_query(sessions: Sessions<'_>, session_id: String) -> Result<
     sessions
         .get(&session_id)?
         .cancel()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn list_schemas(
+    sessions: Sessions<'_>,
+    session_id: String,
+) -> Result<Vec<String>, String> {
+    sessions
+        .get(&session_id)?
+        .list_schemas()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn get_search_path(
+    sessions: Sessions<'_>,
+    session_id: String,
+) -> Result<Vec<String>, String> {
+    sessions
+        .get(&session_id)?
+        .search_path()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn set_search_path(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schemas: Vec<String>,
+) -> Result<(), String> {
+    sessions
+        .get(&session_id)?
+        .set_search_path(&schemas)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// Tables and columns of the given schemas, for the editor's autocomplete.
+#[tauri::command]
+pub async fn list_columns(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schemas: Vec<String>,
+) -> Result<Vec<TableColumns>, String> {
+    sessions
+        .get(&session_id)?
+        .list_columns(&schemas)
         .await
         .map_err(|error| error.to_string())
 }

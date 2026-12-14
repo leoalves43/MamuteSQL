@@ -49,3 +49,9 @@ export interface QueryOutcome {
   sets: ResultSet[];
   elapsed_ms: number;
 }
+
+export interface TableColumns {
+  schema: string;
+  name: string;
+  columns: string[];
+}

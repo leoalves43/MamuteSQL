@@ -1,7 +1,14 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
 import { invoke } from '@tauri-apps/api/core';
 import { mockApi } from './mock';
-import type { ParamValue, ProbeRequest, ProbeResult, QueryOutcome, ServerEntry } from './types';
+import type {
+  ParamValue,
+  ProbeRequest,
+  ProbeResult,
+  QueryOutcome,
+  ServerEntry,
+  TableColumns,
+} from './types';
 
 export interface Api {
   listServers(): Promise<ServerEntry[]>;
@@ -18,6 +25,10 @@ export interface Api {
     values: Record<string, ParamValue>,
   ): Promise<QueryOutcome>;
   cancelQuery(sessionId: string): Promise<void>;
+  listSchemas(sessionId: string): Promise<string[]>;
+  getSearchPath(sessionId: string): Promise<string[]>;
+  setSearchPath(sessionId: string, schemas: string[]): Promise<void>;
+  listColumns(sessionId: string, schemas: string[]): Promise<TableColumns[]>;
 }
 
 const tauriApi: Api = {
@@ -31,6 +42,10 @@ const tauriApi: Api = {
   runQuery: (sessionId, sql, prefix, values) =>
     invoke('run_query', { sessionId, sql, prefix, values }),
   cancelQuery: (sessionId) => invoke('cancel_query', { sessionId }),
+  listSchemas: (sessionId) => invoke('list_schemas', { sessionId }),
+  getSearchPath: (sessionId) => invoke('get_search_path', { sessionId }),
+  setSearchPath: (sessionId, schemas) => invoke('set_search_path', { sessionId, schemas }),
+  listColumns: (sessionId, schemas) => invoke('list_columns', { sessionId, schemas }),
 };
 
 const insideTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

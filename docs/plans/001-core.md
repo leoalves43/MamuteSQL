@@ -18,7 +18,7 @@ Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamut
 - [x] T4 Postgres driver (concrete `PgSession` in mamute-pg; shared types in mamute-core/driver.rs): connect (TLS prefer/require/disable), list dbs/schemas/objects, run, cancel. Own catalog queries. Done: Docker tests on PG 9.6 and 17 (scripts/test-integration.sh) + read-only smoke on Embras 9.6.22.
 - [x] T5 Tauri 2 shell (app/src-tauri) + Svelte 5 UI + registration dialog (several DBs per server, aliases, load databases, env, SSL, read-only). Done: AC1 checked visually in browser with mock backend (service logic unit-tested); real Tauri debug binary built and launched 8 s without errors (window not inspected).
 - [x] T6 Query tabs (add/close/reorder state in tabs.ts, localStorage restore), CodeMirror 6 editor with DESIGN.md colours, `:param` dialog, virtualized grid, run/cancel via per-tab sessions, row cap 50k. Done: AC2 + AC3 UI checked in browser with mock backend (5 tabs restored, 100k rows render ~15 DOM rows); drag-reorder covered by unit tests only, not exercised by hand.
-- [ ] T7 search_path switcher + schema-aware autocomplete. Done: AC6.
+- [x] T7 search_path picker (2 clicks, per-tab session) + schema-aware autocomplete (tables/columns of path schemas, qualified and unqualified). Done: AC6 checked in browser with mock; driver tested on PG 9.6 and 17.
 - [ ] T8 Safety: dangerous-statement guard, env color, read-only. Done: AC7.
 - [ ] T9 Result export XLSX/CSV/JSON (+SQL/HTML/XML). Done: AC4.
 - [x] T10 Object tree + DDL view + duplicate objects. Done: AC5.

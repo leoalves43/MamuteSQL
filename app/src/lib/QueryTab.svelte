@@ -3,6 +3,9 @@
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
   import ParamsDialog from './ParamsDialog.svelte';
+  import SearchPathBar from './SearchPathBar.svelte';
+  import { loadableSchemas } from './searchPath';
+  import { buildSqlSchema } from './sqlSchema';
   import type { QueryTab } from './tabs';
   import type { ParamValue, QueryOutcome } from './types';
   import VirtualGrid from './VirtualGrid.svelte';
@@ -18,6 +21,9 @@
   let host: HTMLDivElement;
   let editor: EditorHandle | undefined;
   let sessionId: string | undefined;
+  let sessionPromise: Promise<string> | undefined;
+  let searchPath = $state<string[]>([]);
+  let allSchemas = $state<string[]>([]);
 
   let running = $state(false);
   let error = $state('');
@@ -39,8 +45,44 @@
   });
 
   $effect(() => {
-    if (active) editor?.focus();
+    if (!active) return;
+    editor?.focus();
+    // Connect when the tab is first shown, so restoring five tabs does not open five connections.
+    void connect().catch((failure) => (error = String(failure)));
   });
+
+  /** One session per tab, opened once; also loads the schema info the toolbar and autocomplete use. */
+  function connect(): Promise<string> {
+    sessionPromise ??= openAndLoad().catch((failure) => {
+      sessionPromise = undefined;
+      throw failure;
+    });
+    return sessionPromise;
+  }
+
+  async function openAndLoad(): Promise<string> {
+    const id = await api.openSession(tab.serverId, tab.database);
+    sessionId = id;
+    [allSchemas, searchPath] = await Promise.all([api.listSchemas(id), api.getSearchPath(id)]);
+    await refreshAutocomplete(id);
+    return id;
+  }
+
+  async function refreshAutocomplete(id: string) {
+    const tables = await api.listColumns(id, loadableSchemas(searchPath, allSchemas));
+    editor?.setSchema(buildSqlSchema(tables, searchPath));
+  }
+
+  async function changeSearchPath(path: string[]) {
+    try {
+      const id = await connect();
+      await api.setSearchPath(id, path);
+      searchPath = await api.getSearchPath(id);
+      await refreshAutocomplete(id);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
 
   async function requestRun() {
     const sql = editor?.sqlToRun().trim() ?? '';
@@ -58,8 +100,8 @@
     running = true;
     error = '';
     try {
-      sessionId ??= await api.openSession(tab.serverId, tab.database);
-      outcome = await api.runQuery(sessionId, sql, prefix, values);
+      const id = await connect();
+      outcome = await api.runQuery(id, sql, prefix, values);
       shownSet = 0;
     } catch (failure) {
       outcome = null;
@@ -83,6 +125,7 @@
   <div class="toolbar">
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
+    <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
     <span class="muted status">
       {#if running}Running…{:else if current}
         {outcome?.elapsed_ms} ms · {current.columns.length

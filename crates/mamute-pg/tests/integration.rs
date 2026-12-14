@@ -20,11 +20,16 @@ fn docker_params() -> ConnectionParams {
     }
 }
 
-const FIXTURE: &str = "drop schema if exists t4 cascade; create schema t4; \
-    create table t4.people(id int primary key, name text); \
-    create view t4.v as select * from t4.people; create sequence t4.sq; \
-    create function t4.f() returns int language sql as 'select 1'; \
-    insert into t4.people values (1, 'ana'), (2, null)";
+/// Each test owns its schema: the tests run in parallel against one server.
+fn fixture(schema: &str) -> String {
+    format!(
+        "drop schema if exists {schema} cascade; create schema {schema}; \
+         create table {schema}.people(id int primary key, name text); \
+         create view {schema}.v as select * from {schema}.people; create sequence {schema}.sq; \
+         create function {schema}.f() returns int language sql as 'select 1'; \
+         insert into {schema}.people values (1, 'ana'), (2, null)"
+    )
+}
 
 fn has(objects: &[CatalogObject], name: &str, kind: ObjectKind) -> bool {
     objects
@@ -36,7 +41,7 @@ fn has(objects: &[CatalogObject], name: &str, kind: ObjectKind) -> bool {
 #[ignore = "needs a Postgres server"]
 async fn catalog_listing_and_queries() {
     let session = PgSession::connect(&docker_params()).await.unwrap();
-    session.run(FIXTURE).await.unwrap();
+    session.run(&fixture("t4_catalog")).await.unwrap();
     assert!(session
         .list_databases()
         .await
@@ -46,29 +51,68 @@ async fn catalog_listing_and_queries() {
         .list_schemas()
         .await
         .unwrap()
-        .contains(&"t4".to_string()));
-    let objects = session.list_objects("t4").await.unwrap();
+        .contains(&"t4_catalog".to_string()));
+    let objects = session.list_objects("t4_catalog").await.unwrap();
     assert!(has(&objects, "people", ObjectKind::Table) && has(&objects, "v", ObjectKind::View));
     assert!(has(&objects, "sq", ObjectKind::Sequence) && has(&objects, "f", ObjectKind::Function));
     if session.version().has_procedures() {
         session
-            .run("create procedure t4.p() language sql as 'select 1'")
+            .run("create procedure t4_catalog.p() language sql as 'select 1'")
             .await
             .unwrap();
         assert!(has(
-            &session.list_objects("t4").await.unwrap(),
+            &session.list_objects("t4_catalog").await.unwrap(),
             "p",
             ObjectKind::Procedure
         ));
     }
     let sets = session
-        .run("select id, name from t4.people order by id; select 7")
+        .run("select id, name from t4_catalog.people order by id; select 7")
         .await
         .unwrap();
     assert_eq!(sets.len(), 2);
     assert_eq!(sets[0].columns, vec!["id", "name"]);
     assert_eq!(sets[0].rows[1], vec![Some("2".to_string()), None]);
     assert_eq!(sets[1].rows[0], vec![Some("7".to_string())]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn search_path_switches_and_columns_feed_autocomplete() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t4_path")).await.unwrap();
+    session
+        .set_search_path(&["t4_path".to_string(), "public".to_string()])
+        .await
+        .unwrap();
+    assert_eq!(
+        session.search_path().await.unwrap(),
+        vec!["t4_path", "public"]
+    );
+    let sets = session
+        .run("select name from people where id = 1")
+        .await
+        .unwrap();
+    assert_eq!(
+        sets[0].rows[0],
+        vec![Some("ana".to_string())],
+        "unqualified name must resolve via the new path"
+    );
+    let tables = session
+        .list_columns(&["t4_path".to_string()])
+        .await
+        .unwrap();
+    let people = tables
+        .iter()
+        .find(|table| table.name == "people")
+        .expect("people listed");
+    assert_eq!(people.columns, vec!["id", "name"]);
+    session.set_search_path(&[]).await.unwrap();
+    assert!(session
+        .search_path()
+        .await
+        .unwrap()
+        .contains(&"public".to_string()));
 }
 
 #[tokio::test(flavor = "multi_thread")]

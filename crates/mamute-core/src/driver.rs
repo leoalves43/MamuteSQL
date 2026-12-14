@@ -65,6 +65,14 @@ impl ResultSet {
     }
 }
 
+/// One table-like object and its columns, for autocomplete.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TableColumns {
+    pub schema: String,
+    pub name: String,
+    pub columns: Vec<String>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct DriverError {
     pub operation: &'static str,
