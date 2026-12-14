@@ -23,3 +23,5 @@
 2026-12-14 | T4: no `Driver` trait yet; concrete PgSession + DB-agnostic types in core/driver.rs. Add the trait when a 2nd engine exists | "Do not abstract before needing" | plan T4 wording
 2026-12-14 | Query results use the text protocol (simple_query): grid shows server text, multi-statement scripts work, no per-type decoding | Simplest for a SQL client grid; typed values can come later | -
 2026-12-14 | TLS via rustls+ring, certificate NOT verified for prefer/require (same as libpq require); ring provider deprecation allowed | Internal servers use self-signed certs; ring avoids aws-lc C build | -
+2026-12-14 | UI = Svelte 5 + Vite + TypeScript 6 (svelte-check does not accept TS 7 yet); browser dev uses src/lib/mock.ts when not inside Tauri | Small runtime, easy to test without a window | -
+2026-12-14 | Native confirm()/alert() are avoided in the UI (two-click delete) | Browser dialogs block automation and feel foreign | -

@@ -1,0 +1,84 @@
+/* Implements the tokens in /DESIGN.md. Change DESIGN.md first, then this file. */
+:root {
+  --bg-base: #000000;
+  --bg-raised: #0a0a0a;
+  --bg-hover: #141414;
+  --border-subtle: #1a1a1a;
+  --text-primary: #e6e6e6;
+  --text-muted: #8a8a8a;
+  --accent-primary: #00a859;
+  --env-prod: #e5484d;
+  --env-staging: #f5a524;
+  --env-dev: #30a46c;
+  --danger: #e5484d;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --font-ui: system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', monospace;
+  --size-base: 13px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font: var(--size-base) var(--font-ui);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+input,
+select {
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  width: 100%;
+}
+input:focus,
+select:focus,
+button:focus-visible {
+  outline: 1px solid var(--accent-primary);
+}
+button {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+button:hover {
+  background: var(--bg-hover);
+}
+button.primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--bg-base);
+}
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.muted {
+  color: var(--text-muted);
+}

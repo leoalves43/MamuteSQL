@@ -1,0 +1,213 @@
+//! Connection registry use-cases: book file + password store. No Tauri types, so it is unit-testable.
+use mamute_core::book::ConnectionBook;
+use mamute_core::connection::{ServerEntry, SslMode};
+use mamute_core::driver::ConnectionParams;
+use mamute_core::secrets::SecretStore;
+use mamute_store::book_file::{load_book, save_book};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+/// Database used for the first connection when the user has not picked one yet.
+const MAINTENANCE_DATABASE: &str = "postgres";
+
+#[derive(Debug, Deserialize)]
+pub struct ProbeRequest {
+    pub server_id: Option<String>,
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub ssl_mode: SslMode,
+    pub password: Option<String>,
+    pub database: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProbeResult {
+    pub version: String,
+    pub databases: Vec<String>,
+}
+
+pub struct ConnectionService {
+    path: PathBuf,
+    book: Mutex<ConnectionBook>,
+    secrets: Arc<dyn SecretStore + Send + Sync>,
+}
+
+impl ConnectionService {
+    pub fn open(
+        path: PathBuf,
+        secrets: Arc<dyn SecretStore + Send + Sync>,
+    ) -> Result<Self, String> {
+        let book = load_book(&path).map_err(|error| error.to_string())?;
+        Ok(Self {
+            path,
+            book: Mutex::new(book),
+            secrets,
+        })
+    }
+
+    pub fn list(&self) -> Vec<ServerEntry> {
+        self.book().servers().to_vec()
+    }
+
+    /// Stores the server; a non-empty `password` replaces the saved one, `None` keeps it.
+    pub fn save(&self, server: ServerEntry, password: Option<String>) -> Result<(), String> {
+        if let Some(secret) = password.filter(|secret| !secret.is_empty()) {
+            self.secrets
+                .save(&server.id, &secret)
+                .map_err(|error| error.to_string())?;
+        }
+        let mut book = self.book();
+        book.upsert(server);
+        save_book(&self.path, &book).map_err(|error| error.to_string())
+    }
+
+    pub fn delete(&self, id: &str) -> Result<(), String> {
+        let mut book = self.book();
+        book.remove(id);
+        save_book(&self.path, &book).map_err(|error| error.to_string())?;
+        self.secrets.remove(id).map_err(|error| error.to_string())
+    }
+
+    /// Password precedence: typed in the form, else the one saved for `server_id`.
+    pub fn params_for(&self, request: &ProbeRequest) -> Result<ConnectionParams, String> {
+        let password = match (&request.password, &request.server_id) {
+            (Some(typed), _) if !typed.is_empty() => typed.clone(),
+            (_, Some(id)) => self.saved_password(id)?,
+            _ => {
+                return Err(format!(
+                    "no password for {}@{}: type one or save the server first",
+                    request.user, request.host
+                ))
+            }
+        };
+        Ok(ConnectionParams {
+            host: request.host.clone(),
+            port: request.port,
+            database: request
+                .database
+                .clone()
+                .unwrap_or_else(|| MAINTENANCE_DATABASE.to_string()),
+            user: request.user.clone(),
+            password,
+            ssl_mode: request.ssl_mode,
+        })
+    }
+
+    fn saved_password(&self, id: &str) -> Result<String, String> {
+        match self.secrets.load(id).map_err(|error| error.to_string())? {
+            Some(password) => Ok(password),
+            None => Err(format!(
+                "no saved password for server {id:?}; type the password"
+            )),
+        }
+    }
+
+    fn book(&self) -> MutexGuard<'_, ConnectionBook> {
+        self.book
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mamute_core::secrets::InMemorySecretStore;
+
+    fn service(dir: &tempfile::TempDir) -> (ConnectionService, Arc<InMemorySecretStore>) {
+        let secrets = Arc::new(InMemorySecretStore::default());
+        let service = ConnectionService::open(dir.path().join("c.toml"), secrets.clone()).unwrap();
+        (service, secrets)
+    }
+
+    fn entry(id: &str) -> ServerEntry {
+        ServerEntry::new(id, "10.0.0.1", 5432, "leo").unwrap()
+    }
+
+    fn request(server_id: Option<&str>, password: Option<&str>) -> ProbeRequest {
+        ProbeRequest {
+            server_id: server_id.map(str::to_string),
+            host: "h".into(),
+            port: 5432,
+            user: "u".into(),
+            ssl_mode: SslMode::Prefer,
+            password: password.map(str::to_string),
+            database: None,
+        }
+    }
+
+    #[test]
+    fn save_persists_to_disk_and_password_goes_to_the_secret_store() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, secrets) = service(&dir);
+        service.save(entry("a"), Some("pw".into())).unwrap();
+        assert_eq!(secrets.load("a").unwrap().as_deref(), Some("pw"));
+        let reopened = ConnectionService::open(dir.path().join("c.toml"), secrets).unwrap();
+        assert_eq!(reopened.list().len(), 1);
+        assert!(!std::fs::read_to_string(dir.path().join("c.toml"))
+            .unwrap()
+            .contains("pw"));
+    }
+
+    #[test]
+    fn editing_without_a_password_keeps_the_saved_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, secrets) = service(&dir);
+        service.save(entry("a"), Some("pw".into())).unwrap();
+        service.save(entry("a"), None).unwrap();
+        service.save(entry("a"), Some(String::new())).unwrap();
+        assert_eq!(secrets.load("a").unwrap().as_deref(), Some("pw"));
+        assert_eq!(service.list().len(), 1);
+    }
+
+    #[test]
+    fn delete_removes_entry_and_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, secrets) = service(&dir);
+        service.save(entry("a"), Some("pw".into())).unwrap();
+        service.delete("a").unwrap();
+        assert!(service.list().is_empty() && secrets.load("a").unwrap().is_none());
+    }
+
+    #[test]
+    fn typed_password_wins_then_saved_then_error_naming_the_target() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, _) = service(&dir);
+        service.save(entry("a"), Some("saved".into())).unwrap();
+        assert_eq!(
+            service
+                .params_for(&request(Some("a"), Some("typed")))
+                .unwrap()
+                .password,
+            "typed"
+        );
+        assert_eq!(
+            service
+                .params_for(&request(Some("a"), None))
+                .unwrap()
+                .password,
+            "saved"
+        );
+        let message = service.params_for(&request(None, None)).unwrap_err();
+        assert!(message.contains("u@h"));
+        assert!(service
+            .params_for(&request(Some("zzz"), None))
+            .unwrap_err()
+            .contains("zzz"));
+    }
+
+    #[test]
+    fn database_defaults_to_the_maintenance_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, _) = service(&dir);
+        assert_eq!(
+            service
+                .params_for(&request(None, Some("p")))
+                .unwrap()
+                .database,
+            "postgres"
+        );
+    }
+}

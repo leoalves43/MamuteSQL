@@ -1,5 +1,7 @@
 //! `server_version_num` (e.g. 90622 = 9.6.22, 170002 = 17.2) and what each release offers.
 
+use std::fmt;
+
 pub const MIN_SUPPORTED: u32 = 90600;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -20,6 +22,23 @@ impl ServerVersion {
     }
 }
 
+/// 90622 -> "9.6.22"; 170002 -> "17.2" (PostgreSQL changed its numbering at 10).
+impl fmt::Display for ServerVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let number = self.0;
+        if number >= 100_000 {
+            return write!(f, "{}.{}", number / 10_000, number % 10_000);
+        }
+        write!(
+            f,
+            "{}.{}.{}",
+            number / 10_000,
+            (number / 100) % 100,
+            number % 100
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -32,5 +51,7 @@ mod tests {
         assert!(new.has_procedures());
         assert!(!ServerVersion(90500).is_supported());
         assert_eq!(ServerVersion::parse("9.6.22"), None);
+        assert_eq!(old.to_string(), "9.6.22");
+        assert_eq!(new.to_string(), "17.2");
     }
 }

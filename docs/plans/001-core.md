@@ -16,7 +16,7 @@ Cargo workspace under APP/: `crates/mamute-core` (domain, no I/O), `crates/mamut
 - [x] T2 Param parser: `:name` with configurable prefix; ignores `::`, strings, comments, dollar-quotes. Files: mamute-core/src/params.rs. Done: AC3 tests incl. edge cases.
 - [x] T3 Connection model + alias (server and database) + store + keyring wrapper. Files: mamute-core/src/connection*.rs. Done: round-trip test; no plaintext password on disk.
 - [x] T4 Postgres driver (concrete `PgSession` in mamute-pg; shared types in mamute-core/driver.rs): connect (TLS prefer/require/disable), list dbs/schemas/objects, run, cancel. Own catalog queries. Done: Docker tests on PG 9.6 and 17 (scripts/test-integration.sh) + read-only smoke on Embras 9.6.22.
-- [ ] T5 Tauri shell + registration screen (several DBs per server, schema selection). Done: AC1.
+- [x] T5 Tauri 2 shell (app/src-tauri) + Svelte 5 UI + registration dialog (several DBs per server, aliases, load databases, env, SSL, read-only). Done: AC1 checked visually in browser with mock backend (service logic unit-tested); real Tauri window not yet launched on screen.
 - [ ] T6 Browser-like query tabs + CodeMirror + virtualized result grid. Done: AC2.
 - [ ] T7 search_path switcher + schema-aware autocomplete. Done: AC6.
 - [ ] T8 Safety: dangerous-statement guard, env color, read-only. Done: AC7.

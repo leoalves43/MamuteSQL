@@ -25,6 +25,18 @@ impl ConnectionBook {
         Ok(())
     }
 
+    /// Replaces the entry with the same id (editing) or appends it (new).
+    pub fn upsert(&mut self, server: ServerEntry) {
+        match self
+            .servers
+            .iter_mut()
+            .find(|existing| existing.id == server.id)
+        {
+            Some(existing) => *existing = server,
+            None => self.servers.push(server),
+        }
+    }
+
     pub fn remove(&mut self, id: &str) -> Option<ServerEntry> {
         let position = self.servers.iter().position(|server| server.id == id)?;
         Some(self.servers.remove(position))
@@ -58,6 +70,18 @@ mod tests {
         assert!(book.get("a").is_some());
         assert_eq!(book.remove("a").map(|s| s.id), Some("a".to_string()));
         assert!(book.remove("a").is_none());
+    }
+
+    #[test]
+    fn upsert_appends_new_and_replaces_existing_in_place() {
+        let mut book = ConnectionBook::default();
+        book.upsert(entry("a"));
+        book.upsert(entry("b"));
+        let mut edited = entry("a");
+        edited.alias = Some("Alpha".into());
+        book.upsert(edited);
+        assert_eq!(book.servers().len(), 2);
+        assert_eq!(book.servers()[0].alias.as_deref(), Some("Alpha"));
     }
 
     #[test]
