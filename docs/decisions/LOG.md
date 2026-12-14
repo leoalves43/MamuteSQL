@@ -20,3 +20,6 @@
 2026-12-14 | Rust installed with rustup (minimal + clippy + rustfmt) in ~/.cargo; --no-modify-path | Owner OK; no system changes | -
 2026-12-14 | Param parser: doubled prefix run (:: @@) is an operator, never a parameter; $1 positional, strings, comments, dollar-quotes ignored. Known gap: array slice a[lo:hi] with identifiers reads :hi as a parameter | Owner: :: is cast like EMS | -
 2026-12-14 | Secrets via keyring crate 4.x (Secret Service default collection = GNOME Keyring), behind core SecretStore trait; verified against the owner's real keyring. Book stored as TOML at XDG config, atomic write, no passwords | Owner: use default keyring | -
+2026-12-14 | T4: no `Driver` trait yet; concrete PgSession + DB-agnostic types in core/driver.rs. Add the trait when a 2nd engine exists | "Do not abstract before needing" | plan T4 wording
+2026-12-14 | Query results use the text protocol (simple_query): grid shows server text, multi-statement scripts work, no per-type decoding | Simplest for a SQL client grid; typed values can come later | -
+2026-12-14 | TLS via rustls+ring, certificate NOT verified for prefer/require (same as libpq require); ring provider deprecation allowed | Internal servers use self-signed certs; ring avoids aws-lc C build | -
