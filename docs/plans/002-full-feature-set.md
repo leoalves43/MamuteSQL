@@ -5,7 +5,7 @@ One task = one commit. T13 splash (plan 001) stays last. Ordered by owner value:
 - [x] T14 Grid sort + filter (client-side on loaded rows). Done: AC9; lint + tests green. Logic unit-tested (gridView.ts); grid UI NOT yet seen in a browser.
 - [x] T15 SQL formatter + key mapping prefs. Done: AC10; lint + tests green. Logic unit-tested (sqlFormat, keymap; wraps sql-formatter); Format button, key dialog and editor rebinding NOT yet seen in a browser.
 - [x] T16 Query log + favorites. Done: AC11; lint + tests green. Logic unit-tested (queryLog.ts); history/favorites dialog NOT yet seen in a browser; log is global, not per connection.
-- [ ] T17 Query plan viewer (EXPLAIN / ANALYZE). Done: AC12; lint + tests green.
+- [x] T17 Query plan viewer (EXPLAIN / ANALYZE). Done: AC12; lint + tests green. planTree.ts unit-tested; EXPLAIN JSON cell shape verified on PG 9.6 and 17 (integration test); Explain/Analyze buttons and PlanView NOT yet seen in a browser.
 - [ ] T18 SSH tunnel in connection model + driver. Done: AC13; lint + tests green.
 - [ ] T19 Table editor (columns, constraints, indexes, triggers) producing ALTER scripts. Done: AC14; lint + tests green.
 - [ ] T20 Editors + DDL for views, functions, procedures, sequences, types, domains. Done: AC15; lint + tests green.

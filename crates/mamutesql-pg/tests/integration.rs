@@ -137,6 +137,24 @@ async fn read_only_sessions_refuse_writes_but_still_read() {
     );
 }
 
+/// The plan viewer (app/src/lib/planTree.ts) expects one text cell holding `[{"Plan": ...}]`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn explain_json_arrives_as_one_text_cell() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    for options in ["FORMAT JSON", "ANALYZE, BUFFERS, FORMAT JSON"] {
+        let sets = session
+            .run(&format!("EXPLAIN ({options}) select 1"))
+            .await
+            .unwrap();
+        let cell = sets[0].rows[0][0].as_deref().unwrap_or_default();
+        assert!(
+            cell.starts_with('[') && cell.contains("\"Plan\""),
+            "{options}: {cell}"
+        );
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]
 async fn server_errors_carry_the_server_message() {

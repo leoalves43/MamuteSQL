@@ -25,6 +25,8 @@
   import { formatSql } from './sqlFormat';
   import type { Keybindings } from './keymap';
   import type { LogEntry } from './queryLog';
+  import PlanView from './PlanView.svelte';
+  import { explainSql, parsePlan, type Plan, type PlanMode } from './planTree';
 
   interface Props {
     tab: QueryTab;
@@ -63,6 +65,9 @@
   // The statement behind the visible result: export runs it again to get every row.
   let lastRun = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
   let aiOpen = $state(false);
+  let planMode = $state<PlanMode | null>(null);
+  let plan = $state<Plan | null>(null);
+  let analyzing = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
   let aiProviders = $state<AiProviderInfo[]>([]);
   let aiProviderId = $state<string | null>(null);
   let aiBusy = $state(false);
@@ -140,7 +145,11 @@
     }
   }
 
-  async function requestRun() {
+  const requestRun = () => startRun(null);
+  const requestPlan = (mode: PlanMode) => startRun(mode);
+
+  async function startRun(mode: PlanMode | null) {
+    planMode = mode;
     const sql = editor?.sqlToRun().trim() ?? '';
     if (running || !sql) return;
     try {
@@ -157,10 +166,17 @@
     try {
       const findings = await api.checkSql(sql);
       if (findings.length > 0) confirming = { sql, values, findings };
+      else if (planMode === 'analyze') analyzing = { sql, values };
       else await execute(sql, values);
     } catch (failure) {
       error = String(failure);
     }
+  }
+
+  async function confirmedAnalyze() {
+    const pending = analyzing;
+    analyzing = null;
+    if (pending) await execute(pending.sql, pending.values);
   }
 
   async function confirmedRun() {
@@ -176,12 +192,14 @@
     let ok = true;
     try {
       const id = await connect();
-      outcome = await api.runQuery(id, sql, prefix, values);
+      outcome = await api.runQuery(id, planMode ? explainSql(sql, planMode) : sql, prefix, values);
+      plan = planMode ? parsePlan(outcome.sets[0]?.rows[0]?.[0] ?? null) : null;
       lastRun = { sql, values };
       exportNote = '';
       shownSet = 0;
     } catch (failure) {
       outcome = null;
+      plan = null;
       error = String(failure);
       ok = false;
     } finally {
@@ -286,6 +304,8 @@
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
     <button onclick={formatEditor}>Format</button>
+    <button onclick={() => requestPlan('explain')} disabled={running}>Explain</button>
+    <button onclick={() => requestPlan('analyze')} disabled={running}>Analyze</button>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
       Export…
     </button>
@@ -322,7 +342,9 @@
             {/each}
           </div>
         {/if}
-        {#if current && current.columns.length > 0}
+        {#if plan}
+          <PlanView {plan} />
+        {:else if current && current.columns.length > 0}
           <VirtualGrid columns={current.columns} rows={current.rows} />
         {/if}
       {/if}
@@ -330,6 +352,18 @@
   {/if}
 </section>
 
+{#if analyzing}
+  <ConfirmDialog
+    title="Analyze executes the statement"
+    lines={[
+      'EXPLAIN ANALYZE really runs the query to time it.',
+      'Changes made by INSERT, UPDATE or DELETE are kept.',
+    ]}
+    confirmLabel="Run and analyze"
+    onconfirm={confirmedAnalyze}
+    oncancel={() => (analyzing = null)}
+  />
+{/if}
 {#if exporting}
   <ExportDialog onexport={exportResult} oncancel={() => (exporting = false)} />
 {/if}
