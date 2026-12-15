@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import type { ParamValue } from './types';
 
   interface Props {
@@ -38,7 +39,7 @@
   }
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Query parameters">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('pr.title')}>
   <form
     class="dialog"
     onsubmit={(event) => {
@@ -46,24 +47,24 @@
       run();
     }}
   >
-    <h2>Query parameters</h2>
+    <h2>{t('pr.title')}</h2>
     {#each names as name (name)}
       {@const entry = entries[name]}
       {#if entry}
         <div class="row">
           <label class="name" for="p-{name}">:{name}</label>
           <input id="p-{name}" bind:value={entry.text} disabled={entry.kind === 'null'} />
-          <select bind:value={entry.kind} aria-label="Kind of {name}">
-            <option value="text">Text</option>
-            <option value="raw">Expression</option>
-            <option value="null">NULL</option>
+          <select bind:value={entry.kind} aria-label={t('pr.kindAria', { name })}>
+            <option value="text">{t('pr.text')}</option>
+            <option value="raw">{t('pr.expression')}</option>
+            <option value="null">{t('pr.null')}</option>
           </select>
         </div>
       {/if}
     {/each}
     <div class="row end">
-      <button type="button" onclick={oncancel}>Cancel</button>
-      <button class="primary" type="submit">Run</button>
+      <button type="button" onclick={oncancel}>{t('common.cancel')}</button>
+      <button class="primary" type="submit">{t('common.run')}</button>
     </div>
   </form>
 </div>

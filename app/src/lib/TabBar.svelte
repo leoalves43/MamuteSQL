@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import type { QueryTab } from './tabs';
   import type { Environment } from './types';
 
@@ -42,7 +43,7 @@
       <span class="title" title={tab.title}>{tab.title}</span>
       <button
         class="close"
-        aria-label="Close {tab.title}"
+        aria-label={t('tab.close', { title: tab.title })}
         onclick={(event) => {
           event.stopPropagation();
           onclose(tab.id);

@@ -1,4 +1,5 @@
 import type { CatalogObject, DuplicateRequest, ObjectKind } from './types';
+import { t } from './i18n/index.svelte';
 
 export interface ObjectGroup {
   kind: ObjectKind;
@@ -6,26 +7,26 @@ export interface ObjectGroup {
   objects: CatalogObject[];
 }
 
-const GROUP_ORDER: { kind: ObjectKind; label: string }[] = [
-  { kind: 'table', label: 'Tables' },
-  { kind: 'view', label: 'Views' },
-  { kind: 'materialized_view', label: 'Materialized views' },
-  { kind: 'function', label: 'Functions' },
-  { kind: 'procedure', label: 'Procedures' },
-  { kind: 'sequence', label: 'Sequences' },
-  { kind: 'foreign_table', label: 'Foreign tables' },
-  { kind: 'domain', label: 'Domains' },
-  { kind: 'enum_type', label: 'Enum types' },
-  { kind: 'composite_type', label: 'Composite types' },
+const GROUP_ORDER: ObjectKind[] = [
+  'table',
+  'view',
+  'materialized_view',
+  'function',
+  'procedure',
+  'sequence',
+  'foreign_table',
+  'domain',
+  'enum_type',
+  'composite_type',
 ];
 
 /** Groups in a fixed order, drops empty groups, and keeps names matching `filter` (case-insensitive). */
 export function groupObjects(objects: CatalogObject[], filter: string): ObjectGroup[] {
   const needle = filter.trim().toLowerCase();
   const kept = objects.filter((object) => object.name.toLowerCase().includes(needle));
-  return GROUP_ORDER.map(({ kind, label }) => ({
+  return GROUP_ORDER.map((kind) => ({
     kind,
-    label,
+    label: t(`group.${kind}`),
     objects: kept.filter((object) => object.kind === kind),
   })).filter((group) => group.objects.length > 0);
 }
@@ -38,12 +39,12 @@ export function hasDdl(kind: ObjectKind): boolean {
 /** Empty list means the request can be sent. */
 export function validateDuplicate(request: DuplicateRequest): string[] {
   const newName = request.new_name.trim();
-  if (!newName) return ['New table name is empty; expected e.g. "orders_copy".'];
+  if (!newName) return [t('dup.nameEmpty')];
   if (new TextEncoder().encode(newName).length > 63) {
-    return [`New table name "${newName}" is longer than 63 bytes, the PostgreSQL limit.`];
+    return [t('dup.nameTooLong', { name: newName })];
   }
   if (request.schema === request.target_schema && request.name === newName) {
-    return [`Target ${request.schema}.${newName} is the source itself; change the name or schema.`];
+    return [t('dup.sameAsSource', { schema: request.schema, name: newName })];
   }
   return [];
 }

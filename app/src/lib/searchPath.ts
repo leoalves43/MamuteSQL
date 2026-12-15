@@ -1,3 +1,5 @@
+import { t } from './i18n/index.svelte';
+
 // Pure helpers for the "current schema" picker (search_path).
 
 /** Clicking a schema makes it the first one searched; the rest keep their order. */
@@ -15,5 +17,5 @@ export function loadableSchemas(path: string[], existing: string[]): string[] {
 }
 
 export function pathLabel(path: string[]): string {
-  return path.length === 0 ? 'default' : path.join(', ');
+  return path.length === 0 ? t('sp.default') : path.join(', ');
 }

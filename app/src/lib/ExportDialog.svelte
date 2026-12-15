@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { defaultChoice, EXPORT_KINDS, validateChoice, type ExportChoice } from './exportFormat';
 
   interface Props {
@@ -16,7 +17,7 @@
   }
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Export result">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('ex.aria')}>
   <form
     class="dialog"
     onsubmit={(event) => {
@@ -24,31 +25,34 @@
       submit();
     }}
   >
-    <h2>Export result</h2>
-    <p class="muted">Runs the statement again and saves every row, not only the ones on screen.</p>
-    <select bind:value={choice.kind} aria-label="Format">
-      {#each EXPORT_KINDS as option}<option value={option.kind}>{option.label}</option>{/each}
+    <h2>{t('ex.title')}</h2>
+    <p class="muted">{t('ex.note')}</p>
+    <select bind:value={choice.kind} aria-label={t('ex.format')}>
+      {#each EXPORT_KINDS as kind}<option value={kind}>{t(`ex.kind.${kind}`)}</option>{/each}
     </select>
     {#if choice.kind === 'csv'}
       <div class="row">
         <label>
-          Delimiter
+          {t('ex.delimiter')}
           <select bind:value={choice.delimiter}>
-            <option value=";">; (semicolon)</option><option value=",">, (comma)</option>
-            <option value={'\t'}>Tab</option>
+            <option value=";">{t('ex.semicolon')}</option><option value=",">{t('ex.comma')}</option>
+            <option value={'\t'}>{t('ex.tab')}</option>
           </select>
         </label>
         <label class="check">
-          <input type="checkbox" bind:checked={choice.bom} /> UTF-8 BOM (Excel)
+          <input type="checkbox" bind:checked={choice.bom} />
+          {t('ex.bom')}
         </label>
       </div>
     {:else if choice.kind === 'sql'}
-      <label>Table name <input bind:value={choice.table} placeholder="schema.table" /></label>
+      <label>
+        {t('ex.tableName')} <input bind:value={choice.table} placeholder={t('ex.tableHint')} />
+      </label>
     {/if}
     {#each problems as problem}<p class="error">{problem}</p>{/each}
     <div class="row end">
-      <button type="button" onclick={oncancel}>Cancel</button>
-      <button class="primary" type="submit">Choose file…</button>
+      <button type="button" onclick={oncancel}>{t('common.cancel')}</button>
+      <button class="primary" type="submit">{t('ex.choose')}</button>
     </div>
   </form>
 </div>

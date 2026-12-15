@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { validateDuplicate } from './objects';
   import type { CatalogObject, DuplicateRequest } from './types';
 
@@ -27,7 +28,7 @@
   }
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Duplicate table">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('dup.aria')}>
   <form
     class="dialog"
     onsubmit={(event) => {
@@ -35,25 +36,27 @@
       submit();
     }}
   >
-    <h2>Duplicate {source.schema}.{source.name}</h2>
-    <p class="muted">Opens the script in a new tab so you can review it before running.</p>
+    <h2>{t('dup.title', { schema: source.schema, name: source.name })}</h2>
+    <p class="muted">{t('dup.note')}</p>
     <label>
-      Target schema
+      {t('dup.targetSchema')}
       <select bind:value={request.target_schema}>
         {#each schemas as schema}<option value={schema}>{schema}</option>{/each}
       </select>
     </label>
-    <label>New name <input bind:value={request.new_name} /></label>
+    <label>{t('dup.newName')} <input bind:value={request.new_name} /></label>
     <label class="check">
-      <input type="checkbox" bind:checked={request.include_data} /> Copy the rows too
+      <input type="checkbox" bind:checked={request.include_data} />
+      {t('dup.copyRows')}
     </label>
     <label class="check">
-      <input type="checkbox" bind:checked={request.include_foreign_keys} /> Keep foreign keys
+      <input type="checkbox" bind:checked={request.include_foreign_keys} />
+      {t('dup.keepFks')}
     </label>
     {#each problems as problem}<p class="error">{problem}</p>{/each}
     <div class="row">
-      <button type="button" onclick={oncancel}>Cancel</button>
-      <button class="primary" type="submit">Generate script</button>
+      <button type="button" onclick={oncancel}>{t('common.cancel')}</button>
+      <button class="primary" type="submit">{t('common.generateScript')}</button>
     </div>
   </form>
 </div>

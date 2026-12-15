@@ -1,3 +1,5 @@
+import { t } from './i18n/index.svelte';
+
 export type PlanMode = 'explain' | 'analyze';
 
 export interface PlanNode {
@@ -58,9 +60,7 @@ export function parsePlan(json: string | null): Plan {
   const entry = Array.isArray(parsed) ? (parsed[0] as RawNode | undefined) : undefined;
   const rawRoot = entry?.['Plan'] as RawNode | undefined;
   if (!rawRoot) {
-    throw new Error(
-      `Not an EXPLAIN (FORMAT JSON) result; expected [{"Plan": ...}], got ${json?.slice(0, 60)}`,
-    );
+    throw new Error(t('plan.notAPlan', { got: json?.slice(0, 60) ?? 'null' }));
   }
   return {
     root: toNode(rawRoot, asNumber(rawRoot['Total Cost']) ?? 0),

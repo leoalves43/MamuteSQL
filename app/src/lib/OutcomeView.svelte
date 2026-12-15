@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import PlanView from './PlanView.svelte';
   import type { Plan } from './planTree';
   import type { QueryOutcome } from './types';
@@ -20,7 +21,7 @@
     <div class="sets">
       {#each outcome.sets as _set, index}
         <button class:active={index === shownSet} onclick={() => onshow(index)}>
-          Result {index + 1}
+          {t('out.result', { n: index + 1 })}
         </button>
       {/each}
     </div>

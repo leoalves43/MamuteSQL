@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { defaultFavoriteName, type QueryBook } from './queryLog';
 
   interface Props {
@@ -15,15 +16,17 @@
   const stamp = (at: number) => new Date(at).toLocaleString();
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Query history">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('hist.aria')}>
   <div class="dialog">
     <div class="row">
-      <button class:active={view === 'history'} onclick={() => (view = 'history')}>History</button>
+      <button class:active={view === 'history'} onclick={() => (view = 'history')}>
+        {t('hist.history')}
+      </button>
       <button class:active={view === 'favorites'} onclick={() => (view = 'favorites')}>
-        Favorites
+        {t('hist.favorites')}
       </button>
       <span class="grow"></span>
-      <button onclick={onclose}>Close</button>
+      <button onclick={onclose}>{t('common.close')}</button>
     </div>
     <ul>
       {#if view === 'history'}
@@ -31,21 +34,21 @@
           <li>
             <code>{entry.sql}</code>
             <span class="meta" class:failed={!entry.ok}>
-              {stamp(entry.at)} · {entry.elapsedMs} ms{entry.ok ? '' : ' · failed'}
+              {stamp(entry.at)} · {entry.elapsedMs} ms{entry.ok ? '' : ` · ${t('hist.failed')}`}
             </span>
             <span class="actions">
               <button
                 disabled={!canOpen}
                 onclick={() => onopen(defaultFavoriteName(entry.sql), entry.sql)}
               >
-                Open
+                {t('common.open')}
               </button>
               <button onclick={() => onfavorite(defaultFavoriteName(entry.sql), entry.sql)}>
                 ★
               </button>
             </span>
           </li>
-        {:else}<li class="meta">Nothing run yet.</li>{/each}
+        {:else}<li class="meta">{t('hist.empty')}</li>{/each}
       {:else}
         {#each book.favorites as favorite (favorite.id)}
           <li>
@@ -53,12 +56,12 @@
             <code>{favorite.sql}</code>
             <span class="actions">
               <button disabled={!canOpen} onclick={() => onopen(favorite.name, favorite.sql)}>
-                Open
+                {t('common.open')}
               </button>
-              <button onclick={() => onunfavorite(favorite.id)}>Remove</button>
+              <button onclick={() => onunfavorite(favorite.id)}>{t('common.remove')}</button>
             </span>
           </li>
-        {:else}<li class="meta">No favorites. Star a statement in History.</li>{/each}
+        {:else}<li class="meta">{t('hist.noFavorites')}</li>{/each}
       {/if}
     </ul>
   </div>

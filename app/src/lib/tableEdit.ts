@@ -1,4 +1,5 @@
 import type { ColumnDef, ConstraintDef, IndexDef, TableDef, TableEdit } from './types';
+import { t } from './i18n/index.svelte';
 
 export function blankColumn(): ColumnDef {
   return {
@@ -36,24 +37,22 @@ function duplicates(names: string[]): string[] {
 /** Problems that would make the generated script wrong; empty means the edit may be sent. */
 export function validateTableEdit(edit: TableEdit): string[] {
   const problems: string[] = [];
-  if (!edit.name.trim()) problems.push('Table name is empty; expected a name.');
-  if (edit.columns.length === 0) problems.push('A table needs at least one column.');
+  if (!edit.name.trim()) problems.push(t('te.nameEmpty'));
+  if (edit.columns.length === 0) problems.push(t('te.noColumns'));
   for (const { column } of edit.columns) {
-    if (!column.name.trim()) problems.push('A column has no name; expected a name.');
-    if (!column.type_name.trim())
-      problems.push(`Column "${column.name}" has no type; expected e.g. integer.`);
+    if (!column.name.trim()) problems.push(t('te.columnNoName'));
+    if (!column.type_name.trim()) problems.push(t('te.columnNoType', { name: column.name }));
   }
   const repeated = duplicates(edit.columns.map((c) => c.column.name));
-  if (repeated.length)
-    problems.push(`Column name "${repeated[0]}" is used twice; expected unique names.`);
+  if (repeated.length) problems.push(t('te.columnRepeated', { name: repeated[0] ?? '' }));
   for (const constraint of edit.constraints) {
     if (!constraint.name.trim() || !constraint.definition.trim()) {
-      problems.push('Every constraint needs a name and a definition, like PRIMARY KEY (id).');
+      problems.push(t('te.constraintIncomplete'));
     }
   }
   for (const index of edit.indexes) {
     if (!index.name.trim() || !index.definition.trim()) {
-      problems.push('Every index needs a name and a full CREATE INDEX statement.');
+      problems.push(t('te.indexIncomplete'));
     }
   }
   return problems;

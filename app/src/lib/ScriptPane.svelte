@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { api } from './api';
   import ScriptExplorer from './ScriptExplorer.svelte';
   import { initialSteps, runScript, type ScriptStep } from './scriptRun';
@@ -64,7 +65,8 @@
 
 <div class="pane">
   <label class="check">
-    <input type="checkbox" bind:checked={stopOnError} /> Stop on first error
+    <input type="checkbox" bind:checked={stopOnError} />
+    {t('sc.stopOnError')}
   </label>
   <ScriptExplorer {steps} {selected} onselect={select} />
   {#if current?.status === 'error'}

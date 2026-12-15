@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import type { AiProviderInfo, AiReply } from './types';
 
   interface Props {
@@ -17,22 +18,22 @@
   let task = $state('');
 </script>
 
-<section class="ai" aria-label="AI assistant">
+<section class="ai" aria-label={t('ai.aria')}>
   <div class="row">
-    <strong>Ask AI</strong>
+    <strong>{t('ai.title')}</strong>
     <select
-      aria-label="Provider"
+      aria-label={t('ai.provider')}
       value={providerId ?? ''}
       onchange={(event) => onprovider(event.currentTarget.value)}
     >
       {#each providers as provider}
         <option value={provider.id} disabled={!provider.available}>
-          {provider.label}{provider.available ? '' : ' (not installed)'}
+          {provider.label}{provider.available ? '' : ` ${t('ai.notInstalled')}`}
         </option>
       {/each}
     </select>
-    <span class="muted">Only table and column names are sent, never rows.</span>
-    <button class="close" onclick={onclose} aria-label="Close assistant">×</button>
+    <span class="muted">{t('ai.privacy')}</span>
+    <button class="close" onclick={onclose} aria-label={t('ai.closeAria')}>×</button>
   </div>
   <form
     class="row"
@@ -41,19 +42,19 @@
       if (task.trim() && providerId) onask(task);
     }}
   >
-    <input bind:value={task} placeholder="Describe the query, or ask to fix the error…" />
+    <input bind:value={task} placeholder={t('ai.placeholder')} />
     <button class="primary" type="submit" disabled={busy || !providerId || !task.trim()}>
-      {busy ? 'Asking…' : 'Ask'}
+      {busy ? t('ai.asking') : t('ai.ask')}
     </button>
   </form>
   {#if !providerId}<p class="error">
-      No AI CLI found. Install Claude Code or Codex and log in.
+      {t('ai.none')}
     </p>{/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#if reply}
     <pre class="answer">{reply.text}</pre>
     {#if reply.sql}
-      <button onclick={() => reply?.sql && oninsert(reply.sql)}>Insert into editor</button>
+      <button onclick={() => reply?.sql && oninsert(reply.sql)}>{t('ai.insert')}</button>
     {/if}
   {/if}
 </section>

@@ -1,4 +1,5 @@
 import type { Environment, ProbeRequest, ServerEntry, SshTunnel, SslMode } from './types';
+import { t } from './i18n/index.svelte';
 
 export interface DatabaseChoice {
   name: string;
@@ -82,26 +83,26 @@ export function databaseLabel(db: { name: string; alias?: string }): string {
 
 export function validateForm(form: ConnectionForm): string[] {
   const problems: string[] = [];
-  if (!form.host.trim()) problems.push('Host is empty; expected a name or IP address.');
-  if (!form.user.trim()) problems.push('User is empty; expected a role name.');
+  if (!form.host.trim()) problems.push(t('form.hostEmpty'));
+  if (!form.user.trim()) problems.push(t('form.userEmpty'));
   const port = Number(form.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    problems.push(`Port "${form.port}" is invalid; expected a number from 1 to 65535.`);
+    problems.push(t('form.portInvalid', { port: form.port }));
   }
   if (form.useSsh) problems.push(...validateSsh(form));
   if (!form.databases.some((db) => db.selected)) {
-    problems.push('No database selected; use "Load databases" and tick at least one.');
+    problems.push(t('form.noDatabase'));
   }
   return problems;
 }
 
 function validateSsh(form: ConnectionForm): string[] {
   const problems: string[] = [];
-  if (!form.sshHost.trim()) problems.push('SSH host is empty; expected the jump host name.');
-  if (!form.sshUser.trim()) problems.push('SSH user is empty; expected a login name.');
+  if (!form.sshHost.trim()) problems.push(t('form.sshHostEmpty'));
+  if (!form.sshUser.trim()) problems.push(t('form.sshUserEmpty'));
   const port = Number(form.sshPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    problems.push(`SSH port "${form.sshPort}" is invalid; expected a number from 1 to 65535.`);
+    problems.push(t('form.sshPortInvalid', { port: form.sshPort }));
   }
   return problems;
 }

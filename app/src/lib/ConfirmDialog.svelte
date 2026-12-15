@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   interface Props {
     title: string;
     lines: string[];
@@ -14,7 +15,7 @@
     <h2>{title}</h2>
     {#each lines as line}<p>{line}</p>{/each}
     <div class="row">
-      <button onclick={oncancel}>Cancel</button>
+      <button onclick={oncancel}>{t('common.cancel')}</button>
       <button class="danger" onclick={onconfirm}>{confirmLabel}</button>
     </div>
   </div>

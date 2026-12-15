@@ -1,3 +1,5 @@
+import { t } from './i18n/index.svelte';
+
 export interface Keybindings {
   run: string;
   format: string;
@@ -12,15 +14,11 @@ const KEY_SHAPE = /^(?:(?:Mod|Ctrl|Alt|Shift|Meta)-)*[^\s-]+$/;
 export function validateKeybindings(keys: Keybindings): Keybindings {
   for (const [action, key] of Object.entries(keys)) {
     if (!KEY_SHAPE.test(key)) {
-      throw new Error(
-        `Invalid key "${key}" for ${action}; expected modifiers then a key, like "Mod-Alt-l"`,
-      );
+      throw new Error(t('km.invalidKey', { key, action }));
     }
   }
   if (keys.run === keys.format) {
-    throw new Error(
-      `Run and format cannot share the key "${keys.run}"; expected two different keys`,
-    );
+    throw new Error(t('km.sameKey', { key: keys.run }));
   }
   return keys;
 }

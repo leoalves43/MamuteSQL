@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { api } from './api';
   import { buildProbe, mergeDiscovered, validateForm, type ConnectionForm } from './connectionForm';
 
@@ -14,7 +15,8 @@
   // svelte-ignore state_referenced_locally
   let form = $state<ConnectionForm>($state.snapshot(initial));
   let busy = $state(false);
-  let status = $state('');
+  // Data, not text: the sentence is built at render time so it follows a language switch.
+  let connected = $state<{ version: string; count: number } | null>(null);
   let problems = $state<string[]>([]);
 
   async function loadDatabases() {
@@ -23,9 +25,9 @@
     try {
       const result = await api.probeServer(buildProbe(form, isSaved));
       form.databases = mergeDiscovered(form.databases, result.databases);
-      status = `Connected: PostgreSQL ${result.version}, ${result.databases.length} databases`;
+      connected = { version: result.version, count: result.databases.length };
     } catch (error) {
-      status = '';
+      connected = null;
       problems = [String(error)];
     } finally {
       busy = false;
@@ -46,7 +48,7 @@
   }
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Connection">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('conn.aria')}>
   <form
     class="dialog"
     onsubmit={(event) => {
@@ -54,68 +56,78 @@
       void submit();
     }}
   >
-    <h2>{isSaved ? 'Edit server' : 'New server'}</h2>
+    <h2>{isSaved ? t('conn.titleEdit') : t('conn.titleNew')}</h2>
 
     <label>
-      Alias <input bind:value={form.alias} placeholder="Name shown in the tree, e.g. Producao" />
+      {t('conn.alias')} <input bind:value={form.alias} placeholder={t('conn.aliasHint')} />
     </label>
     <div class="row">
-      <label class="grow">Host <input bind:value={form.host} placeholder="10.0.0.5" /></label>
-      <label class="port">Port <input bind:value={form.port} inputmode="numeric" /></label>
+      <label class="grow">
+        {t('conn.host')} <input bind:value={form.host} placeholder="10.0.0.5" />
+      </label>
+      <label class="port">
+        {t('conn.port')} <input bind:value={form.port} inputmode="numeric" />
+      </label>
     </div>
     <div class="row">
-      <label class="grow">User <input bind:value={form.user} autocomplete="off" /></label>
       <label class="grow">
-        Password
+        {t('conn.user')} <input bind:value={form.user} autocomplete="off" />
+      </label>
+      <label class="grow">
+        {t('conn.password')}
         <input
           type="password"
           bind:value={form.password}
           autocomplete="new-password"
-          placeholder={isSaved ? 'blank keeps the saved password' : ''}
+          placeholder={isSaved ? t('conn.passwordKeep') : ''}
         />
       </label>
     </div>
     <div class="row">
       <label class="grow">
-        SSL
+        {t('conn.ssl')}
         <select bind:value={form.sslMode}>
-          <option value="prefer">Prefer</option>
-          <option value="require">Require</option>
-          <option value="disable">Disable</option>
+          <option value="prefer">{t('conn.ssl.prefer')}</option>
+          <option value="require">{t('conn.ssl.require')}</option>
+          <option value="disable">{t('conn.ssl.disable')}</option>
         </select>
       </label>
       <label class="grow">
-        Environment
+        {t('conn.environment')}
         <select bind:value={form.environment}>
-          <option value="dev">Development</option>
-          <option value="staging">Staging</option>
-          <option value="prod">Production</option>
+          <option value="dev">{t('conn.env.dev')}</option>
+          <option value="staging">{t('conn.env.staging')}</option>
+          <option value="prod">{t('conn.env.prod')}</option>
         </select>
       </label>
     </div>
     <label class="check">
-      <input type="checkbox" bind:checked={form.readOnly} /> Read-only connection
+      <input type="checkbox" bind:checked={form.readOnly} />
+      {t('conn.readOnly')}
     </label>
     <label class="check">
-      <input type="checkbox" bind:checked={form.useSsh} /> Connect through an SSH tunnel
+      <input type="checkbox" bind:checked={form.useSsh} />
+      {t('conn.useSsh')}
     </label>
     {#if form.useSsh}
       <div class="row">
-        <label class="grow">SSH host <input bind:value={form.sshHost} /></label>
-        <label>SSH port <input bind:value={form.sshPort} inputmode="numeric" /></label>
+        <label class="grow">{t('conn.sshHost')} <input bind:value={form.sshHost} /></label>
+        <label>{t('conn.sshPort')} <input bind:value={form.sshPort} inputmode="numeric" /></label>
       </div>
       <div class="row">
-        <label class="grow">SSH user <input bind:value={form.sshUser} /></label>
+        <label class="grow">{t('conn.sshUser')} <input bind:value={form.sshUser} /></label>
         <label class="grow">
-          Key file
-          <input bind:value={form.sshKeyPath} placeholder="blank: ssh-agent / ~/.ssh/config" />
+          {t('conn.sshKey')}
+          <input bind:value={form.sshKeyPath} placeholder={t('conn.sshKeyHint')} />
         </label>
       </div>
     {/if}
 
     <div class="row">
-      <button type="button" onclick={loadDatabases} disabled={busy}>Load databases</button>
-      <span class="muted">{status}</span>
+      <button type="button" onclick={loadDatabases} disabled={busy}>
+        {t('conn.loadDatabases')}
+      </button>
+      <span class="muted">{connected ? t('conn.connected', connected) : ''}</span>
     </div>
     <ul class="dbs">
       {#each form.databases as db (db.name)}
@@ -124,15 +136,20 @@
             <input type="checkbox" bind:checked={db.selected} />
             {db.name}
           </label>
-          <input class="alias" bind:value={db.alias} placeholder="alias" disabled={!db.selected} />
+          <input
+            class="alias"
+            bind:value={db.alias}
+            placeholder={t('conn.dbAlias')}
+            disabled={!db.selected}
+          />
         </li>
       {/each}
     </ul>
 
     {#each problems as problem}<p class="error">{problem}</p>{/each}
     <div class="row end">
-      <button type="button" onclick={oncancel}>Cancel</button>
-      <button class="primary" type="submit" disabled={busy}>Save</button>
+      <button type="button" onclick={oncancel}>{t('common.cancel')}</button>
+      <button class="primary" type="submit" disabled={busy}>{t('common.save')}</button>
     </div>
   </form>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { pathLabel, promoteSchema, removeSchema } from './searchPath';
 
   interface Props {
@@ -18,19 +19,18 @@
 
 <div class="picker">
   <button onclick={() => (open = !open)} aria-expanded={open} title="search_path">
-    schema: {pathLabel(path)} ▾
+    {t('sp.label', { path: pathLabel(path) })} ▾
   </button>
   {#if open}
-    <button class="backdrop" aria-label="Close schema picker" onclick={() => (open = false)}
-    ></button>
+    <button class="backdrop" aria-label={t('sp.closeAria')} onclick={() => (open = false)}></button>
     <div class="menu" role="menu">
       {#if path.length > 0}
-        <p class="muted heading">In search path</p>
+        <p class="muted heading">{t('sp.inPath')}</p>
         {#each path as schema (schema)}
           <div class="chip">
             <span>{schema}</span>
             <button
-              aria-label="Remove {schema} from search path"
+              aria-label={t('sp.remove', { schema })}
               onclick={() => onchange(removeSchema(path, schema))}
             >
               ×
@@ -38,7 +38,7 @@
           </div>
         {/each}
       {/if}
-      <p class="muted heading">Make current</p>
+      <p class="muted heading">{t('sp.makeCurrent')}</p>
       {#each schemas as schema (schema)}
         <button class="item" role="menuitem" onclick={() => choose(schema)}>{schema}</button>
       {/each}

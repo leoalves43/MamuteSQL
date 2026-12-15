@@ -1,4 +1,5 @@
 import type { QueryOutcome, ResultSet, StatementSpan } from './types';
+import { t } from './i18n/index.svelte';
 
 export type StepStatus = 'pending' | 'running' | 'ok' | 'error' | 'skipped';
 
@@ -24,10 +25,14 @@ export function initialSteps(spans: StatementSpan[]): ScriptStep[] {
 /** One-line summary shown next to a statement in the explorer. */
 export function describeStep(step: ScriptStep): string {
   if (step.status === 'error') return step.error;
-  if (step.status !== 'ok' || !step.set) return step.status;
-  const { set } = step;
-  const count = set.columns.length ? `${set.rows.length} rows` : `${set.rows_affected} affected`;
-  return `${count} · ${step.elapsedMs} ms`;
+  if (step.status === 'pending' || step.status === 'running' || step.status === 'skipped') {
+    return t(`sc.${step.status}`);
+  }
+  const set = step.set ?? { columns: [], rows: [], rows_affected: 0 };
+  const ms = step.elapsedMs ?? 0;
+  return set.columns.length
+    ? t('sc.rows', { count: set.rows.length, ms })
+    : t('sc.affected', { count: set.rows_affected, ms });
 }
 
 async function runStep(step: ScriptStep, runOne: (text: string) => Promise<QueryOutcome>) {

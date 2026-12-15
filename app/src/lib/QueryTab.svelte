@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { onDestroy, onMount, tick } from 'svelte';
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
@@ -77,7 +78,7 @@
   let aiReply = $state<AiReply | null>(null);
   let aiError = $state('');
   let exporting = $state(false);
-  let exportNote = $state('');
+  let exported = $state<{ rows: number; path: string } | null>(null);
   let confirming = $state<{
     sql: string;
     values: Record<string, ParamValue>;
@@ -219,7 +220,7 @@
       outcome = await api.runQuery(id, planMode ? explainSql(sql, planMode) : sql, prefix, values);
       plan = planMode ? parsePlan(outcome.sets[0]?.rows[0]?.[0] ?? null) : null;
       lastRun = { sql, values };
-      exportNote = '';
+      exported = null;
       shownSet = 0;
     } catch (failure) {
       outcome = null;
@@ -245,7 +246,7 @@
     try {
       // Exporting re-executes the statement, so refuse anything that would change data twice.
       if ((await api.checkSql(lastRun.sql)).length > 0) {
-        throw 'Export re-runs the statement, and this one modifies or drops data. Export a SELECT instead.';
+        throw t('q.exportRerun');
       }
       const path = await api.pickSavePath(defaultFileName(choice.kind, tab.title), choice.kind);
       if (!path) return;
@@ -258,9 +259,9 @@
         buildFormat(choice),
         path,
       );
-      exportNote = `Exported ${summary.rows} rows to ${summary.path}`;
+      exported = { rows: summary.rows, path: summary.path };
     } catch (failure) {
-      exportNote = '';
+      exported = null;
       error = String(failure);
     }
   }
@@ -328,31 +329,31 @@
     />
   {/if}
   <div class="toolbar">
-    <button class="primary" onclick={requestRun} disabled={running}>Run</button>
-    <button onclick={cancel} disabled={!running}>Cancel</button>
-    <button onclick={formatEditor}>Format</button>
-    <button onclick={requestScript} disabled={running}>Run script</button>
-    <button onclick={() => requestPlan('explain')} disabled={running}>Explain</button>
-    <button onclick={() => requestPlan('analyze')} disabled={running}>Analyze</button>
+    <button class="primary" onclick={requestRun} disabled={running}>{t('q.run')}</button>
+    <button onclick={cancel} disabled={!running}>{t('q.cancel')}</button>
+    <button onclick={formatEditor}>{t('q.format')}</button>
+    <button onclick={requestScript} disabled={running}>{t('q.runScript')}</button>
+    <button onclick={() => requestPlan('explain')} disabled={running}>{t('q.explain')}</button>
+    <button onclick={() => requestPlan('analyze')} disabled={running}>{t('q.analyze')}</button>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
-      Export…
+      {t('q.export')}
     </button>
-    <button onclick={toggleAi} aria-pressed={aiOpen}>Ask AI</button>
+    <button onclick={toggleAi} aria-pressed={aiOpen}>{t('ai.title')}</button>
     {#if environment && environment !== 'dev'}<span class="badge {environment}">
-        {environment}
+        {t(`conn.env.${environment}`)}
       </span>{/if}
-    {#if readOnly}<span class="badge readonly">read-only</span>{/if}
+    {#if readOnly}<span class="badge readonly">{t('q.readOnly')}</span>{/if}
     <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
     <span class="muted status">
-      {#if running}Running…{:else if current}
+      {#if running}{t('q.running')}{:else if current}
         {outcome?.elapsed_ms} ms · {current.columns.length
-          ? `${current.rows.length} rows`
-          : `${current.rows_affected} rows affected`}
+          ? t('q.rows', { count: current.rows.length })
+          : t('q.affected', { count: current.rows_affected })}
         {#if current.truncated}
-          · showing the first {current.rows.length}{/if}
-        {#if exportNote}
-          · {exportNote}{/if}
-      {:else}Ctrl+Enter runs the selection, or everything{/if}
+          · {t('q.truncated', { count: current.rows.length })}{/if}
+        {#if exported}
+          · {t('q.exported', exported)}{/if}
+      {:else}{t('q.hint')}{/if}
     </span>
   </div>
   <div class="editor" bind:this={host}></div>
@@ -377,12 +378,9 @@
 
 {#if analyzing}
   <ConfirmDialog
-    title="Analyze executes the statement"
-    lines={[
-      'EXPLAIN ANALYZE really runs the query to time it.',
-      'Changes made by INSERT, UPDATE or DELETE are kept.',
-    ]}
-    confirmLabel="Run and analyze"
+    title={t('q.analyzeTitle')}
+    lines={[t('q.analyzeLine1'), t('q.analyzeLine2')]}
+    confirmLabel={t('q.analyzeConfirm')}
     onconfirm={confirmedAnalyze}
     oncancel={() => (analyzing = null)}
   />
@@ -393,9 +391,9 @@
 
 {#if confirming}
   <ConfirmDialog
-    title="Run anyway?"
+    title={t('q.runAnywayTitle')}
     lines={confirming.findings.map(describeFinding)}
-    confirmLabel="Run anyway"
+    confirmLabel={t('q.runAnyway')}
     onconfirm={confirmedRun}
     oncancel={() => (confirming = null)}
   />

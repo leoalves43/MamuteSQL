@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { databaseLabel, serverLabel } from './connectionForm';
   import type { DatabaseEntry, ServerEntry } from './types';
 
@@ -34,7 +35,7 @@
         <button
           class="toggle"
           onclick={() => (collapsed[server.id] = !collapsed[server.id])}
-          aria-label="Toggle {serverLabel(server)}"
+          aria-label={t('tree.toggle', { name: serverLabel(server) })}
           aria-expanded={!collapsed[server.id]}
         >
           {collapsed[server.id] ? '▸' : '▾'}
@@ -42,15 +43,18 @@
         <span class="dot {server.environment}" title={server.environment}></span>
         <span class="label" title="{server.host}:{server.port}">{serverLabel(server)}</span>
         <span class="actions">
-          <button onclick={() => onedit(server)} aria-label="Edit {serverLabel(server)}">
-            Edit
+          <button
+            onclick={() => onedit(server)}
+            aria-label={t('tree.editAria', { name: serverLabel(server) })}
+          >
+            {t('tree.edit')}
           </button>
           <button
             class="danger"
             onclick={() => askThenDelete(server)}
-            aria-label="Delete {serverLabel(server)}"
+            aria-label={t('tree.deleteAria', { name: serverLabel(server) })}
           >
-            {confirmingDelete === server.id ? 'Sure?' : 'Del'}
+            {confirmingDelete === server.id ? t('tree.sure') : t('tree.delete')}
           </button>
         </span>
       </div>

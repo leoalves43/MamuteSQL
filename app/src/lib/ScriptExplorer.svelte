@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { describeStep, type ScriptStep } from './scriptRun';
 
   interface Props {
@@ -12,7 +13,7 @@
   const firstLine = (text: string) => text.split('\n').find((line) => line.trim() !== '') ?? '';
 </script>
 
-<ol class="explorer" aria-label="Script statements">
+<ol class="explorer" aria-label={t('sc.aria')}>
   {#each steps as step, index}
     <li>
       <button class:active={index === selected} onclick={() => onselect(index)}>

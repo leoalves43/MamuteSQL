@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import type { Plan, PlanNode } from './planTree';
 
   interface Props {
@@ -14,20 +15,24 @@
     <span class="bar" style:width="{Math.max(2, item.costShare * 100)}px"></span>
     <strong>{item.label}</strong>
     <span class="meta">
-      cost {fixed(item.totalCost)} · est. {item.estimatedRows} rows
+      {t('plan.cost', { cost: fixed(item.totalCost), rows: item.estimatedRows })}
       {#if item.actualMs !== null}
-        · actual {fixed(item.actualMs)} ms × {item.loops ?? 1}, {item.actualRows ?? 0} rows{/if}
+        · {t('plan.actual', {
+          ms: fixed(item.actualMs),
+          loops: item.loops ?? 1,
+          rows: item.actualRows ?? 0,
+        })}{/if}
     </span>
   </div>
   {#each item.children as child}{@render node(child, depth + 1)}{/each}
 {/snippet}
 
-<div class="plan" role="tree" aria-label="Query plan">
+<div class="plan" role="tree" aria-label={t('plan.aria')}>
   {@render node(plan.root, 0)}
   <p class="meta">
-    {#if plan.planningMs !== null}Planning {fixed(plan.planningMs)} ms{/if}
+    {#if plan.planningMs !== null}{t('plan.planning', { ms: fixed(plan.planningMs) })}{/if}
     {#if plan.executionMs !== null}
-      · Execution {fixed(plan.executionMs)} ms{/if}
+      · {t('plan.execution', { ms: fixed(plan.executionMs) })}{/if}
   </p>
 </div>
 

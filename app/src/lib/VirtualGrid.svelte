@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { filterRows, nextSort, sortRows, type SortState } from './gridView';
   import { visibleRange } from './virtual';
 
@@ -24,8 +25,15 @@
 </script>
 
 <div class="tools">
-  <input type="search" placeholder="Filter rows" aria-label="Filter rows" bind:value={filterText} />
-  {#if filterText.trim() !== ''}<span class="count">{view.length} of {rows.length}</span>{/if}
+  <input
+    type="search"
+    placeholder={t('grid.filter')}
+    aria-label={t('grid.filter')}
+    bind:value={filterText}
+  />
+  {#if filterText.trim() !== ''}<span class="count">
+      {t('grid.count', { shown: view.length, total: rows.length })}
+    </span>{/if}
 </div>
 <div
   class="grid"

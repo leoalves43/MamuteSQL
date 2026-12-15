@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
@@ -53,7 +54,7 @@
   async function showDdl(object: CatalogObject) {
     try {
       const script = await api.objectDdl(await connect(), object.schema, object.name, object.kind);
-      onopenscript(`DDL ${object.name}`, script.sql);
+      onopenscript(t('ob.tabDdl', { name: object.name }), script.sql);
     } catch (failure) {
       error = String(failure);
     }
@@ -64,7 +65,7 @@
     try {
       const script = await api.duplicateScript(await connect(), request);
       const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
-      onopenscript(`Copy ${request.new_name}`, notes + script.sql);
+      onopenscript(t('ob.tabCopy', { name: request.new_name }), notes + script.sql);
     } catch (failure) {
       error = String(failure);
     }
@@ -85,7 +86,7 @@
     try {
       const script = await api.alterTableScript(await connect(), table.schema, table.name, edit);
       const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
-      onopenscript(`Alter ${table.name}`, notes + script.sql);
+      onopenscript(t('ob.tabAlter', { name: table.name }), notes + script.sql);
     } catch (failure) {
       error = String(failure);
     }
@@ -108,12 +109,12 @@
   });
 </script>
 
-<section class="browser" aria-label="Objects of {database}">
+<section class="browser" aria-label={t('ob.aria', { database })}>
   <input
     class="filter"
-    placeholder="Filter objects…"
+    placeholder={t('ob.filter')}
     bind:value={filter}
-    aria-label="Filter objects"
+    aria-label={t('ob.filterAria')}
   />
   {#if error}<p class="error">{error}</p>{/if}
   <ul>
@@ -132,7 +133,7 @@
                   class="name"
                   disabled={!hasDdl(object.kind)}
                   onclick={() => showDdl(object)}
-                  title={hasDdl(object.kind) ? 'Open DDL in a new tab' : 'DDL not supported yet'}
+                  title={hasDdl(object.kind) ? t('ob.ddlTitle') : t('ob.noDdl')}
                 >
                   {object.name}
                 </button>
@@ -140,16 +141,16 @@
                   <button
                     class="dup"
                     onclick={() => startEdit(object)}
-                    aria-label="Edit {object.name}"
+                    aria-label={t('ob.editAria', { name: object.name })}
                   >
-                    Edit…
+                    {t('ob.edit')}
                   </button>
                   <button
                     class="dup"
                     onclick={() => (duplicating = object)}
-                    aria-label="Duplicate {object.name}"
+                    aria-label={t('ob.duplicateAria', { name: object.name })}
                   >
-                    Duplicate…
+                    {t('ob.duplicate')}
                   </button>
                 {/if}
               </div>

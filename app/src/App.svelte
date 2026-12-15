@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LOCALES, language, t, type Locale } from './lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
@@ -98,7 +99,7 @@
   onMount(() => {
     tabsState = deserializeTabs(localStorage.getItem(TABS_KEY));
     tabsLoaded = true;
-    refresh().catch((error) => (loadError = `Cannot read saved servers: ${error}`));
+    refresh().catch((error) => (loadError = t('app.loadError', { error: String(error) })));
   });
 
   async function save(form: ConnectionForm) {
@@ -120,12 +121,12 @@
       <strong>MamuteSQL</strong>
       <button
         onclick={() => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false })}
-        aria-label="New server"
+        aria-label={t('app.newServer')}
       >
         +
       </button>
-      <button onclick={() => (historyOpen = true)} aria-label="Query history">⏱</button>
-      <button onclick={() => (editingKeys = true)} aria-label="Key mapping">⌨</button>
+      <button onclick={() => (historyOpen = true)} aria-label={t('app.history')}>⏱</button>
+      <button onclick={() => (editingKeys = true)} aria-label={t('app.keyMapping')}>⌨</button>
     </header>
     {#if loadError}<p class="error">{loadError}</p>{/if}
     <ServerTree
@@ -147,12 +148,23 @@
       />
     {/if}
     {#if servers.length === 0 && !loadError}
-      <p class="muted hint">No servers yet. Press + to register one.</p>
+      <p class="muted hint">{t('app.noServers')}</p>
     {/if}
+    <footer>
+      <select
+        aria-label={t('app.language')}
+        value={language.value}
+        onchange={(event) => language.set(event.currentTarget.value as Locale)}
+      >
+        {#each LOCALES as option (option.id)}<option value={option.id}>
+            {option.label}
+          </option>{/each}
+      </select>
+    </footer>
   </aside>
   <main>
     {#if tabsState.tabs.length === 0}
-      <p class="muted empty">Pick a database in the tree to open a query tab.</p>
+      <p class="muted empty">{t('app.pickDatabase')}</p>
     {:else}
       <TabBar
         tabs={tabsState.tabs}
@@ -224,6 +236,13 @@
     justify-content: space-between;
     align-items: center;
     padding: var(--space-3);
+  }
+  footer {
+    padding: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+  footer select {
+    width: 100%;
   }
   header button {
     padding: 0 var(--space-3);

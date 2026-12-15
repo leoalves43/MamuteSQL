@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n/index.svelte';
   import { validateKeybindings, type Keybindings } from './keymap';
 
   interface Props {
@@ -21,16 +22,16 @@
   }
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-label="Key mapping">
+<div class="overlay" role="dialog" aria-modal="true" aria-label={t('km.title')}>
   <div class="dialog">
-    <h2>Key mapping</h2>
-    <label>Run query <input bind:value={draft.run} /></label>
-    <label>Format SQL <input bind:value={draft.format} /></label>
-    <p class="muted">Syntax: modifiers then key, e.g. Mod-Enter, Mod-Alt-l, F5.</p>
+    <h2>{t('km.title')}</h2>
+    <label>{t('km.run')} <input bind:value={draft.run} /></label>
+    <label>{t('km.format')} <input bind:value={draft.format} /></label>
+    <p class="muted">{t('km.syntax')}</p>
     {#if error}<p class="error">{error}</p>{/if}
     <div class="row">
-      <button onclick={oncancel}>Cancel</button>
-      <button class="primary" onclick={save}>Save</button>
+      <button onclick={oncancel}>{t('common.cancel')}</button>
+      <button class="primary" onclick={save}>{t('common.save')}</button>
     </div>
   </div>
 </div>
