@@ -3,6 +3,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
+import type { Keybindings } from './keymap';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import type { SqlNamespace } from './sqlSchema';
@@ -16,14 +17,18 @@ export interface EditorHandle {
   /** Replaces the whole text (an AI suggestion the user chose to insert). */
   setText(text: string): void;
   /** Replaces the tables/columns offered by autocomplete. */
+  /** Rebinds run/format without recreating the editor. */
+  setKeys(keys: Keybindings): void;
   setSchema(namespace: SqlNamespace): void;
   destroy(): void;
 }
 
 export interface EditorOptions {
   doc: string;
+  keys: Keybindings;
   onChange: (text: string) => void;
   onRun: () => void;
+  onFormat: () => void;
 }
 
 const highlight = HighlightStyle.define([
@@ -68,8 +73,13 @@ const theme = EditorView.theme(
 const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });
 
 export function createEditor(parent: HTMLElement, options: EditorOptions): EditorHandle {
-  const runKeys = [{ key: 'Mod-Enter', run: () => (options.onRun(), true) }];
+  const actionKeys = (keys: Keybindings) =>
+    keymap.of([
+      { key: keys.run, run: () => (options.onRun(), true) },
+      { key: keys.format, run: () => (options.onFormat(), true) },
+    ]);
   const language = new Compartment();
+  const bindings = new Compartment();
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -82,7 +92,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
         language.of(sqlLanguage()),
         syntaxHighlighting(highlight),
         theme,
-        keymap.of([...runKeys, ...defaultKeymap, ...historyKeymap]),
+        bindings.of(actionKeys(options.keys)),
+        keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) options.onChange(update.state.doc.toString());
         }),
@@ -98,6 +109,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     text: () => view.state.doc.toString(),
     setText: (text) =>
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
+    setKeys: (keys) => view.dispatch({ effects: bindings.reconfigure(actionKeys(keys)) }),
     setSchema: (namespace) =>
       view.dispatch({ effects: language.reconfigure(sqlLanguage(namespace)) }),
     destroy: () => view.destroy(),

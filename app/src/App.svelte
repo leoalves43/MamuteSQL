@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
+  import KeymapDialog from './lib/KeymapDialog.svelte';
+  import { loadKeybindings, saveKeybindings, type Keybindings } from './lib/keymap';
   import {
     buildServer,
     databaseLabel,
@@ -43,6 +45,14 @@
   const TABS_KEY = 'mamutesql.tabs';
   // Fixed for now; becomes a preference (default ':') in a later task.
   const PARAM_PREFIX = ':';
+  let keys = $state<Keybindings>(loadKeybindings(localStorage));
+  let editingKeys = $state(false);
+
+  function applyKeys(next: Keybindings) {
+    saveKeybindings(localStorage, next);
+    keys = next;
+    editingKeys = false;
+  }
 
   const serverOfTab = (tab: { serverId: string }) =>
     servers.find((server) => server.id === tab.serverId);
@@ -95,6 +105,7 @@
       >
         +
       </button>
+      <button onclick={() => (editingKeys = true)} aria-label="Key mapping">⌨</button>
     </header>
     {#if loadError}<p class="error">{loadError}</p>{/if}
     <ServerTree
@@ -139,6 +150,7 @@
             readOnly={serverOfTab(tab)?.read_only ?? false}
             active={tab.id === tabsState.activeId}
             prefix={PARAM_PREFIX}
+            {keys}
             onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
           />
         {/each}
@@ -147,6 +159,9 @@
   </main>
 </div>
 
+{#if editingKeys}
+  <KeymapDialog {keys} onsave={applyKeys} oncancel={() => (editingKeys = false)} />
+{/if}
 {#if editing}
   <ConnectionDialog
     initial={editing.form}

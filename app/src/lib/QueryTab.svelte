@@ -22,16 +22,19 @@
     QueryOutcome,
   } from './types';
   import VirtualGrid from './VirtualGrid.svelte';
+  import { formatSql } from './sqlFormat';
+  import type { Keybindings } from './keymap';
 
   interface Props {
     tab: QueryTab;
     active: boolean;
     prefix: string;
+    keys: Keybindings;
     environment?: Environment;
     readOnly?: boolean;
     onsql: (sql: string) => void;
   }
-  let { tab, active, prefix, environment, readOnly = false, onsql }: Props = $props();
+  let { tab, active, prefix, keys, environment, readOnly = false, onsql }: Props = $props();
 
   let host: HTMLDivElement;
   let editor: EditorHandle | undefined;
@@ -66,8 +69,20 @@
 
   onMount(() => {
     // svelte-ignore state_referenced_locally
-    editor = createEditor(host, { doc: tab.sql, onChange: onsql, onRun: requestRun });
+    editor = createEditor(host, {
+      doc: tab.sql,
+      keys,
+      onChange: onsql,
+      onRun: requestRun,
+      onFormat: formatEditor,
+    });
   });
+
+  $effect(() => editor?.setKeys(keys));
+
+  function formatEditor() {
+    if (editor) editor.setText(formatSql(editor.text(), prefix));
+  }
 
   onDestroy(() => {
     editor?.destroy();
@@ -255,6 +270,7 @@
   <div class="toolbar">
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
+    <button onclick={formatEditor}>Format</button>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
       Export…
     </button>

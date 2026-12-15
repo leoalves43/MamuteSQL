@@ -3,7 +3,7 @@
 One task = one commit. T13 splash (plan 001) stays last. Ordered by owner value: essential first.
 
 - [x] T14 Grid sort + filter (client-side on loaded rows). Done: AC9; lint + tests green. Logic unit-tested (gridView.ts); grid UI NOT yet seen in a browser.
-- [ ] T15 SQL formatter + key mapping prefs. Done: AC10; lint + tests green.
+- [x] T15 SQL formatter + key mapping prefs. Done: AC10; lint + tests green. Logic unit-tested (sqlFormat, keymap; wraps sql-formatter); Format button, key dialog and editor rebinding NOT yet seen in a browser.
 - [ ] T16 Query log + favorites. Done: AC11; lint + tests green.
 - [ ] T17 Query plan viewer (EXPLAIN / ANALYZE). Done: AC12; lint + tests green.
 - [ ] T18 SSH tunnel in connection model + driver. Done: AC13; lint + tests green.
