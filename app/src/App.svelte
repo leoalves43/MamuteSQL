@@ -3,6 +3,16 @@
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
   import KeymapDialog from './lib/KeymapDialog.svelte';
+  import HistoryDialog from './lib/HistoryDialog.svelte';
+  import {
+    addFavorite,
+    appendLog,
+    loadBook,
+    removeFavorite,
+    saveBook,
+    type LogEntry,
+    type QueryBook,
+  } from './lib/queryLog';
   import { loadKeybindings, saveKeybindings, type Keybindings } from './lib/keymap';
   import {
     buildServer,
@@ -47,6 +57,15 @@
   const PARAM_PREFIX = ':';
   let keys = $state<Keybindings>(loadKeybindings(localStorage));
   let editingKeys = $state(false);
+  let book = $state<QueryBook>(loadBook(localStorage));
+  let historyOpen = $state(false);
+
+  function updateBook(next: QueryBook) {
+    book = next;
+    saveBook(localStorage, next);
+  }
+
+  const logRun = (entry: LogEntry) => updateBook(appendLog(book, entry));
 
   function applyKeys(next: Keybindings) {
     saveKeybindings(localStorage, next);
@@ -105,6 +124,7 @@
       >
         +
       </button>
+      <button onclick={() => (historyOpen = true)} aria-label="Query history">⏱</button>
       <button onclick={() => (editingKeys = true)} aria-label="Key mapping">⌨</button>
     </header>
     {#if loadError}<p class="error">{loadError}</p>{/if}
@@ -151,6 +171,7 @@
             active={tab.id === tabsState.activeId}
             prefix={PARAM_PREFIX}
             {keys}
+            onlogged={logRun}
             onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
           />
         {/each}
@@ -159,6 +180,20 @@
   </main>
 </div>
 
+{#if historyOpen}
+  <HistoryDialog
+    {book}
+    canOpen={selected !== null}
+    onopen={(title, sql) => {
+      if (selected) openTab(selected.server, selected.database, title, sql);
+      historyOpen = false;
+    }}
+    onfavorite={(name, sql) =>
+      updateBook(addFavorite(book, { id: crypto.randomUUID(), name, sql }))}
+    onunfavorite={(id) => updateBook(removeFavorite(book, id))}
+    onclose={() => (historyOpen = false)}
+  />
+{/if}
 {#if editingKeys}
   <KeymapDialog {keys} onsave={applyKeys} oncancel={() => (editingKeys = false)} />
 {/if}

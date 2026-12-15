@@ -24,6 +24,7 @@
   import VirtualGrid from './VirtualGrid.svelte';
   import { formatSql } from './sqlFormat';
   import type { Keybindings } from './keymap';
+  import type { LogEntry } from './queryLog';
 
   interface Props {
     tab: QueryTab;
@@ -33,8 +34,18 @@
     environment?: Environment;
     readOnly?: boolean;
     onsql: (sql: string) => void;
+    onlogged: (entry: LogEntry) => void;
   }
-  let { tab, active, prefix, keys, environment, readOnly = false, onsql }: Props = $props();
+  let {
+    tab,
+    active,
+    prefix,
+    keys,
+    environment,
+    readOnly = false,
+    onsql,
+    onlogged,
+  }: Props = $props();
 
   let host: HTMLDivElement;
   let editor: EditorHandle | undefined;
@@ -161,6 +172,8 @@
   async function execute(sql: string, values: Record<string, ParamValue>) {
     running = true;
     error = '';
+    const startedAt = Date.now();
+    let ok = true;
     try {
       const id = await connect();
       outcome = await api.runQuery(id, sql, prefix, values);
@@ -170,8 +183,10 @@
     } catch (failure) {
       outcome = null;
       error = String(failure);
+      ok = false;
     } finally {
       running = false;
+      onlogged({ sql, at: startedAt, elapsedMs: Date.now() - startedAt, ok });
     }
   }
 
