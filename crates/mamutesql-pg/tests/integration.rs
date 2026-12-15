@@ -316,6 +316,57 @@ async fn roles_and_privileges_round_trip_through_generated_scripts() {
         .unwrap();
 }
 
+/// A second connection holds a lock; the activity view shows the blocker and the signal ends it.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn activity_shows_blockers_and_terminate_ends_them() {
+    let admin = PgSession::connect(&docker_params()).await.unwrap();
+    let holder = PgSession::connect(&docker_params()).await.unwrap();
+    admin
+        .run("drop table if exists t26_lock; create table t26_lock(id int)")
+        .await
+        .unwrap();
+    holder
+        .run("begin; lock table t26_lock in access exclusive mode")
+        .await
+        .unwrap();
+    let holder_pid = pid_of(&holder).await;
+    let waiter = PgSession::connect(&docker_params()).await.unwrap();
+    let waiter_pid = pid_of(&waiter).await;
+    let pending = tokio::spawn(async move { waiter.run("select * from t26_lock").await });
+    let seen = wait_until_blocked(&admin, waiter_pid).await;
+    assert_eq!(seen.blocked_by, [holder_pid], "{seen:?}");
+    assert!(admin.signal_backend(holder_pid, true).await.unwrap());
+    pending.await.unwrap().unwrap();
+    assert!(
+        !admin.signal_backend(i32::MAX, false).await.unwrap(),
+        "unknown pid signals nothing"
+    );
+    assert!(admin.list_prepared_transactions().await.is_ok());
+}
+
+async fn pid_of(session: &PgSession) -> i32 {
+    let result = session.run("select pg_backend_pid()").await.unwrap();
+    result[0].rows[0][0].as_deref().unwrap().parse().unwrap()
+}
+
+async fn wait_until_blocked(
+    admin: &PgSession,
+    pid: i32,
+) -> mamutesql_core::driver::BackendActivity {
+    for _ in 0..50 {
+        let all = admin.list_activity().await.unwrap();
+        if let Some(found) = all
+            .into_iter()
+            .find(|a| a.pid == pid && !a.blocked_by.is_empty())
+        {
+            return found;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    panic!("backend {pid} never showed as blocked");
+}
+
 /// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

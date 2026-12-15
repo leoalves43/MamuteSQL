@@ -3,6 +3,7 @@
 //! guard still applies to TRUNCATE.
 use crate::ddl::{qualified, Script, SCRIPT_NOTICE};
 use crate::driver::ObjectKind;
+use crate::identifiers::quote_literal;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -87,6 +88,23 @@ fn truncate(target: &str, restart_identity: bool, cascade: bool) -> String {
     sql
 }
 
+/// COMMIT PREPARED / ROLLBACK PREPARED for one global transaction id, quoted as a literal.
+///
+/// ```
+/// use mamutesql_core::maintenance::prepared_script;
+/// assert!(prepared_script("it's", false).unwrap().sql.ends_with("ROLLBACK PREPARED 'it''s';\n"));
+/// ```
+pub fn prepared_script(gid: &str, commit: bool) -> Result<Script, String> {
+    if gid.is_empty() {
+        return Err("prepared transaction id is empty; expected its gid".into());
+    }
+    let verb = if commit { "COMMIT" } else { "ROLLBACK" };
+    Ok(Script {
+        sql: format!("{SCRIPT_NOTICE}\n{verb} PREPARED {};\n", quote_literal(gid)),
+        notes: vec!["Run it outside a transaction block; it applies to the whole instance.".into()],
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,6 +165,13 @@ mod tests {
         };
         let script = sql(wipe, ObjectKind::Table);
         assert!(!crate::safety::find_risks(&script).is_empty());
+    }
+
+    #[test]
+    fn prepared_scripts_quote_the_gid_and_refuse_an_empty_one() {
+        let sql = prepared_script("a'b", true).unwrap().sql;
+        assert!(sql.ends_with("COMMIT PREPARED 'a''b';\n"));
+        assert!(prepared_script("", true).unwrap_err().contains("empty"));
     }
 
     #[test]

@@ -5,6 +5,7 @@
   import DuplicateDialog from './DuplicateDialog.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
   import GrantDialog from './GrantDialog.svelte';
+  import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
   import RoleManager from './RoleManager.svelte';
@@ -46,6 +47,7 @@
   let maintaining = $state<CatalogObject | null>(null);
   let granting = $state<CatalogObject | null>(null);
   let managingRoles = $state(false);
+  let showingInstance = $state(false);
   let error = $state('');
 
   function remember(object: CatalogObject) {
@@ -160,6 +162,9 @@
     aria-label={t('ob.filterAria')}
   />
   <MetadataSearch {connect} onopen={showDdl} />
+  <button class="roles" onclick={() => (showingInstance = true)} aria-label={t('ob.instanceAria')}>
+    {t('ob.instance')}
+  </button>
   <button class="roles" onclick={() => (managingRoles = true)} aria-label={t('ob.rolesAria')}>
     {t('ob.roles')}
   </button>
@@ -244,6 +249,14 @@
   </ul>
 </section>
 
+{#if showingInstance}
+  <InstanceManager
+    {connect}
+    readOnly={server.read_only}
+    onscript={onopenscript}
+    onclose={() => (showingInstance = false)}
+  />
+{/if}
 {#if managingRoles}
   <RoleManager {connect} onscript={onopenscript} onclose={() => (managingRoles = false)} />
 {/if}

@@ -10,7 +10,9 @@ import type {
   DuplicateRequest,
   DependencyDirection,
   DependencyNode,
+  BackendActivity,
   GrantRequest,
+  PreparedTransaction,
   MaintenanceAction,
   PrivilegeGrant,
   RoleDef,
@@ -65,6 +67,11 @@ export interface Api {
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   splitScript(sql: string): Promise<StatementSpan[]>;
   searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
+  listActivity(sessionId: string): Promise<BackendActivity[]>;
+  listPreparedTransactions(sessionId: string): Promise<PreparedTransaction[]>;
+  /** Cancels the running query of `pid`, or ends its connection; false when nothing was signalled. */
+  signalBackend(sessionId: string, pid: number, terminate: boolean): Promise<boolean>;
+  preparedScript(gid: string, commit: boolean): Promise<Script>;
   listRoles(sessionId: string): Promise<RoleDef[]>;
   objectPrivileges(sessionId: string, schema: string, name: string): Promise<PrivilegeGrant[]>;
   roleScript(operation: RoleOperation): Promise<Script>;
@@ -118,6 +125,11 @@ const tauriApi: Api = {
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
   searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
+  listActivity: (sessionId) => invoke('list_activity', { sessionId }),
+  listPreparedTransactions: (sessionId) => invoke('list_prepared_transactions', { sessionId }),
+  signalBackend: (sessionId, pid, terminate) =>
+    invoke('signal_backend', { sessionId, pid, terminate }),
+  preparedScript: (gid, commit) => invoke('prepared_script', { gid, commit }),
   listRoles: (sessionId) => invoke('list_roles', { sessionId }),
   objectPrivileges: (sessionId, schema, name) =>
     invoke('object_privileges', { sessionId, schema, name }),

@@ -64,6 +64,30 @@ pub struct PrivilegeGrant {
     pub grantable: bool,
 }
 
+/// One backend from pg_stat_activity; `blocked_by` lists the pids it waits for.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BackendActivity {
+    pub pid: i32,
+    pub user: Option<String>,
+    pub database: Option<String>,
+    pub application: String,
+    pub client: Option<String>,
+    pub state: Option<String>,
+    pub wait: Option<String>,
+    pub query: String,
+    pub query_seconds: Option<f64>,
+    pub blocked_by: Vec<i32>,
+}
+
+/// A transaction left in PREPARED state (two-phase commit), which holds locks until resolved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PreparedTransaction {
+    pub gid: String,
+    pub owner: String,
+    pub database: String,
+    pub prepared_at: String,
+}
+
 /// Which way to walk the dependency graph from an object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

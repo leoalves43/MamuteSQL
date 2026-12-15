@@ -6,6 +6,8 @@ import type {
   CatalogObject,
   DuplicateRequest,
   DependencyNode,
+  BackendActivity,
+  PreparedTransaction,
   PrivilegeGrant,
   RoleDef,
   MetadataHit,
@@ -122,6 +124,38 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async listActivity(): Promise<BackendActivity[]> {
+    const base = { user: 'app', database: 'geo', application: 'psql', client: '10.0.0.5' };
+    return [
+      {
+        pid: 101,
+        state: 'active',
+        wait: null,
+        query: 'select 1',
+        query_seconds: 0.2,
+        blocked_by: [],
+        ...base,
+      },
+      {
+        pid: 102,
+        state: 'active',
+        wait: 'Lock:relation',
+        query: 'update t set a = 1',
+        query_seconds: 31,
+        blocked_by: [101],
+        ...base,
+      },
+    ];
+  },
+  async listPreparedTransactions(): Promise<PreparedTransaction[]> {
+    return [{ gid: 'tx-1', owner: 'app', database: 'geo', prepared_at: '2026-01-01 10:00:00+00' }];
+  },
+  async signalBackend(): Promise<boolean> {
+    return true;
+  },
+  async preparedScript(gid, commit): Promise<Script> {
+    return { sql: `${commit ? 'COMMIT' : 'ROLLBACK'} PREPARED '${gid}';\n`, notes: [] };
   },
   async listRoles(): Promise<RoleDef[]> {
     const base = { superuser: false, create_db: false, create_role: false };

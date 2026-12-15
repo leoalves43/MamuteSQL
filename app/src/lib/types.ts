@@ -242,3 +242,23 @@ export interface GrantRequest {
   privileges: Privilege[];
   grant: boolean;
 }
+
+export interface BackendActivity {
+  pid: number;
+  user: string | null;
+  database: string | null;
+  application: string;
+  client: string | null;
+  state: string | null;
+  wait: string | null;
+  query: string;
+  query_seconds: number | null;
+  blocked_by: number[];
+}
+
+export interface PreparedTransaction {
+  gid: string;
+  owner: string;
+  database: string;
+  prepared_at: string;
+}

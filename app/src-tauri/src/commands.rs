@@ -11,11 +11,12 @@ use mamutesql_core::alter::{alter_script, TableEdit};
 use mamutesql_core::connection::ServerEntry;
 use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
 use mamutesql_core::driver::{
-    CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind, PrivilegeGrant,
-    TableColumns,
+    BackendActivity, CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind,
+    PreparedTransaction, PrivilegeGrant, TableColumns,
 };
 use mamutesql_core::maintenance::{
-    maintenance_script as maintenance_script_for, MaintenanceAction,
+    maintenance_script as maintenance_script_for, prepared_script as prepared_script_for,
+    MaintenanceAction,
 };
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::roles::{self, GrantRequest, RoleDef, RoleOperation};
@@ -375,6 +376,50 @@ pub fn role_script(operation: RoleOperation) -> Result<Script, String> {
 #[tauri::command]
 pub fn grant_script(request: GrantRequest) -> Result<Script, String> {
     roles::grant_script(&request)
+}
+
+#[tauri::command]
+pub async fn list_activity(
+    sessions: Sessions<'_>,
+    session_id: String,
+) -> Result<Vec<BackendActivity>, String> {
+    sessions
+        .get(&session_id)?
+        .list_activity()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn list_prepared_transactions(
+    sessions: Sessions<'_>,
+    session_id: String,
+) -> Result<Vec<PreparedTransaction>, String> {
+    sessions
+        .get(&session_id)?
+        .list_prepared_transactions()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// Cancels the running query of `pid`, or ends its connection when `terminate`.
+#[tauri::command]
+pub async fn signal_backend(
+    sessions: Sessions<'_>,
+    session_id: String,
+    pid: i32,
+    terminate: bool,
+) -> Result<bool, String> {
+    sessions
+        .get(&session_id)?
+        .signal_backend(pid, terminate)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn prepared_script(gid: String, commit: bool) -> Result<Script, String> {
+    prepared_script_for(&gid, commit)
 }
 
 /// Max rows returned to the UI; the search is a pointer to objects, not a report.
