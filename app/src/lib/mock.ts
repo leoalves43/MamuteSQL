@@ -5,6 +5,7 @@ import type {
   AiReply,
   CatalogObject,
   DuplicateRequest,
+  StatementSpan,
   TableDef,
   ExportSummary,
   Finding,
@@ -117,6 +118,18 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async splitScript(sql): Promise<StatementSpan[]> {
+    // Naive: good enough for the browser mock; the real splitter is in Rust.
+    let from = 0;
+    return sql
+      .split(';')
+      .map((piece) => {
+        const at = from;
+        from += piece.length + 1;
+        return { from: at, to: at + piece.length, text: piece.trim() };
+      })
+      .filter((span) => span.text);
   },
   async tableDefinition(_sessionId, schema, name): Promise<TableDef> {
     const column = (n: string, type_name: string) => ({

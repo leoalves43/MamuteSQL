@@ -181,3 +181,9 @@ export interface AiReply {
   text: string;
   sql: string | null;
 }
+
+export interface StatementSpan {
+  from: number;
+  to: number;
+  text: string;
+}

@@ -12,6 +12,8 @@ export interface EditorHandle {
   /** The selection when there is one, otherwise the whole text. */
   sqlToRun(): string;
   focus(): void;
+  /** Selects [from, to) and scrolls it into view (used by the script explorer). */
+  select(from: number, to: number): void;
   /** The whole text, ignoring any selection (what the AI assistant gets as context). */
   text(): string;
   /** Replaces the whole text (an AI suggestion the user chose to insert). */
@@ -106,6 +108,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
       return from === to ? view.state.doc.toString() : view.state.sliceDoc(from, to);
     },
     focus: () => view.focus(),
+    select: (from, to) =>
+      view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true }),
     text: () => view.state.doc.toString(),
     setText: (text) =>
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),

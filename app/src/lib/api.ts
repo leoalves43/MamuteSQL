@@ -8,6 +8,7 @@ import type {
   AiRequest,
   CatalogObject,
   DuplicateRequest,
+  StatementSpan,
   TableDef,
   TableEdit,
   ExportFormat,
@@ -54,6 +55,7 @@ export interface Api {
   listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
+  splitScript(sql: string): Promise<StatementSpan[]>;
   tableDefinition(sessionId: string, schema: string, name: string): Promise<TableDef>;
   alterTableScript(
     sessionId: string,
@@ -89,6 +91,7 @@ const tauriApi: Api = {
   objectDdl: (sessionId, schema, name, kind) =>
     invoke('object_ddl', { sessionId, schema, name, kind }),
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
+  splitScript: (sql) => invoke('split_script', { sql }),
   tableDefinition: (sessionId, schema, name) =>
     invoke('table_definition', { sessionId, schema, name }),
   alterTableScript: (sessionId, schema, name, edit) =>

@@ -13,6 +13,7 @@ use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
 use mamutesql_core::driver::{CatalogObject, ObjectKind, TableColumns};
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::safety::{find_risks, Finding};
+use mamutesql_core::script::{split_statements, StatementSpan};
 use mamutesql_export::Format;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -167,6 +168,12 @@ pub async fn list_columns(
         .list_columns(&schemas)
         .await
         .map_err(|error| error.to_string())
+}
+
+/// Statement boundaries (UTF-16 offsets) so the UI can run a script one statement at a time.
+#[tauri::command]
+pub fn split_script(sql: String) -> Vec<StatementSpan> {
+    split_statements(&sql)
 }
 
 /// Statements in `sql` that deserve a confirmation (DELETE/UPDATE without WHERE, DROP, TRUNCATE).

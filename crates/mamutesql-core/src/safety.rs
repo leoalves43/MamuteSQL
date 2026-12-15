@@ -4,9 +4,7 @@
 //! bodies are ignored, so `select 'delete from t'` is never flagged. It is a safety net,
 //! not a security boundary: `delete from t where true` passes, and a `where` inside a
 //! sub-select hides a missing outer one.
-use crate::lex::{
-    is_escape_string, skip_block_comment, skip_dollar_quote, skip_line_comment, skip_quoted,
-};
+use crate::lex::skip_construct;
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -60,18 +58,6 @@ fn code_statements(sql: &str) -> Vec<String> {
     }
     statements.push(finish(&mut current));
     statements
-}
-
-/// Where the string, comment or dollar-quoted body starting at `at` ends; `None` for plain code.
-fn skip_construct(bytes: &[u8], at: usize) -> Option<usize> {
-    match bytes[at] {
-        b'\'' => Some(skip_quoted(bytes, at, b'\'', is_escape_string(bytes, at))),
-        b'"' => Some(skip_quoted(bytes, at, b'"', false)),
-        b'-' if bytes.get(at + 1) == Some(&b'-') => Some(skip_line_comment(bytes, at)),
-        b'/' if bytes.get(at + 1) == Some(&b'*') => Some(skip_block_comment(bytes, at)),
-        b'$' => Some(skip_dollar_quote(bytes, at)).filter(|&next| next > at + 1),
-        _ => None,
-    }
 }
 
 fn finish(current: &mut Vec<u8>) -> String {

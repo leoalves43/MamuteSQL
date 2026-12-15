@@ -8,5 +8,6 @@ pub mod identifiers;
 mod lex;
 pub mod params;
 pub mod safety;
+pub mod script;
 pub mod secrets;
 pub mod typedef;

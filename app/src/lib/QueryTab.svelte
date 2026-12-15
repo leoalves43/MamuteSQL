@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
   import AiPanel from './AiPanel.svelte';
@@ -21,11 +21,11 @@
     ParamValue,
     QueryOutcome,
   } from './types';
-  import VirtualGrid from './VirtualGrid.svelte';
   import { formatSql } from './sqlFormat';
   import type { Keybindings } from './keymap';
   import type { LogEntry } from './queryLog';
-  import PlanView from './PlanView.svelte';
+  import OutcomeView from './OutcomeView.svelte';
+  import ScriptPane from './ScriptPane.svelte';
   import { explainSql, parsePlan, type Plan, type PlanMode } from './planTree';
 
   interface Props {
@@ -66,6 +66,9 @@
   let lastRun = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
   let aiOpen = $state(false);
   let planMode = $state<PlanMode | null>(null);
+  let scriptMode = $state(false);
+  let scriptActive = $state(false);
+  let scriptPane = $state<ScriptPane>();
   let plan = $state<Plan | null>(null);
   let analyzing = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
   let aiProviders = $state<AiProviderInfo[]>([]);
@@ -147,9 +150,11 @@
 
   const requestRun = () => startRun(null);
   const requestPlan = (mode: PlanMode) => startRun(mode);
+  const requestScript = () => startRun(null, true);
 
-  async function startRun(mode: PlanMode | null) {
+  async function startRun(mode: PlanMode | null, script = false) {
     planMode = mode;
+    scriptMode = script;
     const sql = editor?.sqlToRun().trim() ?? '';
     if (running || !sql) return;
     try {
@@ -185,7 +190,26 @@
     if (pending) await execute(pending.sql, pending.values);
   }
 
+  async function executeScript(sql: string, values: Record<string, ParamValue>) {
+    running = true;
+    error = '';
+    outcome = null;
+    plan = null;
+    scriptActive = true;
+    await tick();
+    try {
+      await scriptPane?.run(sql, values);
+    } catch (failure) {
+      scriptActive = false;
+      error = String(failure);
+    } finally {
+      running = false;
+    }
+  }
+
   async function execute(sql: string, values: Record<string, ParamValue>) {
+    if (scriptMode) return executeScript(sql, values);
+    scriptActive = false;
     running = true;
     error = '';
     const startedAt = Date.now();
@@ -280,7 +304,10 @@
     }
   }
 
-  const cancel = () => (sessionId ? api.cancelQuery(sessionId) : Promise.resolve());
+  function cancel() {
+    scriptPane?.cancel();
+    return sessionId ? api.cancelQuery(sessionId) : Promise.resolve();
+  }
 </script>
 
 <section class="pane {environment ?? ''}" hidden={!active}>
@@ -304,6 +331,7 @@
     <button class="primary" onclick={requestRun} disabled={running}>Run</button>
     <button onclick={cancel} disabled={!running}>Cancel</button>
     <button onclick={formatEditor}>Format</button>
+    <button onclick={requestScript} disabled={running}>Run script</button>
     <button onclick={() => requestPlan('explain')} disabled={running}>Explain</button>
     <button onclick={() => requestPlan('analyze')} disabled={running}>Analyze</button>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
@@ -328,25 +356,20 @@
     </span>
   </div>
   <div class="editor" bind:this={host}></div>
-  {#if error || outcome}
+  {#if scriptActive || error || outcome}
     <div class="results">
-      {#if error}
+      {#if scriptActive}
+        <ScriptPane
+          bind:this={scriptPane}
+          {connect}
+          {prefix}
+          onfocusstatement={(from, to) => editor?.select(from, to)}
+          {onlogged}
+        />
+      {:else if error}
         <pre class="error">{error}</pre>
       {:else if outcome}
-        {#if outcome.sets.length > 1}
-          <div class="sets">
-            {#each outcome.sets as _set, index}
-              <button class:active={index === shownSet} onclick={() => (shownSet = index)}>
-                Result {index + 1}
-              </button>
-            {/each}
-          </div>
-        {/if}
-        {#if plan}
-          <PlanView {plan} />
-        {:else if current && current.columns.length > 0}
-          <VirtualGrid columns={current.columns} rows={current.rows} />
-        {/if}
+        <OutcomeView {outcome} {plan} {shownSet} onshow={(index) => (shownSet = index)} />
       {/if}
     </div>
   {/if}
@@ -446,14 +469,6 @@
   }
   .results > :global(.grid) {
     flex: 1;
-  }
-  .sets {
-    display: flex;
-    gap: var(--space-1);
-    padding: var(--space-1);
-  }
-  .sets .active {
-    border-color: var(--accent-primary);
   }
   .error {
     margin: 0;

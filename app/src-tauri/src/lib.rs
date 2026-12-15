@@ -46,6 +46,7 @@ pub fn run() {
             commands::list_objects,
             commands::object_ddl,
             commands::duplicate_script,
+            commands::split_script,
             commands::table_definition,
             commands::alter_table_script,
             commands::ai_providers,

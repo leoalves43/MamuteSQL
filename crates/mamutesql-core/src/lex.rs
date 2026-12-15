@@ -76,3 +76,15 @@ pub(crate) fn skip_dollar_quote(bytes: &[u8], open: usize) -> usize {
         .position(|w| w == tag)
         .map_or(bytes.len(), |n| tag_end + 1 + n + tag.len())
 }
+
+/// Where the string, comment or dollar-quoted body starting at `at` ends; `None` for plain code.
+pub(crate) fn skip_construct(bytes: &[u8], at: usize) -> Option<usize> {
+    match bytes[at] {
+        b'\'' => Some(skip_quoted(bytes, at, b'\'', is_escape_string(bytes, at))),
+        b'"' => Some(skip_quoted(bytes, at, b'"', false)),
+        b'-' if bytes.get(at + 1) == Some(&b'-') => Some(skip_line_comment(bytes, at)),
+        b'/' if bytes.get(at + 1) == Some(&b'*') => Some(skip_block_comment(bytes, at)),
+        b'$' => Some(skip_dollar_quote(bytes, at)).filter(|&next| next > at + 1),
+        _ => None,
+    }
+}
