@@ -4,6 +4,7 @@
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
   import KeymapDialog from './lib/KeymapDialog.svelte';
+  import SettingsDialog from './lib/SettingsDialog.svelte';
   import HistoryDialog from './lib/HistoryDialog.svelte';
   import {
     addFavorite,
@@ -58,6 +59,7 @@
   const PARAM_PREFIX = ':';
   let keys = $state<Keybindings>(loadKeybindings(localStorage));
   let editingKeys = $state(false);
+  let transferringSettings = $state(false);
   let book = $state<QueryBook>(loadBook(localStorage));
   let historyOpen = $state(false);
 
@@ -127,6 +129,9 @@
       </button>
       <button onclick={() => (historyOpen = true)} aria-label={t('app.history')}>⏱</button>
       <button onclick={() => (editingKeys = true)} aria-label={t('app.keyMapping')}>⌨</button>
+      <button onclick={() => (transferringSettings = true)} aria-label={t('app.settings')}>
+        ⚙
+      </button>
     </header>
     {#if loadError}<p class="error">{loadError}</p>{/if}
     <ServerTree
@@ -205,6 +210,9 @@
     onunfavorite={(id) => updateBook(removeFavorite(book, id))}
     onclose={() => (historyOpen = false)}
   />
+{/if}
+{#if transferringSettings}
+  <SettingsDialog onclose={() => (transferringSettings = false)} onimported={refresh} />
 {/if}
 {#if editingKeys}
   <KeymapDialog {keys} onsave={applyKeys} oncancel={() => (editingKeys = false)} />

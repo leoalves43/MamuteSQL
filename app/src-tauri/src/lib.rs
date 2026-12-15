@@ -4,6 +4,7 @@ mod commands;
 mod live;
 mod service;
 mod sessions;
+mod settings_file;
 
 use ai::AiService;
 use live::LiveSession;
@@ -51,6 +52,7 @@ pub fn run() {
             commands::search_metadata,
             commands::dependency_tree,
             commands::maintenance_script,
+            settings_file::write_settings_file,
             commands::list_roles,
             commands::list_activity,
             commands::list_prepared_transactions,

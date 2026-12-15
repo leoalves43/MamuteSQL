@@ -321,4 +321,19 @@ export const ptBR: Record<MessageKey, string> = {
   'cv.copy': 'Copiar',
   'cv.copied': 'Copiado',
   'cv.binary': 'Dados binários.',
+  'st.aria': 'Transferência de configurações',
+  'st.title': 'Salvar ou transferir configurações',
+  'st.intro':
+    'Salva suas conexões (sem senhas), idioma, atalhos, histórico de consultas e favoritos em um arquivo que você pode importar em outra máquina.',
+  'st.export': 'Salvar em arquivo…',
+  'st.import': 'Importar de arquivo…',
+  'st.saved': 'Salvo em {path}.',
+  'st.imported':
+    'Importado: {added} conexão(ões) nova(s), {skipped} já existiam. As preferências foram aplicadas.',
+  'st.passwordNote':
+    'As senhas ficam no chaveiro desta máquina; digite-as novamente após importar.',
+  'st.invalid': 'Não foi possível importar {name}: {reason}',
+  'st.reload': 'Recarregar para aplicar',
+  'st.noPath': 'Nenhum arquivo escolhido.',
+  'app.settings': 'Transferência de configurações',
 };

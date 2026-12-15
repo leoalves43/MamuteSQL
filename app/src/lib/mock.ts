@@ -103,6 +103,7 @@ export const mockApi: Api = {
   async exportQuery(_sessionId, _sql, _prefix, _values, _format, path): Promise<ExportSummary> {
     return { rows: BIG_ROWS, path };
   },
+  async writeSettingsFile(): Promise<void> {},
   async pickSavePath(defaultName): Promise<string | null> {
     return `/tmp/${defaultName}`;
   },

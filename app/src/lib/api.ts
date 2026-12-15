@@ -99,6 +99,7 @@ export interface Api {
   aiAsk(sessionId: string, request: AiRequest): Promise<AiReply>;
   /** Native "save as" dialog; null when the user cancels. */
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
+  writeSettingsFile(path: string, content: string): Promise<void>;
 }
 
 const tauriApi: Api = {
@@ -145,6 +146,7 @@ const tauriApi: Api = {
     invoke('alter_table_script', { sessionId, schema, name, edit }),
   aiProviders: () => invoke('ai_providers'),
   aiAsk: (sessionId, request) => invoke('ai_ask', { sessionId, request }),
+  writeSettingsFile: (path, content) => invoke('write_settings_file', { path, content }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

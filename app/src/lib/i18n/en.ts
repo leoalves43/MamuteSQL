@@ -316,6 +316,20 @@ export const en = {
   'cv.copy': 'Copy',
   'cv.copied': 'Copied',
   'cv.binary': 'Binary data.',
+  'st.aria': 'Settings transfer',
+  'st.title': 'Save or transfer settings',
+  'st.intro':
+    'Saves your connections (without passwords), language, key mapping, query history and favorites to a file you can import on another machine.',
+  'st.export': 'Save to file…',
+  'st.import': 'Import from file…',
+  'st.saved': 'Saved to {path}.',
+  'st.imported':
+    'Imported: {added} new connection(s), {skipped} already existed. Preferences were applied.',
+  'st.passwordNote': "Passwords stay in this machine's keyring; type them again after importing.",
+  'st.invalid': 'Cannot import {name}: {reason}',
+  'st.reload': 'Reload to apply',
+  'st.noPath': 'No file chosen.',
+  'app.settings': 'Settings transfer',
 } as const;
 
 export type MessageKey = keyof typeof en;
