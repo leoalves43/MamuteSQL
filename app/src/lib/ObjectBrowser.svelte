@@ -3,7 +3,15 @@
   import { onDestroy, untrack } from 'svelte';
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
+  import MetadataSearch from './MetadataSearch.svelte';
   import TableEditor from './TableEditor.svelte';
+  import {
+    loadRecent,
+    recentFor,
+    saveRecent,
+    touchRecent,
+    type RecentObject,
+  } from './recentObjects';
   import { groupObjects, hasDdl } from './objects';
   import type { CatalogObject, DuplicateRequest, ServerEntry, TableDef, TableEdit } from './types';
 
@@ -22,7 +30,13 @@
   let filter = $state('');
   let duplicating = $state<CatalogObject | null>(null);
   let editing = $state<TableDef | null>(null);
+  let recent = $state<RecentObject[]>(loadRecent(localStorage));
   let error = $state('');
+
+  function remember(object: CatalogObject) {
+    recent = touchRecent(recent, { ...object, serverId: server.id, database });
+    saveRecent(localStorage, recent);
+  }
 
   async function connect(): Promise<string> {
     if (sessionId) return sessionId;
@@ -52,6 +66,7 @@
   }
 
   async function showDdl(object: CatalogObject) {
+    remember(object);
     try {
       const script = await api.objectDdl(await connect(), object.schema, object.name, object.kind);
       onopenscript(t('ob.tabDdl', { name: object.name }), script.sql);
@@ -72,6 +87,7 @@
   }
 
   async function startEdit(object: CatalogObject) {
+    remember(object);
     try {
       editing = await api.tableDefinition(await connect(), object.schema, object.name);
     } catch (failure) {
@@ -116,7 +132,14 @@
     bind:value={filter}
     aria-label={t('ob.filterAria')}
   />
+  <MetadataSearch {connect} onopen={showDdl} />
   {#if error}<p class="error">{error}</p>{/if}
+  {#if recentFor(recent, server.id, database).length > 0}
+    <div class="group">{t('ob.recent')}</div>
+    {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
+      <button class="name" onclick={() => showDdl(item)}>{item.schema}.{item.name}</button>
+    {/each}
+  {/if}
   <ul>
     {#each schemas as schema (schema)}
       <li>

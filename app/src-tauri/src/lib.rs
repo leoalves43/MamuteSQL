@@ -48,6 +48,7 @@ pub fn run() {
             commands::duplicate_script,
             commands::split_script,
             commands::table_definition,
+            commands::search_metadata,
             commands::alter_table_script,
             commands::ai_providers,
             commands::ai_ask

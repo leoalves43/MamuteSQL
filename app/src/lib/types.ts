@@ -187,3 +187,10 @@ export interface StatementSpan {
   to: number;
   text: string;
 }
+
+export interface MetadataHit {
+  schema: string;
+  name: string;
+  kind: ObjectKind;
+  column: string | null;
+}

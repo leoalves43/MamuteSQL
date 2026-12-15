@@ -2,6 +2,7 @@
 mod catalog;
 mod definition;
 mod results;
+mod search;
 mod search_path;
 mod session;
 mod tls;

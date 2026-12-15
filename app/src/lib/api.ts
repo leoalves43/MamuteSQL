@@ -8,6 +8,7 @@ import type {
   AiRequest,
   CatalogObject,
   DuplicateRequest,
+  MetadataHit,
   StatementSpan,
   TableDef,
   TableEdit,
@@ -56,6 +57,7 @@ export interface Api {
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   splitScript(sql: string): Promise<StatementSpan[]>;
+  searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
   tableDefinition(sessionId: string, schema: string, name: string): Promise<TableDef>;
   alterTableScript(
     sessionId: string,
@@ -92,6 +94,7 @@ const tauriApi: Api = {
     invoke('object_ddl', { sessionId, schema, name, kind }),
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
+  searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
   tableDefinition: (sessionId, schema, name) =>
     invoke('table_definition', { sessionId, schema, name }),
   alterTableScript: (sessionId, schema, name, edit) =>

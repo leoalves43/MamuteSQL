@@ -217,4 +217,10 @@ export const ptBR: Record<MessageKey, string> = {
   'plan.execution': 'Execução {ms} ms',
   'plan.notAPlan':
     'Não é um resultado de EXPLAIN (FORMAT JSON); esperado [{"Plan": ...}], recebido {got}',
+  'ob.recent': 'Recentes',
+  'ob.search': 'Buscar nos metadados…',
+  'ob.searchAria': 'Buscar tabelas, colunas, funções e tipos',
+  'ob.searchNone': 'Nenhum resultado.',
+  'ob.searchColumn': 'coluna {column}',
+  'ob.searchLimit': 'Exibindo os primeiros {count} resultados.',
 };

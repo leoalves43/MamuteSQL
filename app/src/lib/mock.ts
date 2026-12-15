@@ -5,6 +5,7 @@ import type {
   AiReply,
   CatalogObject,
   DuplicateRequest,
+  MetadataHit,
   StatementSpan,
   TableDef,
   ExportSummary,
@@ -118,6 +119,15 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async searchMetadata(_sessionId, text): Promise<MetadataHit[]> {
+    const all: MetadataHit[] = [
+      { schema: 'public', name: 'orders', kind: 'table', column: null },
+      { schema: 'public', name: 'orders', kind: 'table', column: 'order_date' },
+      { schema: 'public', name: 'find_orders', kind: 'function', column: null },
+    ];
+    const needle = text.toLowerCase();
+    return all.filter((hit) => (hit.column ?? hit.name).toLowerCase().includes(needle));
   },
   async splitScript(sql): Promise<StatementSpan[]> {
     // Naive: good enough for the browser mock; the real splitter is in Rust.

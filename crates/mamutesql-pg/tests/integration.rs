@@ -137,6 +137,40 @@ async fn read_only_sessions_refuse_writes_but_still_read() {
     );
 }
 
+/// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn metadata_search_finds_objects_and_columns_with_literal_wildcards() {
+    use mamutesql_core::driver::MetadataHit;
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t22_search cascade; create schema t22_search; \
+             create table t22_search.people(id int, full_name text); \
+             create table t22_search.a_b(x int); create table t22_search.axb(x int); \
+             create function t22_search.full_finder() returns int language sql as 'select 1'",
+        )
+        .await
+        .unwrap();
+    let hits = session.search_metadata("full_", 50).await.unwrap();
+    let ours = |hit: &&MetadataHit| hit.schema == "t22_search";
+    let ours: Vec<&MetadataHit> = hits.iter().filter(ours).collect();
+    assert!(ours
+        .iter()
+        .any(|h| h.name == "people" && h.column.as_deref() == Some("full_name")));
+    assert!(ours
+        .iter()
+        .any(|h| h.name == "full_finder" && h.kind == ObjectKind::Function));
+    let literal = session.search_metadata("a_b", 50).await.unwrap();
+    let names: Vec<&str> = literal
+        .iter()
+        .filter(|h| h.schema == "t22_search")
+        .map(|h| h.name.as_str())
+        .collect();
+    assert_eq!(names, ["a_b"], "underscore must not act as a wildcard");
+    assert_eq!(session.search_metadata("t", 3).await.unwrap().len(), 3);
+}
+
 /// Each new kind is listed, its script runs, and recreating from it reproduces the same script.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

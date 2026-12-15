@@ -47,6 +47,33 @@ pub struct CatalogObject {
     pub kind: ObjectKind,
 }
 
+/// A metadata search match; `column` is set when the match is a column of `name`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MetadataHit {
+    pub schema: String,
+    pub name: String,
+    pub kind: ObjectKind,
+    pub column: Option<String>,
+}
+
+/// Wraps `text` as a case-insensitive "contains" LIKE pattern, escaping `%`, `_` and `\`
+/// so a user typing `a_b` searches for that literal text.
+///
+/// ```
+/// use mamutesql_core::driver::contains_pattern;
+/// assert_eq!(contains_pattern("a_b%"), "%a\\_b\\%%");
+/// ```
+pub fn contains_pattern(text: &str) -> String {
+    let escaped: String = text
+        .chars()
+        .flat_map(|c| {
+            let needs_escape = matches!(c, '%' | '_' | '\\');
+            needs_escape.then_some('\\').into_iter().chain([c])
+        })
+        .collect();
+    format!("%{escaped}%")
+}
+
 /// One statement's outcome. Cells are the server's text representation (`None` = NULL).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ResultSet {

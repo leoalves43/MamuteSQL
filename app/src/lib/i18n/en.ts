@@ -213,6 +213,12 @@ export const en = {
   'plan.planning': 'Planning {ms} ms',
   'plan.execution': 'Execution {ms} ms',
   'plan.notAPlan': 'Not an EXPLAIN (FORMAT JSON) result; expected [{"Plan": ...}], got {got}',
+  'ob.recent': 'Recent',
+  'ob.search': 'Search metadata…',
+  'ob.searchAria': 'Search tables, columns, functions and types',
+  'ob.searchNone': 'No matches.',
+  'ob.searchColumn': 'column {column}',
+  'ob.searchLimit': 'Showing the first {count} matches.',
 } as const;
 
 export type MessageKey = keyof typeof en;
