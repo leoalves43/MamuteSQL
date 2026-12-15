@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CellViewer from './CellViewer.svelte';
   import { t } from './i18n/index.svelte';
   import { filterRows, nextSort, sortRows, type SortState } from './gridView';
   import { visibleRange } from './virtual';
@@ -17,6 +18,7 @@
   let viewportHeight = $state(0);
   let filterText = $state('');
   let sort = $state<SortState | null>(null);
+  let inspected = $state<{ column: string; row: number; value: string | null } | null>(null);
   // Client-side on the loaded rows only (capped at 50k); never re-runs the query.
   let view = $derived(sortRows(filterRows(rows, filterText), sort));
   let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, view.length));
@@ -24,6 +26,9 @@
   let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
 </script>
 
+{#if inspected}
+  <CellViewer {...inspected} onclose={() => (inspected = null)} />
+{/if}
 <div class="tools">
   <input
     type="search"
@@ -61,8 +66,19 @@
       {#each shown as row, offset (range.start + offset)}
         <div class="row" role="row">
           <span class="num" style:width="{NUMBER_WIDTH}px">{range.start + offset + 1}</span>
-          {#each row as value}
-            <span class="cell" class:null={value === null} style:width="{COLUMN_WIDTH}px">
+          {#each row as value, columnIndex}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <span
+              class="cell"
+              class:null={value === null}
+              style:width="{COLUMN_WIDTH}px"
+              ondblclick={() =>
+                (inspected = {
+                  column: columns[columnIndex] ?? '',
+                  row: range.start + offset + 1,
+                  value,
+                })}
+            >
               {value ?? 'NULL'}
             </span>
           {/each}

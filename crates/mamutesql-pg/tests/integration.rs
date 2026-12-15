@@ -367,6 +367,19 @@ async fn wait_until_blocked(
     panic!("backend {pid} never showed as blocked");
 }
 
+/// The BLOB viewer decodes bytea from its text form, so the driver must hand it out as `\x…` hex.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn bytea_cells_arrive_as_backslash_x_hex() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    let result = session
+        .run("select '\\x89504e47'::bytea, 'abc'::bytea")
+        .await
+        .unwrap();
+    assert_eq!(result[0].rows[0][0].as_deref(), Some("\\x89504e47"));
+    assert_eq!(result[0].rows[0][1].as_deref(), Some("\\x616263"));
+}
+
 /// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

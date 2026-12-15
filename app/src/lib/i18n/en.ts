@@ -302,6 +302,19 @@ export const en = {
   'in.seconds': '{seconds} s',
   'ob.instance': 'Instance…',
   'ob.instanceAria': 'Sessions, locks and prepared transactions',
+  'cv.aria': 'Cell viewer',
+  'cv.title': '{column}, row {row}',
+  'cv.text': 'Text',
+  'cv.json': 'JSON',
+  'cv.xml': 'XML',
+  'cv.image': 'Image',
+  'cv.hex': 'Hex',
+  'cv.size': '{count} bytes',
+  'cv.null': 'NULL',
+  'cv.pdf': 'PDF document (no preview here; use Hex to inspect).',
+  'cv.copy': 'Copy',
+  'cv.copied': 'Copied',
+  'cv.binary': 'Binary data.',
 } as const;
 
 export type MessageKey = keyof typeof en;
