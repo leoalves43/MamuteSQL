@@ -326,7 +326,6 @@ export const en = {
   'theme.system': 'System',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
-  'app.menu': 'Menu',
   'ob.tools': 'Tools',
   'ob.tools.aria': 'Instance and role tools',
   'ob.actions': 'Actions for {name}',
@@ -338,6 +337,10 @@ export const en = {
   'app.settingsMenu': 'Transfer settings…',
   'ob.instance': 'Instance activity…',
   'ob.roles': 'Roles and users…',
+  'menu.file': 'File',
+  'menu.edit': 'Edit',
+  'menu.view': 'View',
+  'menu.bar': 'Menu bar',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -332,7 +332,6 @@ export const ptBR: Record<MessageKey, string> = {
   'theme.system': 'Sistema',
   'theme.light': 'Claro',
   'theme.dark': 'Escuro',
-  'app.menu': 'Menu',
   'ob.tools': 'Ferramentas',
   'ob.tools.aria': 'Ferramentas de instância e roles',
   'ob.actions': 'Ações de {name}',
@@ -344,4 +343,8 @@ export const ptBR: Record<MessageKey, string> = {
   'app.settingsMenu': 'Transferir configurações…',
   'ob.instance': 'Atividade da instância…',
   'ob.roles': 'Roles e usuários…',
+  'menu.file': 'Arquivo',
+  'menu.edit': 'Editar',
+  'menu.view': 'Exibir',
+  'menu.bar': 'Barra de menus',
 };

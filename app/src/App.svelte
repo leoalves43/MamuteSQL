@@ -1,9 +1,6 @@
 <script lang="ts">
-  import { LOCALES, language, t } from './lib/i18n/index.svelte';
-  import DropdownMenu from './lib/DropdownMenu.svelte';
-  import type { MenuEntry } from './lib/menu';
-  import { theme } from './lib/theme.svelte';
-  import { THEME_PREFERENCES } from './lib/themePreference';
+  import { t } from './lib/i18n/index.svelte';
+  import MenuBar from './lib/MenuBar.svelte';
   import { onMount } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
@@ -101,34 +98,7 @@
     if (tabsLoaded) localStorage.setItem(TABS_KEY, snapshot);
   });
 
-  const appMenu = $derived<MenuEntry[]>([
-    { kind: 'item', id: 'history', label: t('app.history'), onselect: () => (historyOpen = true) },
-    { kind: 'item', id: 'keys', label: t('app.keyMapping'), onselect: () => (editingKeys = true) },
-    {
-      kind: 'item',
-      id: 'transfer',
-      label: t('app.settingsMenu'),
-      onselect: () => (transferringSettings = true),
-    },
-    { kind: 'separator' },
-    { kind: 'heading', label: t('theme.label') },
-    ...THEME_PREFERENCES.map((option): MenuEntry => ({
-      kind: 'item',
-      id: `theme-${option}`,
-      label: t(`theme.${option}`),
-      checked: theme.value === option,
-      onselect: () => theme.set(option),
-    })),
-    { kind: 'separator' },
-    { kind: 'heading', label: t('app.language') },
-    ...LOCALES.map((option): MenuEntry => ({
-      kind: 'item',
-      id: `lang-${option.id}`,
-      label: option.label,
-      checked: language.value === option.id,
-      onselect: () => language.set(option.id),
-    })),
-  ]);
+  const newServer = () => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false });
 
   const refresh = async () => (servers = await api.listServers());
 
@@ -151,77 +121,82 @@
   }
 </script>
 
-<div class="shell">
-  <aside>
-    <header>
-      <strong class="brand">MamuteSQL</strong>
-      <span class="actions">
-        <button
-          class="ghost"
-          onclick={() => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false })}
-          aria-label={t('app.newServer')}
-          title={t('app.newServer')}
-        >
-          +
-        </button>
-        <DropdownMenu entries={appMenu} ariaLabel={t('app.menu')} variant="ghost" align="end">
-          ☰
-        </DropdownMenu>
-      </span>
-    </header>
-    {#if loadError}<p class="error">{loadError}</p>{/if}
-    <ServerTree
-      {servers}
-      selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
-      onedit={(server) => (editing = { form: formFromServer(server), isSaved: true })}
-      ondelete={remove}
-      onselect={(server, database) => {
-        selected = { server, database };
-        const existing = findTabFor(tabsState, server.id, database.name);
-        if (existing) tabsState = activateTab(tabsState, existing.id);
-        else openTab(server, database);
-      }}
-    />
-    {#if selected}
-      <ObjectBrowser
-        server={selected.server}
-        database={selected.database.name}
-        onopenscript={(title, sql) =>
-          selected && openTab(selected.server, selected.database, title, sql)}
+<div class="window">
+  <MenuBar
+    onnewserver={newServer}
+    ontransfer={() => (transferringSettings = true)}
+    onkeys={() => (editingKeys = true)}
+    onhistory={() => (historyOpen = true)}
+  />
+  <div class="shell">
+    <aside>
+      <header>
+        <strong class="brand">MamuteSQL</strong>
+        <span class="actions">
+          <button
+            class="ghost"
+            onclick={newServer}
+            aria-label={t('app.newServer')}
+            title={t('app.newServer')}
+          >
+            +
+          </button>
+        </span>
+      </header>
+      {#if loadError}<p class="error">{loadError}</p>{/if}
+      <ServerTree
+        {servers}
+        selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
+        onedit={(server) => (editing = { form: formFromServer(server), isSaved: true })}
+        ondelete={remove}
+        onselect={(server, database) => {
+          selected = { server, database };
+          const existing = findTabFor(tabsState, server.id, database.name);
+          if (existing) tabsState = activateTab(tabsState, existing.id);
+          else openTab(server, database);
+        }}
       />
-    {/if}
-    {#if servers.length === 0 && !loadError}
-      <p class="muted hint">{t('app.noServers')}</p>
-    {/if}
-  </aside>
-  <main>
-    {#if tabsState.tabs.length === 0}
-      <p class="muted empty">{t('app.pickDatabase')}</p>
-    {:else}
-      <TabBar
-        tabs={tabsState.tabs}
-        activeId={tabsState.activeId}
-        environmentOf={(tab) => serverOfTab(tab)?.environment}
-        onactivate={(id) => (tabsState = activateTab(tabsState, id))}
-        onclose={(id) => (tabsState = closeTab(tabsState, id))}
-        onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
-      />
-      <div class="panes">
-        {#each tabsState.tabs as tab (tab.id)}
-          <QueryTab
-            {tab}
-            environment={serverOfTab(tab)?.environment}
-            readOnly={serverOfTab(tab)?.read_only ?? false}
-            active={tab.id === tabsState.activeId}
-            prefix={PARAM_PREFIX}
-            {keys}
-            onlogged={logRun}
-            onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
-          />
-        {/each}
-      </div>
-    {/if}
-  </main>
+      {#if selected}
+        <ObjectBrowser
+          server={selected.server}
+          database={selected.database.name}
+          onopenscript={(title, sql) =>
+            selected && openTab(selected.server, selected.database, title, sql)}
+        />
+      {/if}
+      {#if servers.length === 0 && !loadError}
+        <p class="muted hint">{t('app.noServers')}</p>
+      {/if}
+    </aside>
+    <main>
+      {#if tabsState.tabs.length === 0}
+        <p class="muted empty">{t('app.pickDatabase')}</p>
+      {:else}
+        <TabBar
+          tabs={tabsState.tabs}
+          activeId={tabsState.activeId}
+          environmentOf={(tab) => serverOfTab(tab)?.environment}
+          onactivate={(id) => (tabsState = activateTab(tabsState, id))}
+          onclose={(id) => (tabsState = closeTab(tabsState, id))}
+          onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
+        />
+        <div class="panes">
+          {#each tabsState.tabs as tab (tab.id)}
+            <QueryTab
+              {tab}
+              environment={serverOfTab(tab)?.environment}
+              readOnly={serverOfTab(tab)?.read_only ?? false}
+              active={tab.id === tabsState.activeId}
+              prefix={PARAM_PREFIX}
+              {keys}
+              onlogged={logRun}
+              onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
+            />
+          {/each}
+        </div>
+      {/if}
+    </main>
+  </div>
 </div>
 
 {#if historyOpen}
@@ -254,12 +229,17 @@
 {/if}
 
 <style>
+  .window {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
   .shell {
+    min-height: 0;
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);
     /* A fixed row track bounds main to the window; an auto row would grow with a 100k-row grid. */
     grid-template-rows: minmax(0, 1fr);
-    height: 100%;
   }
   aside {
     background: var(--bg-raised);

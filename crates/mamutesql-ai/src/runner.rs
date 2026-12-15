@@ -1,5 +1,7 @@
 //! Running an external program: a trait (so tests use a named fake) and the tokio implementation.
+use crate::search_path::extended_path;
 use crate::BoxFuture;
+use std::ffi::OsString;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
@@ -27,12 +29,16 @@ pub trait CommandRunner: Send + Sync {
 /// Runs in the system temp dir so an agent CLI never sees the user's project files.
 pub struct TokioRunner {
     pub timeout: Duration,
+    /// PATH given to the child (also used to find the program); see `extended_path`.
+    pub search_path: OsString,
 }
 
 impl Default for TokioRunner {
     fn default() -> Self {
+        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
         Self {
             timeout: Duration::from_secs(180),
+            search_path: extended_path(home.as_deref(), std::env::var_os("PATH").as_deref()),
         }
     }
 }
@@ -40,7 +46,7 @@ impl Default for TokioRunner {
 impl CommandRunner for TokioRunner {
     fn run<'a>(&'a self, spec: &'a CommandSpec) -> BoxFuture<'a, Result<CommandOutput, String>> {
         Box::pin(async move {
-            let work = run_process(spec);
+            let work = run_process(spec, &self.search_path);
             match tokio::time::timeout(self.timeout, work).await {
                 Ok(result) => result,
                 Err(_) => Err(format!(
@@ -53,8 +59,9 @@ impl CommandRunner for TokioRunner {
     }
 }
 
-async fn run_process(spec: &CommandSpec) -> Result<CommandOutput, String> {
+async fn run_process(spec: &CommandSpec, path: &OsString) -> Result<CommandOutput, String> {
     let mut child = Command::new(&spec.program)
+        .env("PATH", path)
         .args(&spec.args)
         .current_dir(std::env::temp_dir())
         .stdin(Stdio::piped())
@@ -126,6 +133,7 @@ mod tests {
     async fn a_hung_program_is_stopped_at_the_timeout() {
         let runner = TokioRunner {
             timeout: Duration::from_millis(100),
+            ..TokioRunner::default()
         };
         let error = runner.run(&shell("sleep 5", "")).await.unwrap_err();
         assert!(error.contains("did not answer"));
@@ -138,5 +146,34 @@ mod tests {
             output.stdout.trim(),
             std::env::temp_dir().to_string_lossy().trim_end_matches('/')
         );
+    }
+
+    /// Regression: a CLI that lives only in a user dir (like ~/.local/bin/claude) must be found even
+    /// when the inherited PATH lacks it, which is the case for apps started from the desktop menu.
+    #[tokio::test]
+    async fn finds_a_program_that_is_only_in_the_extended_path() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("mamutesql-bin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let tool = dir.join("only-here-cli");
+        std::fs::write(&tool, "#!/bin/sh\necho found\n").unwrap();
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let spec = CommandSpec {
+            program: "only-here-cli".into(),
+            args: vec![],
+            stdin: String::new(),
+        };
+        assert!(
+            TokioRunner::default().run(&spec).await.is_err(),
+            "must be absent from the default PATH"
+        );
+        let search_path =
+            std::env::join_paths([dir.clone(), "/usr/bin".into(), "/bin".into()]).unwrap();
+        let runner = TokioRunner {
+            search_path,
+            ..TokioRunner::default()
+        };
+        assert_eq!(runner.run(&spec).await.unwrap().stdout.trim(), "found");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

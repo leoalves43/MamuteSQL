@@ -5,12 +5,14 @@ mod extract;
 mod fake;
 mod prompt;
 mod runner;
+mod search_path;
 
 pub use cli::{CliKind, CliProvider};
 pub use extract::extract_sql;
 pub use fake::FakeAiProvider;
 pub use prompt::{build_prompt, schema_text, MAX_SCHEMA_CHARS};
 pub use runner::{CommandOutput, CommandRunner, CommandSpec, TokioRunner};
+pub use search_path::extended_path;
 
 use mamutesql_core::driver::TableColumns;
 use serde::Serialize;
