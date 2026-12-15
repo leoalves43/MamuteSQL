@@ -153,6 +153,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ex.kind.sql': 'SQL INSERTs (.sql)',
   'ex.kind.html': 'Tabela HTML (.html)',
   'ex.kind.xml': 'XML (.xml)',
+  'ex.kind.pdf': 'PDF (.pdf)',
   'ex.tableEmpty':
     'O nome da tabela está vazio; informe, por exemplo, "geo.pessoas" para os comandos INSERT.',
   'ex.delimiterInvalid':

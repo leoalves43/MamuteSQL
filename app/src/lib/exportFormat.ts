@@ -10,7 +10,7 @@ export interface ExportChoice {
   table: string;
 }
 
-export const EXPORT_KINDS: ExportKind[] = ['xlsx', 'csv', 'json', 'sql', 'html', 'xml'];
+export const EXPORT_KINDS: ExportKind[] = ['xlsx', 'csv', 'json', 'sql', 'html', 'xml', 'pdf'];
 
 /** Defaults suit Brazilian Excel: semicolon-separated CSV with a BOM so accents open correctly. */
 export const defaultChoice: ExportChoice = { kind: 'xlsx', delimiter: ';', bom: true, table: '' };

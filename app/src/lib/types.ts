@@ -82,7 +82,8 @@ export type ExportFormat =
   | { kind: 'json' }
   | { kind: 'sql'; table: string }
   | { kind: 'html' }
-  | { kind: 'xml' };
+  | { kind: 'xml' }
+  | { kind: 'pdf' };
 
 export interface ExportSummary {
   rows: number;

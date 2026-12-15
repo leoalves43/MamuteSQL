@@ -152,6 +152,7 @@ export const en = {
   'ex.kind.sql': 'SQL INSERTs (.sql)',
   'ex.kind.html': 'HTML table (.html)',
   'ex.kind.xml': 'XML (.xml)',
+  'ex.kind.pdf': 'PDF (.pdf)',
   'ex.tableEmpty': 'Table name is empty; expected e.g. "geo.people" for the INSERT statements.',
   'ex.delimiterInvalid': 'CSV delimiter "{delimiter}" is invalid; expected exactly one character.',
   'pr.title': 'Query parameters',

@@ -1,8 +1,9 @@
-//! Result-set exporters: XLSX, CSV, JSON, SQL, HTML, XML. Pure: bytes in memory, no file I/O.
+//! Result-set exporters: XLSX, CSV, JSON, SQL, HTML, XML, PDF. Pure: bytes in memory, no file I/O.
 mod csv;
 mod json;
 mod markup;
 mod number;
+mod pdf;
 mod sql;
 mod xlsx;
 
@@ -25,6 +26,7 @@ pub enum Format {
     },
     Html,
     Xml,
+    Pdf,
 }
 
 impl Format {
@@ -37,6 +39,7 @@ impl Format {
             Self::Sql { .. } => "sql",
             Self::Html => "html",
             Self::Xml => "xml",
+            Self::Pdf => "pdf",
         }
     }
 }
@@ -79,6 +82,7 @@ pub fn render(set: &ResultSet, format: &Format) -> Result<Vec<u8>, ExportError> 
         Format::Sql { table } => Ok(sql::render(set, table.trim())),
         Format::Html => Ok(markup::render_html(set)),
         Format::Xml => Ok(markup::render_xml(set)),
+        Format::Pdf => Ok(pdf::render(set)),
     }
 }
 
@@ -103,6 +107,7 @@ mod tests {
             Format::Sql { table: "t".into() },
             Format::Html,
             Format::Xml,
+            Format::Pdf,
         ];
         for format in formats {
             assert!(!render(&set, &format).unwrap().is_empty(), "{format:?}");

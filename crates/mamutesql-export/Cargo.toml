@@ -1,6 +1,6 @@
 [package]
 name = "mamutesql-export"
-description = "Result-set exporters: XLSX, CSV, JSON, SQL, HTML, XML."
+description = "Result-set exporters: XLSX, CSV, JSON, SQL, HTML, XML, PDF."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
