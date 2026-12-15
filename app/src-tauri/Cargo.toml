@@ -20,6 +20,7 @@ tauri-build = { version = "2", features = [] }
 mamutesql-core = { path = "../../crates/mamutesql-core" }
 mamutesql-pg = { path = "../../crates/mamutesql-pg" }
 mamutesql-store = { path = "../../crates/mamutesql-store" }
+mamutesql-tunnel = { path = "../../crates/mamutesql-tunnel" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 tauri-plugin-dialog = "2"

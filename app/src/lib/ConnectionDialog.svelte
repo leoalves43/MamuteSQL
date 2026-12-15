@@ -96,6 +96,22 @@
     <label class="check">
       <input type="checkbox" bind:checked={form.readOnly} /> Read-only connection
     </label>
+    <label class="check">
+      <input type="checkbox" bind:checked={form.useSsh} /> Connect through an SSH tunnel
+    </label>
+    {#if form.useSsh}
+      <div class="row">
+        <label class="grow">SSH host <input bind:value={form.sshHost} /></label>
+        <label>SSH port <input bind:value={form.sshPort} inputmode="numeric" /></label>
+      </div>
+      <div class="row">
+        <label class="grow">SSH user <input bind:value={form.sshUser} /></label>
+        <label class="grow">
+          Key file
+          <input bind:value={form.sshKeyPath} placeholder="blank: ssh-agent / ~/.ssh/config" />
+        </label>
+      </div>
+    {/if}
 
     <div class="row">
       <button type="button" onclick={loadDatabases} disabled={busy}>Load databases</button>

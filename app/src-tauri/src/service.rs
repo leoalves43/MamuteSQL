@@ -1,6 +1,6 @@
 //! Connection registry use-cases: book file + password store. No Tauri types, so it is unit-testable.
 use mamutesql_core::book::ConnectionBook;
-use mamutesql_core::connection::{ServerEntry, SslMode};
+use mamutesql_core::connection::{ServerEntry, SshTunnelConfig, SslMode};
 use mamutesql_core::driver::{ConnectionParams, ResultSet};
 use mamutesql_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
 use mamutesql_core::secrets::SecretStore;
@@ -23,6 +23,8 @@ pub struct ProbeRequest {
     pub ssl_mode: SslMode,
     pub password: Option<String>,
     pub database: Option<String>,
+    #[serde(default)]
+    pub ssh: Option<SshTunnelConfig>,
 }
 
 #[derive(Debug, Serialize)]
@@ -179,6 +181,13 @@ impl ConnectionService {
         })
     }
 
+    /// The SSH jump host registered for `server_id`, if any.
+    pub fn ssh_for_server(&self, server_id: &str) -> Option<SshTunnelConfig> {
+        self.book()
+            .get(server_id)
+            .and_then(|server| server.ssh.clone())
+    }
+
     pub fn is_read_only(&self, server_id: &str) -> bool {
         self.book()
             .get(server_id)
@@ -225,6 +234,7 @@ mod tests {
             ssl_mode: SslMode::Prefer,
             password: password.map(str::to_string),
             database: None,
+            ssh: None,
         }
     }
 
@@ -299,6 +309,19 @@ mod tests {
                 .database,
             "postgres"
         );
+    }
+
+    #[test]
+    fn ssh_for_server_returns_the_registered_jump_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let (service, _) = service(&dir);
+        let mut with_jump = entry("a");
+        with_jump.ssh = Some(SshTunnelConfig::new("jump", 22, "leo", None).unwrap());
+        service.save(with_jump, None).unwrap();
+        service.save(entry("b"), None).unwrap();
+        assert_eq!(service.ssh_for_server("a").unwrap().host, "jump");
+        assert!(service.ssh_for_server("b").is_none());
+        assert!(service.ssh_for_server("zzz").is_none());
     }
 
     #[test]

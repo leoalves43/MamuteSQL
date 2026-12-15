@@ -1,4 +1,4 @@
-import type { Environment, ProbeRequest, ServerEntry, SslMode } from './types';
+import type { Environment, ProbeRequest, ServerEntry, SshTunnel, SslMode } from './types';
 
 export interface DatabaseChoice {
   name: string;
@@ -17,9 +17,15 @@ export interface ConnectionForm {
   environment: Environment;
   readOnly: boolean;
   databases: DatabaseChoice[];
+  useSsh: boolean;
+  sshHost: string;
+  sshPort: string;
+  sshUser: string;
+  sshKeyPath: string;
 }
 
 export const DEFAULT_PORT = '5432';
+export const DEFAULT_SSH_PORT = '22';
 
 export function emptyForm(id: string): ConnectionForm {
   return {
@@ -33,6 +39,11 @@ export function emptyForm(id: string): ConnectionForm {
     environment: 'dev',
     readOnly: false,
     databases: [],
+    useSsh: false,
+    sshHost: '',
+    sshPort: DEFAULT_SSH_PORT,
+    sshUser: '',
+    sshKeyPath: '',
   };
 }
 
@@ -52,6 +63,11 @@ export function formFromServer(server: ServerEntry): ConnectionForm {
       selected: true,
       alias: db.alias ?? '',
     })),
+    useSsh: server.ssh !== undefined,
+    sshHost: server.ssh?.host ?? '',
+    sshPort: String(server.ssh?.port ?? DEFAULT_SSH_PORT),
+    sshUser: server.ssh?.user ?? '',
+    sshKeyPath: server.ssh?.key_path ?? '',
   };
 }
 
@@ -72,10 +88,33 @@ export function validateForm(form: ConnectionForm): string[] {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     problems.push(`Port "${form.port}" is invalid; expected a number from 1 to 65535.`);
   }
+  if (form.useSsh) problems.push(...validateSsh(form));
   if (!form.databases.some((db) => db.selected)) {
     problems.push('No database selected; use "Load databases" and tick at least one.');
   }
   return problems;
+}
+
+function validateSsh(form: ConnectionForm): string[] {
+  const problems: string[] = [];
+  if (!form.sshHost.trim()) problems.push('SSH host is empty; expected the jump host name.');
+  if (!form.sshUser.trim()) problems.push('SSH user is empty; expected a login name.');
+  const port = Number(form.sshPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    problems.push(`SSH port "${form.sshPort}" is invalid; expected a number from 1 to 65535.`);
+  }
+  return problems;
+}
+
+/** The tunnel the form describes, or undefined when it is switched off. */
+export function buildSsh(form: ConnectionForm): SshTunnel | undefined {
+  if (!form.useSsh) return undefined;
+  return {
+    host: form.sshHost.trim(),
+    port: Number(form.sshPort),
+    user: form.sshUser.trim(),
+    key_path: form.sshKeyPath.trim() || undefined,
+  };
 }
 
 export function buildServer(form: ConnectionForm): ServerEntry {
@@ -91,6 +130,7 @@ export function buildServer(form: ConnectionForm): ServerEntry {
     databases: form.databases
       .filter((db) => db.selected)
       .map((db) => ({ name: db.name, alias: db.alias.trim() || undefined, schemas: [] })),
+    ssh: buildSsh(form),
   };
 }
 
@@ -102,6 +142,7 @@ export function buildProbe(form: ConnectionForm, isSaved: boolean): ProbeRequest
     user: form.user.trim(),
     ssl_mode: form.sslMode,
     password: form.password || undefined,
+    ssh: buildSsh(form),
   };
 }
 

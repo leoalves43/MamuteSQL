@@ -8,6 +8,13 @@ export interface DatabaseEntry {
   schemas: string[];
 }
 
+export interface SshTunnel {
+  host: string;
+  port: number;
+  user: string;
+  key_path?: string;
+}
+
 export interface ServerEntry {
   id: string;
   alias?: string;
@@ -18,6 +25,7 @@ export interface ServerEntry {
   environment: Environment;
   read_only: boolean;
   databases: DatabaseEntry[];
+  ssh?: SshTunnel;
 }
 
 export interface ProbeRequest {
@@ -28,6 +36,7 @@ export interface ProbeRequest {
   ssl_mode: SslMode;
   password?: string;
   database?: string;
+  ssh?: SshTunnel;
 }
 
 export interface ProbeResult {

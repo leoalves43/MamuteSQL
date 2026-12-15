@@ -2023,6 +2023,7 @@ dependencies = [
  "mamutesql-export",
  "mamutesql-pg",
  "mamutesql-store",
+ "mamutesql-tunnel",
  "serde",
  "tauri",
  "tauri-build",
@@ -2036,6 +2037,7 @@ name = "mamutesql-core"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2068,6 +2070,14 @@ dependencies = [
  "mamutesql-core",
  "tempfile",
  "toml",
+]
+
+[[package]]
+name = "mamutesql-tunnel"
+version = "0.1.0"
+dependencies = [
+ "mamutesql-core",
+ "tokio",
 ]
 
 [[package]]

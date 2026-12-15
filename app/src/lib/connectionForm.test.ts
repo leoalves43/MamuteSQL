@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildProbe,
   buildServer,
   databaseLabel,
   emptyForm,
@@ -64,5 +65,37 @@ describe('mergeDiscovered', () => {
       { name: 'geo', selected: true, alias: 'Geo' },
       { name: 'fresh', selected: false, alias: '' },
     ]);
+  });
+});
+
+describe('ssh tunnel fields', () => {
+  const tunnelled = () => ({
+    ...filled(),
+    useSsh: true,
+    sshHost: ' jump.example ',
+    sshPort: '2222',
+    sshUser: 'leo',
+    sshKeyPath: '',
+  });
+  it('is absent unless switched on', () => expect(buildServer(filled()).ssh).toBeUndefined());
+  it('builds a trimmed tunnel without an empty key path', () => {
+    expect(buildServer(tunnelled()).ssh).toEqual({
+      host: 'jump.example',
+      port: 2222,
+      user: 'leo',
+      key_path: undefined,
+    });
+  });
+  it('round-trips through the form', () => {
+    const server = buildServer({ ...tunnelled(), sshKeyPath: '/k/id' });
+    expect(buildServer(formFromServer(server))).toEqual(server);
+  });
+  it('names the bad value when the tunnel is incomplete', () => {
+    const problems = validateForm({ ...tunnelled(), sshHost: '', sshPort: '0' });
+    expect(problems.join(' ')).toContain('SSH host is empty');
+    expect(problems.join(' ')).toContain('"0"');
+  });
+  it('includes the tunnel in the probe request', () => {
+    expect(buildProbe(tunnelled(), false).ssh?.host).toBe('jump.example');
   });
 });

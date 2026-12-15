@@ -52,6 +52,45 @@ impl fmt::Display for ConnectionError {
 
 impl std::error::Error for ConnectionError {}
 
+/// Reach the database through an SSH jump host. Authentication is key/agent based only
+/// (the system `ssh` runs non-interactively), so no SSH password is ever stored.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SshTunnelConfig {
+    pub host: String,
+    #[serde(default = "default_ssh_port")]
+    pub port: u16,
+    pub user: String,
+    /// Private key file; `None` lets ssh use the agent and `~/.ssh/config`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_path: Option<String>,
+}
+
+fn default_ssh_port() -> u16 {
+    22
+}
+
+impl SshTunnelConfig {
+    pub fn new(
+        host: &str,
+        port: u16,
+        user: &str,
+        key_path: Option<&str>,
+    ) -> Result<Self, ConnectionError> {
+        if port == 0 {
+            return Err(ConnectionError::InvalidPort(port));
+        }
+        Ok(Self {
+            host: require_text("ssh.host", host)?,
+            port,
+            user: require_text("ssh.user", user)?,
+            key_path: key_path
+                .map(str::trim)
+                .filter(|path| !path.is_empty())
+                .map(str::to_string),
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DatabaseEntry {
     pub name: String,
@@ -92,6 +131,8 @@ pub struct ServerEntry {
     pub read_only: bool,
     #[serde(default)]
     pub databases: Vec<DatabaseEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssh: Option<SshTunnelConfig>,
 }
 
 impl ServerEntry {
@@ -109,6 +150,7 @@ impl ServerEntry {
             environment: Environment::default(),
             read_only: false,
             databases: Vec::new(),
+            ssh: None,
         })
     }
 
@@ -163,6 +205,30 @@ mod tests {
         );
         let message = ServerEntry::new("s1", "h", 0, "u").unwrap_err().to_string();
         assert!(message.contains('0') && message.contains("1..=65535"));
+    }
+
+    #[test]
+    fn ssh_config_trims_defaults_and_rejects_blank_values() {
+        let config = SshTunnelConfig::new(" jump.example ", 22, "leo", Some("  ")).unwrap();
+        assert_eq!(
+            (config.host.as_str(), config.key_path),
+            ("jump.example", None)
+        );
+        assert_eq!(
+            SshTunnelConfig::new("", 22, "leo", None),
+            Err(ConnectionError::EmptyField("ssh.host"))
+        );
+        assert!(SshTunnelConfig::new("h", 0, "u", None)
+            .unwrap_err()
+            .to_string()
+            .contains("1..=65535"));
+    }
+
+    #[test]
+    fn old_book_entries_without_ssh_still_load() {
+        let toml_free = r#"{"id":"s","host":"h","port":5432,"user":"u"}"#;
+        let entry: ServerEntry = serde_json::from_str(toml_free).unwrap();
+        assert!(entry.ssh.is_none());
     }
 
     #[test]

@@ -1,0 +1,18 @@
+[package]
+name = "mamutesql-tunnel"
+description = "SSH local port forwarding through the system ssh client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mamutesql-core = { version = "0.1.0", path = "../mamutesql-core" }
+tokio = { version = "1.54.2", features = ["rt", "process", "io-util", "time", "net"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

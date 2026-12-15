@@ -1,11 +1,12 @@
 //! Tauri shell: wires the UI to the Rust core. Logic lives in `service`; `commands` is a thin adapter.
 mod ai;
 mod commands;
+mod live;
 mod service;
 mod sessions;
 
 use ai::AiService;
-use mamutesql_pg::PgSession;
+use live::LiveSession;
 use mamutesql_store::keyring_store::KeyringSecretStore;
 use mamutesql_store::paths::default_book_path;
 use service::ConnectionService;
@@ -17,7 +18,7 @@ const KEYRING_SERVICE: &str = "mamutesql";
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(SessionRegistry::<PgSession>::default())
+        .manage(SessionRegistry::<LiveSession>::default())
         .manage(AiService::cli_default())
         .setup(|app| {
             let path = default_book_path()

@@ -1,5 +1,6 @@
 //! Thin Tauri adapters; errors cross the IPC boundary as plain strings the UI can show.
 use crate::ai::{schemas_in_path, AiService, AskRequest, ProviderInfo};
+use crate::live::{self, LiveSession};
 use crate::service::{
     export_first_result, parameter_names, prepare_sql, ConnectionService, ExportSummary,
     ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
@@ -12,13 +13,12 @@ use mamutesql_core::driver::{CatalogObject, ObjectKind, TableColumns};
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_export::Format;
-use mamutesql_pg::PgSession;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;
 use tauri::State;
 
-type Sessions<'a> = State<'a, SessionRegistry<PgSession>>;
+type Sessions<'a> = State<'a, SessionRegistry<LiveSession>>;
 
 #[tauri::command]
 pub fn list_servers(service: State<'_, ConnectionService>) -> Vec<ServerEntry> {
@@ -46,9 +46,7 @@ pub async fn probe_server(
     request: ProbeRequest,
 ) -> Result<ProbeResult, String> {
     let params = service.params_for(&request)?;
-    let session = PgSession::connect(&params)
-        .await
-        .map_err(|error| error.to_string())?;
+    let session = live::connect(params, request.ssh.clone()).await?;
     let databases = session
         .list_databases()
         .await
@@ -68,9 +66,7 @@ pub async fn open_session(
     database: String,
 ) -> Result<String, String> {
     let params = service.params_for_server(&server_id, &database)?;
-    let session = PgSession::connect(&params)
-        .await
-        .map_err(|error| error.to_string())?;
+    let session = live::connect(params, service.ssh_for_server(&server_id)).await?;
     if service.is_read_only(&server_id) {
         session
             .set_read_only()

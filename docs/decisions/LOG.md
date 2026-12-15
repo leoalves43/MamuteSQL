@@ -45,3 +45,4 @@
 2026-12-14 | T12: bundles via 'cd app && npx tauri build' -> target/release/bundle/{appimage,deb}; AC8 measured as window-mapped time only | No in-page ready signal yet; cold-cache and first-paint untested | -
 2026-12-14 | Spec/plan 002 added for all remaining essential+desirable EMS features; T13 splash stays last | Owner asked for all features; optional/skip/v2 items excluded | -
 2026-12-14 | sql-formatter (npm) wrapped by lib/sqlFormat.ts; keybindings in localStorage mamutesql.keybindings | Chosen while owner was away (not explicitly approved): third-party lib behind own function (CLAUDE.md); revert if unwanted | -
+2026-12-14 | SSH tunnel = system ssh child process (BatchMode, accept-new host keys, key/agent auth only), crate mamutesql-tunnel; SshTunnelConfig stored in ServerEntry | No pure-Rust SSH dependency; reuses the user's agent and ~/.ssh/config; accept-new trusts a host on first sight (TOFU) | -
