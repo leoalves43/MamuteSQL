@@ -8,6 +8,7 @@ pub mod identifiers;
 mod lex;
 pub mod maintenance;
 pub mod params;
+pub mod roles;
 pub mod safety;
 pub mod script;
 pub mod secrets;

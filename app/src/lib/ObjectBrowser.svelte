@@ -4,8 +4,10 @@
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
+  import GrantDialog from './GrantDialog.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
+  import RoleManager from './RoleManager.svelte';
   import TableEditor from './TableEditor.svelte';
   import {
     loadRecent,
@@ -42,6 +44,8 @@
   let recent = $state<RecentObject[]>(loadRecent(localStorage));
   let inspecting = $state<CatalogObject | null>(null);
   let maintaining = $state<CatalogObject | null>(null);
+  let granting = $state<CatalogObject | null>(null);
+  let managingRoles = $state(false);
   let error = $state('');
 
   function remember(object: CatalogObject) {
@@ -156,6 +160,9 @@
     aria-label={t('ob.filterAria')}
   />
   <MetadataSearch {connect} onopen={showDdl} />
+  <button class="roles" onclick={() => (managingRoles = true)} aria-label={t('ob.rolesAria')}>
+    {t('ob.roles')}
+  </button>
   {#if error}<p class="error">{error}</p>{/if}
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>
@@ -190,6 +197,15 @@
                     aria-label={t('ob.depsAria', { name: object.name })}
                   >
                     {t('ob.deps')}
+                  </button>
+                {/if}
+                {#if object.kind === 'table' || object.kind === 'view' || object.kind === 'sequence'}
+                  <button
+                    class="dup"
+                    onclick={() => (granting = object)}
+                    aria-label={t('ob.privilegesAria', { name: object.name })}
+                  >
+                    {t('ob.privileges')}
                   </button>
                 {/if}
                 {#if object.kind === 'table' || object.kind === 'materialized_view'}
@@ -228,6 +244,17 @@
   </ul>
 </section>
 
+{#if managingRoles}
+  <RoleManager {connect} onscript={onopenscript} onclose={() => (managingRoles = false)} />
+{/if}
+{#if granting}
+  <GrantDialog
+    object={granting}
+    {connect}
+    onscript={onopenscript}
+    onclose={() => (granting = null)}
+  />
+{/if}
 {#if maintaining}
   <MaintenanceDialog
     object={maintaining}

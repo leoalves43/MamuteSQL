@@ -56,6 +56,14 @@ pub struct MetadataHit {
     pub column: Option<String>,
 }
 
+/// One privilege held on an object; `grantee` is `PUBLIC` for everyone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PrivilegeGrant {
+    pub grantee: String,
+    pub privilege: String,
+    pub grantable: bool,
+}
+
 /// Which way to walk the dependency graph from an object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

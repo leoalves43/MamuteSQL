@@ -51,6 +51,10 @@ pub fn run() {
             commands::search_metadata,
             commands::dependency_tree,
             commands::maintenance_script,
+            commands::list_roles,
+            commands::object_privileges,
+            commands::role_script,
+            commands::grant_script,
             commands::alter_table_script,
             commands::ai_providers,
             commands::ai_ask

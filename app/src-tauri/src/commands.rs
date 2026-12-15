@@ -11,12 +11,14 @@ use mamutesql_core::alter::{alter_script, TableEdit};
 use mamutesql_core::connection::ServerEntry;
 use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
 use mamutesql_core::driver::{
-    CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind, TableColumns,
+    CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind, PrivilegeGrant,
+    TableColumns,
 };
 use mamutesql_core::maintenance::{
     maintenance_script as maintenance_script_for, MaintenanceAction,
 };
 use mamutesql_core::params::ParamValue;
+use mamutesql_core::roles::{self, GrantRequest, RoleDef, RoleOperation};
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
 use mamutesql_export::Format;
@@ -335,6 +337,44 @@ pub fn maintenance_script(
     kind: ObjectKind,
 ) -> Result<Script, String> {
     maintenance_script_for(&action, &schema, &name, kind)
+}
+
+#[tauri::command]
+pub async fn list_roles(
+    sessions: Sessions<'_>,
+    session_id: String,
+) -> Result<Vec<RoleDef>, String> {
+    sessions
+        .get(&session_id)?
+        .list_roles()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn object_privileges(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+) -> Result<Vec<PrivilegeGrant>, String> {
+    sessions
+        .get(&session_id)?
+        .object_privileges(&schema, &name)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// Role changes as a script (no password inside); nothing is executed.
+#[tauri::command]
+pub fn role_script(operation: RoleOperation) -> Result<Script, String> {
+    roles::role_script(&operation)
+}
+
+/// GRANT/REVOKE on one object as a script; nothing is executed.
+#[tauri::command]
+pub fn grant_script(request: GrantRequest) -> Result<Script, String> {
+    roles::grant_script(&request)
 }
 
 /// Max rows returned to the UI; the search is a pointer to objects, not a report.

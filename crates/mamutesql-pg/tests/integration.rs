@@ -222,6 +222,100 @@ async fn maintenance_scripts_run_on_the_server() {
     );
 }
 
+/// Roles list with flags and memberships; privileges reflect real GRANT/REVOKE scripts.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn roles_and_privileges_round_trip_through_generated_scripts() {
+    use mamutesql_core::roles::{
+        grant_script, role_script, GrantRequest, Privilege, RoleDef, RoleOperation,
+    };
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t25_roles cascade; create schema t25_roles; \
+             create table t25_roles.people(id int); \
+             drop role if exists t25_reader; drop role if exists t25_group",
+        )
+        .await
+        .unwrap();
+    let make = |name: &str, login: bool| RoleDef {
+        name: name.into(),
+        can_login: login,
+        superuser: false,
+        create_db: false,
+        create_role: false,
+        member_of: vec![],
+    };
+    for role in [make("t25_group", false), make("t25_reader", true)] {
+        let script = role_script(&RoleOperation::Create { role }).unwrap();
+        session.run(&script.sql).await.unwrap();
+    }
+    let membership = RoleOperation::Membership {
+        role: "t25_group".into(),
+        member: "t25_reader".into(),
+        grant: true,
+    };
+    session
+        .run(&role_script(&membership).unwrap().sql)
+        .await
+        .unwrap();
+    let roles = session.list_roles().await.unwrap();
+    let reader = roles
+        .iter()
+        .find(|r| r.name == "t25_reader")
+        .expect("reader listed");
+    assert!(
+        reader.can_login && reader.member_of == ["t25_group"],
+        "{reader:?}"
+    );
+    let grant = GrantRequest {
+        schema: "t25_roles".into(),
+        name: "people".into(),
+        kind: ObjectKind::Table,
+        grantee: Some("t25_reader".into()),
+        privileges: vec![Privilege::Select, Privilege::Insert],
+        grant: true,
+    };
+    session
+        .run(&grant_script(&grant).unwrap().sql)
+        .await
+        .unwrap();
+    let held = session
+        .object_privileges("t25_roles", "people")
+        .await
+        .unwrap();
+    assert!(held
+        .iter()
+        .any(|g| g.grantee == "t25_reader" && g.privilege == "SELECT"));
+    let revoke = GrantRequest {
+        privileges: vec![Privilege::Insert],
+        grant: false,
+        ..grant
+    };
+    session
+        .run(&grant_script(&revoke).unwrap().sql)
+        .await
+        .unwrap();
+    let held = session
+        .object_privileges("t25_roles", "people")
+        .await
+        .unwrap();
+    assert!(!held
+        .iter()
+        .any(|g| g.grantee == "t25_reader" && g.privilege == "INSERT"));
+    assert!(held
+        .iter()
+        .any(|g| g.grantee == "t25_reader" && g.privilege == "SELECT"));
+    assert!(session
+        .object_privileges("t25_roles", "nope")
+        .await
+        .is_err());
+    session
+        .run("drop schema t25_roles cascade; drop role t25_reader; drop role t25_group")
+        .await
+        .unwrap();
+}
+
 /// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

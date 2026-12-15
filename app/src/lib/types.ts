@@ -209,3 +209,36 @@ export type MaintenanceAction =
   | { kind: 'vacuum'; full: boolean; analyze: boolean }
   | { kind: 'reindex' }
   | { kind: 'truncate'; restart_identity: boolean; cascade: boolean };
+
+export interface RoleDef {
+  name: string;
+  can_login: boolean;
+  superuser: boolean;
+  create_db: boolean;
+  create_role: boolean;
+  member_of: string[];
+}
+
+export type RoleOperation =
+  | { op: 'create'; role: RoleDef }
+  | { op: 'alter'; before: RoleDef; after: RoleDef }
+  | { op: 'drop'; name: string }
+  | { op: 'membership'; role: string; member: string; grant: boolean };
+
+export type Privilege =
+  'select' | 'insert' | 'update' | 'delete' | 'truncate' | 'references' | 'trigger' | 'usage';
+
+export interface PrivilegeGrant {
+  grantee: string;
+  privilege: string;
+  grantable: boolean;
+}
+
+export interface GrantRequest {
+  schema: string;
+  name: string;
+  kind: ObjectKind;
+  grantee: string | null;
+  privileges: Privilege[];
+  grant: boolean;
+}

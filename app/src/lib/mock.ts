@@ -6,6 +6,8 @@ import type {
   CatalogObject,
   DuplicateRequest,
   DependencyNode,
+  PrivilegeGrant,
+  RoleDef,
   MetadataHit,
   StatementSpan,
   TableDef,
@@ -120,6 +122,22 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async listRoles(): Promise<RoleDef[]> {
+    const base = { superuser: false, create_db: false, create_role: false };
+    return [
+      { name: 'app_rw', can_login: true, member_of: ['app_group'], ...base },
+      { name: 'app_group', can_login: false, member_of: [], ...base },
+    ];
+  },
+  async objectPrivileges(): Promise<PrivilegeGrant[]> {
+    return [{ grantee: 'app_rw', privilege: 'SELECT', grantable: false }];
+  },
+  async roleScript(operation): Promise<Script> {
+    return { sql: `-- mock role ${operation.op};\n`, notes: [] };
+  },
+  async grantScript(request): Promise<Script> {
+    return { sql: `-- mock grant ${request.name};\n`, notes: [] };
   },
   async maintenanceScript(action, schema, name): Promise<Script> {
     return { sql: `-- mock ${action.kind} ${schema}.${name};\n`, notes: [] };

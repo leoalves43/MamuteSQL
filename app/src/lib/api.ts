@@ -10,7 +10,11 @@ import type {
   DuplicateRequest,
   DependencyDirection,
   DependencyNode,
+  GrantRequest,
   MaintenanceAction,
+  PrivilegeGrant,
+  RoleDef,
+  RoleOperation,
   MetadataHit,
   StatementSpan,
   TableDef,
@@ -61,6 +65,10 @@ export interface Api {
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   splitScript(sql: string): Promise<StatementSpan[]>;
   searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
+  listRoles(sessionId: string): Promise<RoleDef[]>;
+  objectPrivileges(sessionId: string, schema: string, name: string): Promise<PrivilegeGrant[]>;
+  roleScript(operation: RoleOperation): Promise<Script>;
+  grantScript(request: GrantRequest): Promise<Script>;
   maintenanceScript(
     action: MaintenanceAction,
     schema: string,
@@ -110,6 +118,11 @@ const tauriApi: Api = {
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
   searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
+  listRoles: (sessionId) => invoke('list_roles', { sessionId }),
+  objectPrivileges: (sessionId, schema, name) =>
+    invoke('object_privileges', { sessionId, schema, name }),
+  roleScript: (operation) => invoke('role_script', { operation }),
+  grantScript: (request) => invoke('grant_script', { request }),
   maintenanceScript: (action, schema, name, kind) =>
     invoke('maintenance_script', { action, schema, name, kind }),
   dependencyTree: (sessionId, schema, name, direction) =>

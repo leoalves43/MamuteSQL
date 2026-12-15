@@ -3,6 +3,7 @@ mod catalog;
 mod definition;
 mod dependencies;
 mod results;
+mod roles;
 mod search;
 mod search_path;
 mod session;
