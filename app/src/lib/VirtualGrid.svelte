@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { filterRows, nextSort, sortRows, type SortState } from './gridView';
   import { visibleRange } from './virtual';
 
   interface Props {
@@ -13,25 +14,41 @@
 
   let scrollTop = $state(0);
   let viewportHeight = $state(0);
-  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, rows.length));
-  let shown = $derived(rows.slice(range.start, range.end));
+  let filterText = $state('');
+  let sort = $state<SortState | null>(null);
+  // Client-side on the loaded rows only (capped at 50k); never re-runs the query.
+  let view = $derived(sortRows(filterRows(rows, filterText), sort));
+  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, view.length));
+  let shown = $derived(view.slice(range.start, range.end));
   let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
 </script>
 
+<div class="tools">
+  <input type="search" placeholder="Filter rows" aria-label="Filter rows" bind:value={filterText} />
+  {#if filterText.trim() !== ''}<span class="count">{view.length} of {rows.length}</span>{/if}
+</div>
 <div
   class="grid"
   bind:clientHeight={viewportHeight}
   onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
   role="table"
-  aria-rowcount={rows.length}
+  aria-rowcount={view.length}
 >
   <div class="head" style:width="{totalWidth}px">
     <span class="num" style:width="{NUMBER_WIDTH}px">#</span>
-    {#each columns as column}<span class="cell" style:width="{COLUMN_WIDTH}px">
-        {column}
-      </span>{/each}
+    {#each columns as column, index}
+      <button
+        class="cell sortable"
+        style:width="{COLUMN_WIDTH}px"
+        onclick={() => (sort = nextSort(sort, index))}
+      >
+        {column}{#if sort?.column === index}<span class="arrow">
+            {sort.direction === 'asc' ? ' ▲' : ' ▼'}
+          </span>{/if}
+      </button>
+    {/each}
   </div>
-  <div class="body" style:height="{rows.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
+  <div class="body" style:height="{view.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
     <div class="window" style:transform="translateY({range.start * ROW_HEIGHT}px)">
       {#each shown as row, offset (range.start + offset)}
         <div class="row" role="row">
@@ -48,6 +65,32 @@
 </div>
 
 <style>
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .count {
+    color: var(--text-muted);
+  }
+  .sortable {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    border-right: 1px solid var(--border-subtle);
+    text-align: left;
+    cursor: pointer;
+  }
+  .sortable:hover {
+    color: var(--text-primary);
+  }
+  .arrow {
+    color: var(--accent-primary);
+  }
   .grid {
     /* min-height 0 lets the flex parent clamp us; otherwise the 2.4M px body inflates the viewport
        and every row renders (found by the 100k-row browser test). */
