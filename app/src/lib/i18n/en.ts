@@ -63,9 +63,9 @@ export const en = {
   'km.title': 'Key mapping',
   'km.run': 'Run query',
   'km.format': 'Format SQL',
-  'km.syntax': 'Write modifiers with +, e.g. F9, Ctrl+Enter, Ctrl+Alt+L.',
+  'km.syntax': 'Write modifiers with +, e.g. F9, Ctrl+Enter, Ctrl+Shift+F.',
   'km.invalidKey':
-    'Invalid key "{key}" for {action}; expected modifiers then a key, like "Ctrl+Alt+L"',
+    'Invalid key "{key}" for {action}; expected modifiers then a key, like "Ctrl+Shift+F"',
   'km.sameKey': 'Run and format cannot share the key "{key}"; expected two different keys',
   'hist.aria': 'Query history',
   'hist.history': 'History',

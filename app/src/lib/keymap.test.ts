@@ -43,16 +43,19 @@ describe('run shortcut', () => {
     expect(DEFAULT_KEYBINDINGS.run).toBe('F9');
     expect(() => validateKeybindings(DEFAULT_KEYBINDINGS)).not.toThrow();
   });
+  it('formats with Ctrl+Shift+F, since Ctrl+Alt+L locks the screen on Linux desktops', () => {
+    expect(keyLabel(DEFAULT_KEYBINDINGS.format)).toBe('Ctrl+Shift+F');
+  });
   it('shows Mod as Ctrl in the hint', () => {
     expect(keyLabel('F9')).toBe('F9');
     expect(keyLabel('Mod-Enter')).toBe('Ctrl+Enter');
-    expect(keyLabel('Mod-Alt-l')).toBe('Ctrl+Alt+l');
+    expect(keyLabel('Mod-Alt-l')).toBe('Ctrl+Alt+L');
   });
 });
 
 describe('parseKeyLabel', () => {
   it('turns what people type into editor syntax and round-trips with keyLabel', () => {
-    expect(parseKeyLabel('Ctrl+Alt+L')).toBe('Mod-Alt-L');
+    expect(parseKeyLabel('Ctrl+Alt+L')).toBe('Mod-Alt-l');
     expect(parseKeyLabel(' ctrl+Enter ')).toBe('Mod-Enter');
     expect(parseKeyLabel('F9')).toBe('F9');
     expect(parseKeyLabel('Mod-Enter')).toBe('Mod-Enter');

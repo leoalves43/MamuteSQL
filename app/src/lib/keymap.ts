@@ -5,7 +5,7 @@ export interface Keybindings {
   format: string;
 }
 
-export const DEFAULT_KEYBINDINGS: Keybindings = { run: 'F9', format: 'Mod-Alt-l' };
+export const DEFAULT_KEYBINDINGS: Keybindings = { run: 'F9', format: 'Mod-Shift-f' };
 
 const STORAGE_KEY = 'mamutesql.keybindings';
 const KEY_SHAPE = /^(?:(?:Mod|Ctrl|Alt|Shift|Meta)-)*[^\s-]+$/;
@@ -41,12 +41,12 @@ export function saveKeybindings(storage: Pick<Storage, 'setItem'>, keys: Keybind
 export function keyLabel(binding: string): string {
   return binding
     .split('-')
-    .map((part) => (part === 'Mod' ? 'Ctrl' : part))
+    .map((part) => (part === 'Mod' ? 'Ctrl' : part.length === 1 ? part.toUpperCase() : part))
     .join('+');
 }
 
 /**
- * Reads what the user typed (`Ctrl+Alt+L`, `F9`) into CodeMirror syntax (`Mod-Alt-L`).
+ * Reads what the user typed (`Ctrl+Alt+L`, `F9`) into CodeMirror syntax (`Mod-Alt-l`).
  * Ctrl becomes Mod so the same binding is Cmd on macOS; text without `+` is already in editor syntax.
  */
 export function parseKeyLabel(text: string): string {
@@ -54,6 +54,8 @@ export function parseKeyLabel(text: string): string {
   if (!typed.includes('+')) return typed;
   return typed
     .split('+')
-    .map((part) => (part.toLowerCase() === 'ctrl' ? 'Mod' : part))
+    .map((part) =>
+      part.toLowerCase() === 'ctrl' ? 'Mod' : part.length === 1 ? part.toLowerCase() : part,
+    )
     .join('-');
 }

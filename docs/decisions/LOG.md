@@ -51,3 +51,4 @@
 2026-12-15 | Redesign: VotaCam palette (light+dark+system, tag visual-v1-backup keeps the old look); DropdownMenu replaces native/ad-hoc menus; run shortcut default F9; UI shows Ctrl (not CodeMirror's "Mod") | native select lists opened light-on-white in dark; per-object hover buttons overflowed the sidebar; "Mod" confused the owner | docs/DESIGN.md palette of 2026-12-09
 2026-12-15 | AI CLIs are looked up with PATH extended by per-user dirs (~/.local/bin, nvm, cargo…) | apps started from the desktop menu inherit /usr/bin only, so `claude` (in ~/.local/bin) was not found while `codex` (also in /usr/bin) was | -
 2026-12-15 | Menu bar (File/Edit/View) is the single home of theme, language, history, shortcuts, settings transfer; sidebar ☰ removed | owner could not find the theme switch | -
+2026-12-15 | Default format shortcut Ctrl+Shift+F (was Ctrl+Alt+L, which locks the screen on Linux desktops) | owner report | -
