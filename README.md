@@ -1,5 +1,7 @@
 # MamuteSQL
 
+🇧🇷 *Proud to be Brazilian.*
+
 A fast, minimalist, open-source SQL client for PostgreSQL, built in Rust. Linux first, cross-platform by design.
 
 > **Status: early development (pre-alpha).** Nothing is usable yet. See [the plan](docs/plans/001-core.md) for progress.
