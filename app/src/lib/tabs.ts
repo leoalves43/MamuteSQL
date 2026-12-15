@@ -20,6 +20,15 @@ export function addTab(state: TabsState, tab: QueryTab): TabsState {
 }
 
 /** Closing the active tab activates its right neighbour, else its left one. */
+/** The first tab already open on `database` of `serverId`, so the tree can focus it instead of duplicating. */
+export function findTabFor(
+  state: TabsState,
+  serverId: string,
+  database: string,
+): QueryTab | undefined {
+  return state.tabs.find((tab) => tab.serverId === serverId && tab.database === database);
+}
+
 export function closeTab(state: TabsState, id: string): TabsState {
   const index = state.tabs.findIndex((tab) => tab.id === id);
   if (index < 0) return state;

@@ -7,7 +7,11 @@
   import GrantDialog from './GrantDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
+  import DropdownMenu from './DropdownMenu.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
+  import ObjectRow from './ObjectRow.svelte';
+  import type { MenuEntry } from './menu';
+  import type { ObjectActionId } from './objectActions';
   import RoleManager from './RoleManager.svelte';
   import TableEditor from './TableEditor.svelte';
   import {
@@ -149,30 +153,52 @@
     });
   });
 
+  function onObjectAction(id: ObjectActionId, object: CatalogObject) {
+    const actions: Record<ObjectActionId, () => void> = {
+      ddl: () => void showDdl(object),
+      edit: () => void startEdit(object),
+      duplicate: () => (duplicating = object),
+      dependencies: () => (inspecting = object),
+      privileges: () => (granting = object),
+      maintenance: () => (maintaining = object),
+    };
+    actions[id]();
+  }
+
+  const toolEntries = $derived<MenuEntry[]>([
+    {
+      kind: 'item',
+      id: 'instance',
+      label: t('ob.instance'),
+      onselect: () => (showingInstance = true),
+    },
+    { kind: 'item', id: 'roles', label: t('ob.roles'), onselect: () => (managingRoles = true) },
+  ]);
+
   onDestroy(() => {
     if (sessionId) void api.closeSession(sessionId);
   });
 </script>
 
 <section class="browser" aria-label={t('ob.aria', { database })}>
-  <input
-    class="filter"
-    placeholder={t('ob.filter')}
-    bind:value={filter}
-    aria-label={t('ob.filterAria')}
-  />
-  <MetadataSearch {connect} onopen={showDdl} />
-  <button class="roles" onclick={() => (showingInstance = true)} aria-label={t('ob.instanceAria')}>
-    {t('ob.instance')}
-  </button>
-  <button class="roles" onclick={() => (managingRoles = true)} aria-label={t('ob.rolesAria')}>
-    {t('ob.roles')}
-  </button>
+  <div class="head">
+    <input
+      class="filter"
+      type="search"
+      placeholder={t('ob.filter')}
+      bind:value={filter}
+      aria-label={t('ob.filterAria')}
+    />
+    <DropdownMenu entries={toolEntries} ariaLabel={t('ob.tools.aria')} align="end">
+      {t('ob.tools')} ▾
+    </DropdownMenu>
+  </div>
+  <MetadataSearch {connect} query={filter} onopen={showDdl} />
   {#if error}<p class="error">{error}</p>{/if}
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>
     {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
-      <button class="name" onclick={() => showDdl(item)}>{item.schema}.{item.name}</button>
+      <button class="schema" onclick={() => showDdl(item)}>{item.schema}.{item.name}</button>
     {/each}
   {/if}
   <ul>
@@ -186,61 +212,7 @@
           {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
             <div class="group">{group.label} ({group.objects.length})</div>
             {#each group.objects as object (object.kind + object.name)}
-              <div class="object">
-                <button
-                  class="name"
-                  disabled={!hasDdl(object.kind)}
-                  onclick={() => showDdl(object)}
-                  title={hasDdl(object.kind) ? t('ob.ddlTitle') : t('ob.noDdl')}
-                >
-                  {object.name}
-                </button>
-                {#if object.kind === 'table' || object.kind === 'view' || object.kind === 'materialized_view'}
-                  <button
-                    class="dup"
-                    onclick={() => (inspecting = object)}
-                    aria-label={t('ob.depsAria', { name: object.name })}
-                  >
-                    {t('ob.deps')}
-                  </button>
-                {/if}
-                {#if object.kind === 'table' || object.kind === 'view' || object.kind === 'sequence'}
-                  <button
-                    class="dup"
-                    onclick={() => (granting = object)}
-                    aria-label={t('ob.privilegesAria', { name: object.name })}
-                  >
-                    {t('ob.privileges')}
-                  </button>
-                {/if}
-                {#if object.kind === 'table' || object.kind === 'materialized_view'}
-                  <button
-                    class="dup"
-                    disabled={server.read_only}
-                    title={server.read_only ? t('mt.readOnly') : ''}
-                    onclick={() => (maintaining = object)}
-                    aria-label={t('ob.maintainAria', { name: object.name })}
-                  >
-                    {t('ob.maintain')}
-                  </button>
-                {/if}
-                {#if object.kind === 'table'}
-                  <button
-                    class="dup"
-                    onclick={() => startEdit(object)}
-                    aria-label={t('ob.editAria', { name: object.name })}
-                  >
-                    {t('ob.edit')}
-                  </button>
-                  <button
-                    class="dup"
-                    onclick={() => (duplicating = object)}
-                    aria-label={t('ob.duplicateAria', { name: object.name })}
-                  >
-                    {t('ob.duplicate')}
-                  </button>
-                {/if}
-              </div>
+              <ObjectRow {object} readOnly={server.read_only} onaction={onObjectAction} />
             {/each}
           {/each}
         {/if}
@@ -295,8 +267,14 @@
     border-top: 1px solid var(--border-subtle);
     padding: var(--space-2);
   }
+  .head {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
   .filter {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     box-sizing: border-box;
   }
   ul {
@@ -304,40 +282,20 @@
     margin: 0;
     padding: 0;
   }
-  .schema,
-  .name {
+  .schema {
     width: 100%;
     text-align: left;
     border: 0;
     background: none;
     padding: var(--space-1) var(--space-2);
   }
-  .schema:hover,
-  .name:hover:not(:disabled) {
+  .schema:hover {
     background: var(--bg-hover);
   }
   .group {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--size-small);
     padding: var(--space-1) var(--space-4);
-  }
-  .object {
-    display: flex;
-    align-items: center;
-    padding-left: var(--space-5);
-  }
-  .object:hover .dup,
-  .object:focus-within .dup {
-    visibility: visible;
-  }
-  .dup {
-    visibility: hidden;
-    font-size: 11px;
-    padding: 0 var(--space-2);
-    white-space: nowrap;
-  }
-  .name:disabled {
-    color: var(--text-muted);
   }
   .error {
     color: var(--danger);

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { LOCALES, language, t, type Locale } from './lib/i18n/index.svelte';
+  import { LOCALES, language, t } from './lib/i18n/index.svelte';
+  import DropdownMenu from './lib/DropdownMenu.svelte';
+  import type { MenuEntry } from './lib/menu';
+  import { theme } from './lib/theme.svelte';
+  import { THEME_PREFERENCES } from './lib/themePreference';
   import { onMount } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
@@ -30,6 +34,7 @@
   import TabBar from './lib/TabBar.svelte';
   import {
     activateTab,
+    findTabFor,
     addTab,
     closeTab,
     deserializeTabs,
@@ -96,6 +101,35 @@
     if (tabsLoaded) localStorage.setItem(TABS_KEY, snapshot);
   });
 
+  const appMenu = $derived<MenuEntry[]>([
+    { kind: 'item', id: 'history', label: t('app.history'), onselect: () => (historyOpen = true) },
+    { kind: 'item', id: 'keys', label: t('app.keyMapping'), onselect: () => (editingKeys = true) },
+    {
+      kind: 'item',
+      id: 'transfer',
+      label: t('app.settingsMenu'),
+      onselect: () => (transferringSettings = true),
+    },
+    { kind: 'separator' },
+    { kind: 'heading', label: t('theme.label') },
+    ...THEME_PREFERENCES.map((option): MenuEntry => ({
+      kind: 'item',
+      id: `theme-${option}`,
+      label: t(`theme.${option}`),
+      checked: theme.value === option,
+      onselect: () => theme.set(option),
+    })),
+    { kind: 'separator' },
+    { kind: 'heading', label: t('app.language') },
+    ...LOCALES.map((option): MenuEntry => ({
+      kind: 'item',
+      id: `lang-${option.id}`,
+      label: option.label,
+      checked: language.value === option.id,
+      onselect: () => language.set(option.id),
+    })),
+  ]);
+
   const refresh = async () => (servers = await api.listServers());
 
   onMount(() => {
@@ -120,18 +154,20 @@
 <div class="shell">
   <aside>
     <header>
-      <strong>MamuteSQL</strong>
-      <button
-        onclick={() => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false })}
-        aria-label={t('app.newServer')}
-      >
-        +
-      </button>
-      <button onclick={() => (historyOpen = true)} aria-label={t('app.history')}>⏱</button>
-      <button onclick={() => (editingKeys = true)} aria-label={t('app.keyMapping')}>⌨</button>
-      <button onclick={() => (transferringSettings = true)} aria-label={t('app.settings')}>
-        ⚙
-      </button>
+      <strong class="brand">MamuteSQL</strong>
+      <span class="actions">
+        <button
+          class="ghost"
+          onclick={() => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false })}
+          aria-label={t('app.newServer')}
+          title={t('app.newServer')}
+        >
+          +
+        </button>
+        <DropdownMenu entries={appMenu} ariaLabel={t('app.menu')} variant="ghost" align="end">
+          ☰
+        </DropdownMenu>
+      </span>
     </header>
     {#if loadError}<p class="error">{loadError}</p>{/if}
     <ServerTree
@@ -141,7 +177,9 @@
       ondelete={remove}
       onselect={(server, database) => {
         selected = { server, database };
-        openTab(server, database);
+        const existing = findTabFor(tabsState, server.id, database.name);
+        if (existing) tabsState = activateTab(tabsState, existing.id);
+        else openTab(server, database);
       }}
     />
     {#if selected}
@@ -155,17 +193,6 @@
     {#if servers.length === 0 && !loadError}
       <p class="muted hint">{t('app.noServers')}</p>
     {/if}
-    <footer>
-      <select
-        aria-label={t('app.language')}
-        value={language.value}
-        onchange={(event) => language.set(event.currentTarget.value as Locale)}
-      >
-        {#each LOCALES as option (option.id)}<option value={option.id}>
-            {option.label}
-          </option>{/each}
-      </select>
-    </footer>
   </aside>
   <main>
     {#if tabsState.tabs.length === 0}
@@ -244,16 +271,29 @@
     justify-content: space-between;
     align-items: center;
     padding: var(--space-3);
+    border-bottom: 2px solid transparent;
+    border-image: var(--gradiente-marca) 1;
   }
-  footer {
-    padding: var(--space-3);
-    border-top: 1px solid var(--border-subtle);
+  .brand {
+    font-size: var(--size-base);
+    background: var(--gradiente-marca);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  footer select {
-    width: 100%;
+  .actions {
+    display: flex;
+    gap: var(--space-1);
   }
-  header button {
-    padding: 0 var(--space-3);
+  .ghost {
+    border-color: transparent;
+    background: none;
+    padding: var(--space-1) var(--space-3);
+    color: var(--cor-texto-secundario);
+  }
+  .ghost:hover {
+    background: var(--bg-hover);
+    color: var(--cor-texto);
   }
   main {
     display: flex;

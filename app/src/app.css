@@ -1,26 +1,106 @@
-/* Implements the tokens in /DESIGN.md. Change DESIGN.md first, then this file. */
+/* Implements the tokens in /DESIGN.md (palette shared with VotaCam). Change DESIGN.md first, then this file. */
 :root {
-  --bg-base: #000000;
-  --bg-raised: #0a0a0a;
-  --bg-hover: #141414;
-  --border-subtle: #1a1a1a;
-  --text-primary: #e6e6e6;
-  --text-muted: #8a8a8a;
-  --accent-primary: #00a859;
-  --env-prod: #e5484d;
-  --env-staging: #f5a524;
-  --env-dev: #30a46c;
-  --danger: #e5484d;
+  color-scheme: light;
+  --cor-pagina: #f3f5fa;
+  --cor-superficie: #ffffff;
+  --cor-superficie-secundaria: #eef1f7;
+  --cor-texto: #0b0b0b;
+  --cor-texto-secundario: #4b5163;
+  --cor-texto-suave: #61687a;
+  --cor-borda: #0b0b0b1a;
+  --cor-controle: #7a8194;
+  --cor-destaque: #2a78d6;
+  --cor-destaque-fundo: #2a78d61a;
+  --cor-link: #1c5cab;
+  --cor-acao: #1f66b8;
+  --cor-acao-hover: #1c5cab;
+  --cor-sobre-acao: #ffffff;
+  --cor-sucesso: #087a08;
+  --cor-atencao: #a04a22;
+  --cor-erro: #b42f2f;
+  --gradiente-marca: linear-gradient(135deg, #2a78d6, #4a3aa7);
+  --sombra: 0 1px 2px #1018280d, 0 4px 16px #10182826;
+  --sobreposicao: #0b0f1799;
+  --syntax-function: #4a3aa7;
+}
+
+/* Same dark set for the system theme and for the manual choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --cor-pagina: #0b0f17;
+    --cor-superficie: #131a26;
+    --cor-superficie-secundaria: #1c2433;
+    --cor-texto: #ffffff;
+    --cor-texto-secundario: #c5cad6;
+    --cor-texto-suave: #98a0b3;
+    --cor-borda: #ffffff1a;
+    --cor-controle: #6b7794;
+    --cor-destaque: #3987e5;
+    --cor-destaque-fundo: #3987e529;
+    --cor-link: #86b6ef;
+    --cor-sucesso: #3fbf3f;
+    --cor-atencao: #ec835a;
+    --cor-erro: #f07878;
+    --gradiente-marca: linear-gradient(135deg, #3987e5, #9085e9);
+    --sombra: 0 1px 2px #0006, 0 4px 16px #00000066;
+    --sobreposicao: #0b0f17b3;
+    --syntax-function: #9085e9;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --cor-pagina: #0b0f17;
+  --cor-superficie: #131a26;
+  --cor-superficie-secundaria: #1c2433;
+  --cor-texto: #ffffff;
+  --cor-texto-secundario: #c5cad6;
+  --cor-texto-suave: #98a0b3;
+  --cor-borda: #ffffff1a;
+  --cor-controle: #6b7794;
+  --cor-destaque: #3987e5;
+  --cor-destaque-fundo: #3987e529;
+  --cor-link: #86b6ef;
+  --cor-sucesso: #3fbf3f;
+  --cor-atencao: #ec835a;
+  --cor-erro: #f07878;
+  --gradiente-marca: linear-gradient(135deg, #3987e5, #9085e9);
+  --sombra: 0 1px 2px #0006, 0 4px 16px #00000066;
+  --sobreposicao: #0b0f17b3;
+  --syntax-function: #9085e9;
+}
+
+/* Names used across the components; they follow the palette above. */
+:root {
+  --bg-base: var(--cor-pagina);
+  --bg-raised: var(--cor-superficie);
+  --bg-hover: var(--cor-superficie-secundaria);
+  --border-subtle: var(--cor-borda);
+  --text-primary: var(--cor-texto);
+  --text-muted: var(--cor-texto-suave);
+  --accent-primary: var(--cor-acao);
+  --env-prod: var(--cor-erro);
+  --env-staging: var(--cor-atencao);
+  --env-dev: var(--cor-sucesso);
+  --danger: var(--cor-erro);
+  --syntax-keyword: var(--cor-atencao);
+  --syntax-string: var(--cor-sucesso);
+  --syntax-number: var(--cor-link);
+  --syntax-comment: var(--cor-texto-suave);
+  --syntax-operator: var(--cor-texto-secundario);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --font-ui: system-ui, sans-serif;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-code: 'JetBrains Mono', monospace;
-  --size-base: 13px;
+  --size-base: 0.875rem;
+  --size-small: 0.8125rem;
+  --row-height: 24px;
 }
 
 * {
@@ -45,8 +125,8 @@ select {
 }
 input,
 select {
-  background: var(--bg-base);
-  border: 1px solid var(--border-subtle);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-controle);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
   width: 100%;
@@ -54,11 +134,18 @@ select {
 input:focus,
 select:focus,
 button:focus-visible {
-  outline: 1px solid var(--accent-primary);
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: 1px;
+}
+/* Native dropdown lists: without explicit colors they open light-on-white in dark themes. */
+select option,
+select optgroup {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
 }
 button {
-  background: var(--bg-raised);
-  border: 1px solid var(--border-subtle);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-controle);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-4);
   cursor: pointer;
@@ -67,9 +154,12 @@ button:hover {
   background: var(--bg-hover);
 }
 button.primary {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  color: var(--bg-base);
+  background: var(--cor-acao);
+  border-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+}
+button.primary:hover:not(:disabled) {
+  background: var(--cor-acao-hover);
 }
 button.danger {
   border-color: var(--danger);
@@ -83,13 +173,7 @@ button:disabled {
   color: var(--text-muted);
 }
 
-/* Editor syntax tokens (DESIGN.md "Editor syntax"). */
-:root {
-  --syntax-keyword: #cc7832;
-  --syntax-string: #6a8759;
-  --syntax-number: #6897bb;
-  --syntax-comment: #808080;
-  --syntax-function: #ffc66d;
-  --syntax-operator: #a9b7c6;
-  --row-height: 24px;
+/* Floating layers: dialogs share one elevation. */
+.dialog {
+  box-shadow: var(--sombra);
 }

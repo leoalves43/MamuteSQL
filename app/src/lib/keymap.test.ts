@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_KEYBINDINGS,
+  keyLabel,
+  parseKeyLabel,
   loadKeybindings,
   saveKeybindings,
   validateKeybindings,
@@ -33,5 +35,27 @@ describe('keybindings', () => {
     const store = new FakeStorage();
     store.setItem('mamutesql.keybindings', '{bad');
     expect(loadKeybindings(store)).toEqual(DEFAULT_KEYBINDINGS);
+  });
+});
+
+describe('run shortcut', () => {
+  it('defaults to F9 and validates as a binding', () => {
+    expect(DEFAULT_KEYBINDINGS.run).toBe('F9');
+    expect(() => validateKeybindings(DEFAULT_KEYBINDINGS)).not.toThrow();
+  });
+  it('shows Mod as Ctrl in the hint', () => {
+    expect(keyLabel('F9')).toBe('F9');
+    expect(keyLabel('Mod-Enter')).toBe('Ctrl+Enter');
+    expect(keyLabel('Mod-Alt-l')).toBe('Ctrl+Alt+l');
+  });
+});
+
+describe('parseKeyLabel', () => {
+  it('turns what people type into editor syntax and round-trips with keyLabel', () => {
+    expect(parseKeyLabel('Ctrl+Alt+L')).toBe('Mod-Alt-L');
+    expect(parseKeyLabel(' ctrl+Enter ')).toBe('Mod-Enter');
+    expect(parseKeyLabel('F9')).toBe('F9');
+    expect(parseKeyLabel('Mod-Enter')).toBe('Mod-Enter');
+    expect(keyLabel(parseKeyLabel('Ctrl+Shift+F5'))).toBe('Ctrl+Shift+F5');
   });
 });

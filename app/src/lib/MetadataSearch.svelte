@@ -6,15 +6,15 @@
 
   interface Props {
     connect: () => Promise<string>;
+    query: string;
     onopen: (object: CatalogObject) => void;
   }
-  let { connect, onopen }: Props = $props();
+  let { connect, query, onopen }: Props = $props();
 
   const MIN_CHARS = 2;
   const DEBOUNCE_MS = 250;
   const SERVER_LIMIT = 200;
 
-  let query = $state('');
   let hits = $state<MetadataHit[]>([]);
   let searched = $state(false);
   let error = $state('');
@@ -46,13 +46,7 @@
 </script>
 
 <div class="search">
-  <input
-    class="filter"
-    type="search"
-    placeholder={t('ob.search')}
-    aria-label={t('ob.searchAria')}
-    bind:value={query}
-  />
+  {#if searched}<div class="heading">{t('ob.searchServer')}</div>{/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#if searched && hits.length === 0}<p class="muted">{t('ob.searchNone')}</p>{/if}
   <ul>
@@ -76,9 +70,10 @@
 </div>
 
 <style>
-  .filter {
-    width: 100%;
-    box-sizing: border-box;
+  .heading {
+    color: var(--text-muted);
+    font-size: var(--size-small);
+    padding: var(--space-1) var(--space-2);
   }
   ul {
     list-style: none;

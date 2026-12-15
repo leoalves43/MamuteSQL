@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findTabFor,
   activateTab,
   addTab,
   closeTab,
@@ -63,5 +64,24 @@ describe('persistence', () => {
     expect(deserializeTabs('{nope')).toEqual(emptyTabs);
     const mixed = JSON.stringify({ tabs: [tab('ok'), { id: 5 }], activeId: 'gone' });
     expect(deserializeTabs(mixed)).toEqual({ tabs: [tab('ok')], activeId: 'ok' });
+  });
+});
+
+describe('findTabFor', () => {
+  const tab = (id: string, serverId: string, database: string) => ({
+    id,
+    title: id,
+    sql: '',
+    serverId,
+    database,
+  });
+  it('finds the first tab of that server and database, and nothing for others', () => {
+    const state = {
+      tabs: [tab('a', 's1', 'geo'), tab('b', 's1', 'geo'), tab('c', 's2', 'geo')],
+      activeId: 'a',
+    };
+    expect(findTabFor(state, 's1', 'geo')?.id).toBe('a');
+    expect(findTabFor(state, 's2', 'geo')?.id).toBe('c');
+    expect(findTabFor(state, 's1', 'other')).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from './i18n/index.svelte';
-  import { validateKeybindings, type Keybindings } from './keymap';
+  import { keyLabel, parseKeyLabel, validateKeybindings, type Keybindings } from './keymap';
 
   interface Props {
     keys: Keybindings;
@@ -10,12 +10,14 @@
   let { keys, onsave, oncancel }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  let draft = $state<Keybindings>({ ...keys });
+  let draft = $state<Keybindings>({ run: keyLabel(keys.run), format: keyLabel(keys.format) });
   let error = $state('');
 
   function save() {
     try {
-      onsave(validateKeybindings({ ...draft }));
+      onsave(
+        validateKeybindings({ run: parseKeyLabel(draft.run), format: parseKeyLabel(draft.format) }),
+      );
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
     }
@@ -40,7 +42,7 @@
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgb(0 0 0 / 0.7);
+    background: var(--sobreposicao);
     display: grid;
     place-items: center;
     z-index: 3;

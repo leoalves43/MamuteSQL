@@ -1,29 +1,48 @@
 # DESIGN.md — MamuteSQL design tokens (single source of truth for UI)
 
-Principles: minimalist, pure black (not grey), SQL editor fills the window, dense but calm.
+Visual identity shared with VotaCam (`NOVO SGVP/VotaCam/web/src/tokens.css`): same palette, light + dark.
+Redesign of 2026-12-15; the previous pure-black look is kept at git tag `visual-v1-backup`.
+Principles: calm, dense, SQL editor fills the window, readable in both themes (text contrast ≥ 4.5:1).
 
-## Color tokens
-| token | value | use |
-|---|---|---|
-| bg.base | #000000 | window, editor background |
-| bg.raised | #0A0A0A | sidebar, tab bar, dialogs |
-| bg.hover | #141414 | hover/selected rows |
-| border.subtle | #1A1A1A | dividers |
-| text.primary | #E6E6E6 | body text |
-| text.muted | #8A8A8A | secondary text |
-| accent.primary | #00A859 | focus, primary button (Brazil green) |
-| env.prod | #E5484D | production connection marker |
-| env.staging | #F5A524 | staging marker |
-| env.dev | #30A46C | development marker |
-| danger | #E5484D | destructive confirmations |
+## Theme
+Light and dark. With no choice the system theme applies; `data-theme="light|dark"` on `<html>` forces one
+(menu: settings → Theme; stored in localStorage `mamutesql.theme`). `color-scheme` is set per theme so native
+controls (dropdown lists, scrollbars) follow it.
 
-## Editor syntax (DataGrip/Darcula-like)
-keyword #CC7832 · string #6A8759 · number #6897BB · comment #808080 · function #FFC66D · identifier #E6E6E6 · operator #A9B7C6
+## Color tokens (light / dark)
+| token | light | dark | use |
+|---|---|---|---|
+| --cor-pagina | #f3f5fa | #0b0f17 | window, editor background |
+| --cor-superficie | #ffffff | #131a26 | sidebar, tab bar, dialogs, menus |
+| --cor-superficie-secundaria | #eef1f7 | #1c2433 | hover / selected rows |
+| --cor-texto | #0b0b0b | #ffffff | body text |
+| --cor-texto-secundario | #4b5163 | #c5cad6 | secondary text |
+| --cor-texto-suave | #61687a | #98a0b3 | muted text, hints |
+| --cor-borda | #0b0b0b1a | #ffffff1a | dividers |
+| --cor-controle | #7a8194 | #6b7794 | control outlines |
+| --cor-destaque | #2a78d6 | #3987e5 | focus ring, selection |
+| --cor-destaque-fundo | #2a78d61a | #3987e529 | active item background |
+| --cor-link | #1c5cab | #86b6ef | links |
+| --cor-acao / hover | #1f66b8 / #1c5cab | same | primary button |
+| --cor-sobre-acao | #ffffff | #ffffff | text on primary button |
+| --cor-sucesso | #087a08 | #3fbf3f | success, dev marker |
+| --cor-atencao | #a04a22 | #ec835a | warning, staging marker |
+| --cor-erro | #b42f2f | #f07878 | danger, prod marker |
+| --gradiente-marca | #2a78d6 → #4a3aa7 | #3987e5 → #9085e9 | brand line / logo |
+| --sombra | soft | soft | menus and dialogs |
+| --sobreposicao | #0b0f1799 | #0b0f17b3 | dialog backdrop |
+
+Old names (`--bg-base`, `--text-primary`, `--accent-primary`, `--danger`, `--env-*`…) remain as aliases in app.css.
+
+## Editor syntax (from the same palette)
+keyword --cor-atencao · string --cor-sucesso · number --cor-link · comment --cor-texto-suave ·
+function #4a3aa7 light / #9085e9 dark (brand gradient end) · operator --cor-texto-secundario
 
 ## Typography
-ui.font: system-ui, sans-serif · code.font: "JetBrains Mono", monospace · size.base 13px · size.code 13px · line.code 1.5
+ui.font system-ui · code.font "JetBrains Mono", monospace · size.base 0.875rem · size.small 0.8125rem · line.code 1.5
 
 ## Shape and spacing
-space scale: 4, 8, 12, 16, 24 px · radius.sm 4px · radius.md 6px · borders 1px · no shadows (flat).
+space 4, 8, 12, 16, 24 px · radius 0.375rem (controls) / 0.5rem (panels, dialogs) · borders 1px · focus ring 2px ·
+shadow only on floating layers (menus, dialogs).
 
-Rule: no hex/px/font outside this file. Change a token here first, then in code.
+Rule: no hex/px/font outside this file and app.css. Change a token here first, then in code.

@@ -3,6 +3,7 @@ import type { ServerEntry } from './types';
 /** Preference keys that travel between machines; anything else in an imported file is ignored. */
 export const TRANSFERABLE_KEYS = [
   'mamutesql.locale',
+  'mamutesql.theme',
   'mamutesql.keybindings',
   'mamutesql.queryBook',
   'mamutesql.recentObjects',

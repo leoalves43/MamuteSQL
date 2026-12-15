@@ -10,6 +10,8 @@
   import { buildFormat, defaultFileName, type ExportChoice } from './exportFormat';
   import ParamsDialog from './ParamsDialog.svelte';
   import { describeFinding } from './risks';
+  import DropdownMenu from './DropdownMenu.svelte';
+  import type { MenuEntry } from './menu';
   import SearchPathBar from './SearchPathBar.svelte';
   import { loadableSchemas } from './searchPath';
   import { buildSqlSchema } from './sqlSchema';
@@ -23,7 +25,7 @@
     QueryOutcome,
   } from './types';
   import { formatSql } from './sqlFormat';
-  import type { Keybindings } from './keymap';
+  import { keyLabel, type Keybindings } from './keymap';
   import type { LogEntry } from './queryLog';
   import OutcomeView from './OutcomeView.svelte';
   import ScriptPane from './ScriptPane.svelte';
@@ -151,6 +153,10 @@
 
   const requestRun = () => startRun(null);
   const requestPlan = (mode: PlanMode) => startRun(mode);
+  const planEntries = $derived<MenuEntry[]>([
+    { kind: 'item', id: 'explain', label: t('q.explain'), onselect: () => requestPlan('explain') },
+    { kind: 'item', id: 'analyze', label: t('q.analyze'), onselect: () => requestPlan('analyze') },
+  ]);
   const requestScript = () => startRun(null, true);
 
   async function startRun(mode: PlanMode | null, script = false) {
@@ -328,13 +334,21 @@
       onclose={() => (aiOpen = false)}
     />
   {/if}
-  <div class="toolbar">
-    <button class="primary" onclick={requestRun} disabled={running}>{t('q.run')}</button>
+  <div class="toolbar" role="toolbar">
+    <button
+      class="primary"
+      onclick={requestRun}
+      disabled={running}
+      title={t('q.hint', { key: keyLabel(keys.run) })}
+    >
+      {t('q.run')}
+    </button>
     <button onclick={cancel} disabled={!running}>{t('q.cancel')}</button>
     <button onclick={formatEditor}>{t('q.format')}</button>
     <button onclick={requestScript} disabled={running}>{t('q.runScript')}</button>
-    <button onclick={() => requestPlan('explain')} disabled={running}>{t('q.explain')}</button>
-    <button onclick={() => requestPlan('analyze')} disabled={running}>{t('q.analyze')}</button>
+    <DropdownMenu entries={planEntries} ariaLabel={t('q.planAria')} disabled={running}>
+      {t('q.plan')} ▾
+    </DropdownMenu>
     <button onclick={() => (exporting = true)} disabled={running || !current?.columns.length}>
       {t('q.export')}
     </button>
@@ -343,6 +357,7 @@
         {t(`conn.env.${environment}`)}
       </span>{/if}
     {#if readOnly}<span class="badge readonly">{t('q.readOnly')}</span>{/if}
+    <span class="spacer"></span>
     <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
     <span class="muted status">
       {#if running}{t('q.running')}{:else if current}
@@ -353,7 +368,7 @@
           · {t('q.truncated', { count: current.rows.length })}{/if}
         {#if exported}
           · {t('q.exported', exported)}{/if}
-      {:else}{t('q.hint')}{/if}
+      {/if}
     </span>
   </div>
   <div class="editor" bind:this={host}></div>
@@ -444,13 +459,20 @@
   }
   .toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--border-subtle);
   }
+  .toolbar :global(button) {
+    white-space: nowrap;
+  }
+  .spacer {
+    flex: 1;
+  }
   .status {
-    margin-left: var(--space-3);
+    font-size: var(--size-small);
   }
   .editor {
     flex: 1;

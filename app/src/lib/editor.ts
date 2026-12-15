@@ -65,11 +65,19 @@ const theme = EditorView.theme(
       backgroundColor: 'var(--bg-hover)',
     },
     '.cm-tooltip': {
-      backgroundColor: 'var(--bg-raised)',
-      border: '1px solid var(--border-subtle)',
+      backgroundColor: 'var(--cor-superficie)',
+      color: 'var(--cor-texto)',
+      border: '1px solid var(--cor-controle)',
+      borderRadius: 'var(--radius-sm)',
+      boxShadow: 'var(--sombra)',
+    },
+    '.cm-tooltip-autocomplete ul li[aria-selected]': {
+      backgroundColor: 'var(--cor-destaque-fundo)',
+      color: 'var(--cor-texto)',
     },
   },
-  { dark: true },
+  // Colors come from CSS variables, so the base theme must not assume dark.
+  { dark: false },
 );
 
 const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });

@@ -71,7 +71,7 @@
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgb(0 0 0 / 0.7);
+    background: var(--sobreposicao);
     display: grid;
     place-items: center;
     z-index: 3;
