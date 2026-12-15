@@ -1,0 +1,19 @@
+# Plan 002 — full feature set (spec: ../specs/002-full-feature-set.md)
+
+One task = one commit. T13 splash (plan 001) stays last. Ordered by owner value: essential first.
+
+- [ ] T14 Grid sort + filter (client-side on loaded rows). Done: AC9; lint + tests green.
+- [ ] T15 SQL formatter + key mapping prefs. Done: AC10; lint + tests green.
+- [ ] T16 Query log + favorites. Done: AC11; lint + tests green.
+- [ ] T17 Query plan viewer (EXPLAIN / ANALYZE). Done: AC12; lint + tests green.
+- [ ] T18 SSH tunnel in connection model + driver. Done: AC13; lint + tests green.
+- [ ] T19 Table editor (columns, constraints, indexes, triggers) producing ALTER scripts. Done: AC14; lint + tests green.
+- [ ] T20 Editors + DDL for views, functions, procedures, sequences, types, domains. Done: AC15; lint + tests green.
+- [ ] T21 Script execution + script explorer. Done: AC16; lint + tests green.
+- [ ] T22 Recent objects + metadata search. Done: unit tests + mock-checked UI; lint + tests green.
+- [ ] T23 Dependency tree. Done: unit tests + mock-checked UI; lint + tests green.
+- [ ] T24 Maintenance: analyze, vacuum, reindex, truncate. Done: AC17; lint + tests green.
+- [ ] T25 Users, roles and grant manager. Done: AC17; lint + tests green.
+- [ ] T26 Instance manager: sessions, locks, prepared tx. Done: AC18; lint + tests green.
+- [ ] T27 BLOB viewer (text, json, xml, image, hex). Done: unit tests + mock-checked UI; lint + tests green.
+- [ ] T28 PDF export + settings save/transfer. Done: unit tests + mock-checked UI; lint + tests green.

@@ -43,3 +43,4 @@
 2026-12-14 | Rename Mamute -> MamuteSQL everywhere (crates mamutesql-*, env MAMUTESQL_*, config dir, keyring service, localStorage keys, UI strings) | Owner request; matches repo/identifier name | Name: Mamute entry above (history kept)
 2026-12-14 | Project folder APP/ renamed to MamuteSQL/ (sibling ../referencias unchanged) | Folder name matches product/repo | Repo = APP/ entry above
 2026-12-14 | T12: bundles via 'cd app && npx tauri build' -> target/release/bundle/{appimage,deb}; AC8 measured as window-mapped time only | No in-page ready signal yet; cold-cache and first-paint untested | -
+2026-12-14 | Spec/plan 002 added for all remaining essential+desirable EMS features; T13 splash stays last | Owner asked for all features; optional/skip/v2 items excluded | -

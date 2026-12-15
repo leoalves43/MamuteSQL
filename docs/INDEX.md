@@ -3,6 +3,8 @@
 - brainstorm — read when you need the owner's raw wishes (pt-BR, unedited; project name is MamuteSQL; lives in MamuteSQL/brainstorm)
 - docs/specs/001-core.md — read when deciding scope, priorities or acceptance criteria
 - docs/plans/001-core.md — read when picking the next task or checking progress ([x] = done)
+- docs/specs/002-full-feature-set.md — read when scoping anything after T12 (AC9-AC18)
+- docs/plans/002-full-feature-set.md — read when picking the next task after T12
 - docs/data/ems-features.toon — read when you need the EMS SQL Manager feature inventory + priority
 - docs/ai-spike.md — read when touching AI providers (how the CLIs are driven, what is verified)
 - docs/decisions/LOG.md — read when a choice looks arbitrary (name, license, reverse-engineering stance)
