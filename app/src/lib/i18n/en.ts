@@ -101,7 +101,7 @@ export const en = {
     'Every constraint needs a name and a definition, like PRIMARY KEY (id).',
   'te.indexIncomplete': 'Every index needs a name and a full CREATE INDEX statement.',
   'ob.aria': 'Objects of {database}',
-  'ob.filter': 'Filter or search…',
+  'ob.filter': 'Search…',
   'ob.filterAria': 'Filter the list and search tables, columns, functions and types',
   'ob.ddlTitle': 'Open DDL in a new tab',
   'ob.noDdl': 'DDL not supported yet',

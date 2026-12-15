@@ -102,7 +102,7 @@ export const ptBR: Record<MessageKey, string> = {
   'te.constraintIncomplete': 'Toda restrição precisa de nome e definição, como PRIMARY KEY (id).',
   'te.indexIncomplete': 'Todo índice precisa de nome e de um comando CREATE INDEX completo.',
   'ob.aria': 'Objetos de {database}',
-  'ob.filter': 'Filtrar ou buscar…',
+  'ob.filter': 'Buscar…',
   'ob.filterAria': 'Filtrar a lista e buscar tabelas, colunas, funções e tipos',
   'ob.ddlTitle': 'Abrir o DDL em uma nova aba',
   'ob.noDdl': 'DDL ainda não suportado',

@@ -217,4 +217,30 @@ mod tests {
         client.read_to_string(&mut received).await.unwrap();
         assert_eq!(received, "hello through ssh");
     }
+
+    /// A real Postgres reached only through the tunnel: the end-to-end path a user relies on.
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "needs an sshd and a Postgres; run scripts/test-tunnel.sh"]
+    async fn postgres_answers_through_a_real_sshd() {
+        let env = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("set {name}"));
+        let ssh = SshTunnelConfig::new(
+            "127.0.0.1",
+            env("MAMUTESQL_TEST_SSH_PORT").parse().unwrap(),
+            &env("MAMUTESQL_TEST_SSH_USER"),
+            Some(&env("MAMUTESQL_TEST_SSH_KEY")),
+        )
+        .unwrap();
+        let pg_port: u16 = env("MAMUTESQL_TEST_PG_PORT").parse().unwrap();
+        let tunnel = Tunnel::open(&ssh, "127.0.0.1", pg_port).await.unwrap();
+        let config = format!(
+            "host=127.0.0.1 port={} user=postgres password=mamutesql connect_timeout=10",
+            tunnel.local_port()
+        );
+        let (client, connection) = tokio_postgres::connect(&config, tokio_postgres::NoTls)
+            .await
+            .unwrap();
+        tokio::spawn(connection);
+        let row = client.query_one("select 42::int4", &[]).await.unwrap();
+        assert_eq!(row.get::<_, i32>(0), 42);
+    }
 }

@@ -52,6 +52,37 @@ function mockParams(sql: string): string[] {
   return [...new Set(names)];
 }
 
+/** One EXPLAIN (FORMAT JSON) cell, as Postgres sends it: a nested hash join over two scans. */
+function mockPlanOutcome(): QueryOutcome {
+  const scan = (relation: string, rows: number, cost: number) => ({
+    'Node Type': 'Seq Scan',
+    'Relation Name': relation,
+    'Total Cost': cost,
+    'Plan Rows': rows,
+  });
+  const plan = [
+    {
+      Plan: {
+        'Node Type': 'Hash Join',
+        'Total Cost': 48.5,
+        'Plan Rows': 120,
+        Plans: [scan('orders', 120, 20.1), scan('people', 40, 12.3)],
+      },
+    },
+  ];
+  return {
+    sets: [
+      {
+        columns: ['QUERY PLAN'],
+        rows: [[JSON.stringify(plan)]],
+        rows_affected: 1,
+        truncated: false,
+      },
+    ],
+    elapsed_ms: 2,
+  };
+}
+
 /** A 1x1 PNG, a JSON document, XML and raw bytes: one row each, for the cell viewer. */
 function mockBlobOutcome(): QueryOutcome {
   const png =
@@ -71,6 +102,7 @@ function mockBlobOutcome(): QueryOutcome {
 function mockOutcome(sql: string, values: Record<string, ParamValue>): QueryOutcome {
   if (/fail/i.test(sql)) throw 'ERROR: relation "fail" does not exist (mock)';
   if (/blob/i.test(sql)) return mockBlobOutcome();
+  if (/^\s*explain/i.test(sql)) return mockPlanOutcome();
   const count = /big/i.test(sql) ? BIG_ROWS : 3;
   const rows = Array.from({ length: count }, (_, i) => [
     String(i + 1),

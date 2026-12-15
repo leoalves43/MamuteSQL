@@ -21,3 +21,10 @@ One task = one commit. T13 splash (plan 001) stays last. Ordered by owner value:
 
 ## Browser check (mock, `?demo` seeds one server)
 Seen working: object browser layout, instance manager (blocked session highlighted, cancel/terminate buttons, prepared tx), cell viewer (modes + hex dump of a PNG). Image mode rendered a 1x1 PNG so the picture itself was not judged. NOT yet seen: roles, grants, maintenance, dependency, metadata search results, table editor, plan view, history.
+
+## V1 verification run (2026-12-15)
+- Live AI: Claude Code and Codex both found with the reduced desktop PATH and both answered with SQL (13 s).
+- Integration (PG 9.6 and 17): 20/20 each. SSH tunnel: bytes through a real sshd AND a real Postgres (`select 42`) through it.
+- Browser (mock `?demo`): now seen working: object ⋯ menu, dependencies, privileges, maintenance (+script tab), roles, metadata search, table editor, plan tree, history, instance, cell viewer, settings, menu bar, themes, F9, Ctrl+Shift+F. Found and fixed: checkboxes/radios stretched by the global input rule.
+- Still unseen/untested: native save dialog and file picker (settings), PDF in a real reader, XLSX in Excel, mock-only data for roles/privileges (real server covered by integration tests).
+- Polish backlog: NOT NULL label wraps in the table editor; role list rows are cramped; search results do not show the object kind; history shows clipped multi-line SQL.
