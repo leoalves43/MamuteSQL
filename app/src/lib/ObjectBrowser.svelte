@@ -3,6 +3,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
+  import DependencyDialog from './DependencyDialog.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
   import TableEditor from './TableEditor.svelte';
   import {
@@ -31,6 +32,7 @@
   let duplicating = $state<CatalogObject | null>(null);
   let editing = $state<TableDef | null>(null);
   let recent = $state<RecentObject[]>(loadRecent(localStorage));
+  let inspecting = $state<CatalogObject | null>(null);
   let error = $state('');
 
   function remember(object: CatalogObject) {
@@ -160,6 +162,15 @@
                 >
                   {object.name}
                 </button>
+                {#if object.kind === 'table' || object.kind === 'view' || object.kind === 'materialized_view'}
+                  <button
+                    class="dup"
+                    onclick={() => (inspecting = object)}
+                    aria-label={t('ob.depsAria', { name: object.name })}
+                  >
+                    {t('ob.deps')}
+                  </button>
+                {/if}
                 {#if object.kind === 'table'}
                   <button
                     class="dup"
@@ -185,6 +196,9 @@
   </ul>
 </section>
 
+{#if inspecting}
+  <DependencyDialog object={inspecting} {connect} onclose={() => (inspecting = null)} />
+{/if}
 {#if editing}
   <TableEditor table={editing} onsubmit={submitEdit} oncancel={() => (editing = null)} />
 {/if}

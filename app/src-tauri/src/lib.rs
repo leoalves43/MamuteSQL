@@ -49,6 +49,7 @@ pub fn run() {
             commands::split_script,
             commands::table_definition,
             commands::search_metadata,
+            commands::dependency_tree,
             commands::alter_table_script,
             commands::ai_providers,
             commands::ai_ask

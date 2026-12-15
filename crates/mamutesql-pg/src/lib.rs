@@ -1,6 +1,7 @@
 //! PostgreSQL driver (tokio-postgres): sessions, version-aware catalog queries (min 9.6).
 mod catalog;
 mod definition;
+mod dependencies;
 mod results;
 mod search;
 mod search_path;
@@ -9,5 +10,6 @@ mod tls;
 mod typedef;
 mod version;
 
+pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
 pub use session::PgSession;
 pub use version::ServerVersion;

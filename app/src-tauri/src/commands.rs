@@ -10,7 +10,9 @@ use mamutesql_ai::AiReply;
 use mamutesql_core::alter::{alter_script, TableEdit};
 use mamutesql_core::connection::ServerEntry;
 use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
-use mamutesql_core::driver::{CatalogObject, MetadataHit, ObjectKind, TableColumns};
+use mamutesql_core::driver::{
+    CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind, TableColumns,
+};
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
@@ -298,6 +300,27 @@ pub async fn alter_table_script(
         .await
         .map_err(|error| error.to_string())?;
     alter_script(&before, &edit)
+}
+
+/// Views and foreign-key tables around a relation, `depth` levels deep.
+#[tauri::command]
+pub async fn dependency_tree(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+    direction: DependencyDirection,
+) -> Result<Vec<DependencyNode>, String> {
+    sessions
+        .get(&session_id)?
+        .dependency_tree(
+            &schema,
+            &name,
+            direction,
+            mamutesql_pg::MAX_DEPENDENCY_DEPTH,
+        )
+        .await
+        .map_err(|error| error.to_string())
 }
 
 /// Max rows returned to the UI; the search is a pointer to objects, not a report.

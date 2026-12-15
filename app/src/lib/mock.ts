@@ -5,6 +5,7 @@ import type {
   AiReply,
   CatalogObject,
   DuplicateRequest,
+  DependencyNode,
   MetadataHit,
   StatementSpan,
   TableDef,
@@ -119,6 +120,15 @@ export const mockApi: Api = {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
       notes: ['Mock script.'],
     };
+  },
+  async dependencyTree(_sessionId, schema, _name, direction): Promise<DependencyNode[]> {
+    const view = (name: string, depth: number): DependencyNode => ({
+      schema,
+      name,
+      kind: 'view',
+      depth,
+    });
+    return direction === 'used_by' ? [view('v_orders', 1), view('v_report', 2)] : [];
   },
   async searchMetadata(_sessionId, text): Promise<MetadataHit[]> {
     const all: MetadataHit[] = [

@@ -194,3 +194,12 @@ export interface MetadataHit {
   kind: ObjectKind;
   column: string | null;
 }
+
+export type DependencyDirection = 'used_by' | 'depends_on';
+
+export interface DependencyNode {
+  schema: string;
+  name: string;
+  kind: ObjectKind;
+  depth: number;
+}

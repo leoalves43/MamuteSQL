@@ -137,6 +137,50 @@ async fn read_only_sessions_refuse_writes_but_still_read() {
     );
 }
 
+/// Views and foreign keys form the graph; both directions, depth order, and cycles terminate.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn dependency_tree_walks_views_and_foreign_keys_both_ways() {
+    use mamutesql_core::driver::DependencyDirection::{DependsOn, UsedBy};
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t23_dep cascade; create schema t23_dep; \
+             create table t23_dep.a(id int primary key); \
+             create table t23_dep.b(a_id int references t23_dep.a(id)); \
+             create view t23_dep.v1 as select * from t23_dep.a; \
+             create view t23_dep.v2 as select * from t23_dep.v1; \
+             create table t23_dep.c1(id int primary key, other int); \
+             create table t23_dep.c2(id int primary key, c1_id int references t23_dep.c1(id)); \
+             alter table t23_dep.c1 add foreign key (other) references t23_dep.c2(id)",
+        )
+        .await
+        .unwrap();
+    let used = session
+        .dependency_tree("t23_dep", "a", UsedBy, 4)
+        .await
+        .unwrap();
+    let shown: Vec<(&str, i32)> = used.iter().map(|n| (n.name.as_str(), n.depth)).collect();
+    assert_eq!(shown, [("b", 1), ("v1", 1), ("v2", 2)]);
+    let needs = session
+        .dependency_tree("t23_dep", "v2", DependsOn, 4)
+        .await
+        .unwrap();
+    let shown: Vec<(&str, i32)> = needs.iter().map(|n| (n.name.as_str(), n.depth)).collect();
+    assert_eq!(shown, [("v1", 1), ("a", 2)]);
+    // c1 <-> c2 reference each other: the walk must stop instead of looping.
+    let cycle = session
+        .dependency_tree("t23_dep", "c1", UsedBy, 6)
+        .await
+        .unwrap();
+    assert!(cycle.len() <= 2, "cycle was not cut: {cycle:?}");
+    let missing = session
+        .dependency_tree("t23_dep", "nope", UsedBy, 2)
+        .await
+        .unwrap_err();
+    assert!(missing.to_string().contains("t23_dep"), "{missing}");
+}
+
 /// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

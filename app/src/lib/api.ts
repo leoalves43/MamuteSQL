@@ -8,6 +8,8 @@ import type {
   AiRequest,
   CatalogObject,
   DuplicateRequest,
+  DependencyDirection,
+  DependencyNode,
   MetadataHit,
   StatementSpan,
   TableDef,
@@ -58,6 +60,12 @@ export interface Api {
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   splitScript(sql: string): Promise<StatementSpan[]>;
   searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
+  dependencyTree(
+    sessionId: string,
+    schema: string,
+    name: string,
+    direction: DependencyDirection,
+  ): Promise<DependencyNode[]>;
   tableDefinition(sessionId: string, schema: string, name: string): Promise<TableDef>;
   alterTableScript(
     sessionId: string,
@@ -95,6 +103,8 @@ const tauriApi: Api = {
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
   searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
+  dependencyTree: (sessionId, schema, name, direction) =>
+    invoke('dependency_tree', { sessionId, schema, name, direction }),
   tableDefinition: (sessionId, schema, name) =>
     invoke('table_definition', { sessionId, schema, name }),
   alterTableScript: (sessionId, schema, name, edit) =>

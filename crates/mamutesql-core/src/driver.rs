@@ -56,6 +56,25 @@ pub struct MetadataHit {
     pub column: Option<String>,
 }
 
+/// Which way to walk the dependency graph from an object.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DependencyDirection {
+    /// Objects that need this one (views on it, tables with a foreign key to it).
+    UsedBy,
+    /// Objects this one needs.
+    DependsOn,
+}
+
+/// One row of a dependency walk, in depth-first order; `depth` 1 are direct neighbours.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DependencyNode {
+    pub schema: String,
+    pub name: String,
+    pub kind: ObjectKind,
+    pub depth: i32,
+}
+
 /// Wraps `text` as a case-insensitive "contains" LIKE pattern, escaping `%`, `_` and `\`
 /// so a user typing `a_b` searches for that literal text.
 ///

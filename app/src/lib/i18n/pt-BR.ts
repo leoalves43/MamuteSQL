@@ -223,4 +223,11 @@ export const ptBR: Record<MessageKey, string> = {
   'ob.searchNone': 'Nenhum resultado.',
   'ob.searchColumn': 'coluna {column}',
   'ob.searchLimit': 'Exibindo os primeiros {count} resultados.',
+  'dep.aria': 'Dependências',
+  'dep.title': 'Dependências de {name}',
+  'dep.usedBy': 'Usado por',
+  'dep.dependsOn': 'Depende de',
+  'dep.none': 'Nada encontrado.',
+  'ob.deps': 'Dep.…',
+  'ob.depsAria': 'Dependências de {name}',
 };

@@ -219,6 +219,13 @@ export const en = {
   'ob.searchNone': 'No matches.',
   'ob.searchColumn': 'column {column}',
   'ob.searchLimit': 'Showing the first {count} matches.',
+  'dep.aria': 'Dependencies',
+  'dep.title': 'Dependencies of {name}',
+  'dep.usedBy': 'Used by',
+  'dep.dependsOn': 'Depends on',
+  'dep.none': 'Nothing found.',
+  'ob.deps': 'Deps…',
+  'ob.depsAria': 'Dependencies of {name}',
 } as const;
 
 export type MessageKey = keyof typeof en;
