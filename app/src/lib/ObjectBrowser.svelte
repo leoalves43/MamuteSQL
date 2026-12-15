@@ -2,8 +2,9 @@
   import { onDestroy, untrack } from 'svelte';
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
+  import TableEditor from './TableEditor.svelte';
   import { groupObjects, hasDdl } from './objects';
-  import type { CatalogObject, DuplicateRequest, ServerEntry } from './types';
+  import type { CatalogObject, DuplicateRequest, ServerEntry, TableDef, TableEdit } from './types';
 
   interface Props {
     server: ServerEntry;
@@ -19,6 +20,7 @@
   let open = $state<Record<string, boolean>>({});
   let filter = $state('');
   let duplicating = $state<CatalogObject | null>(null);
+  let editing = $state<TableDef | null>(null);
   let error = $state('');
 
   async function connect(): Promise<string> {
@@ -63,6 +65,27 @@
       const script = await api.duplicateScript(await connect(), request);
       const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
       onopenscript(`Copy ${request.new_name}`, notes + script.sql);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function startEdit(object: CatalogObject) {
+    try {
+      editing = await api.tableDefinition(await connect(), object.schema, object.name);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function submitEdit(edit: TableEdit) {
+    const table = editing;
+    editing = null;
+    if (!table) return;
+    try {
+      const script = await api.alterTableScript(await connect(), table.schema, table.name, edit);
+      const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
+      onopenscript(`Alter ${table.name}`, notes + script.sql);
     } catch (failure) {
       error = String(failure);
     }
@@ -116,6 +139,13 @@
                 {#if object.kind === 'table'}
                   <button
                     class="dup"
+                    onclick={() => startEdit(object)}
+                    aria-label="Edit {object.name}"
+                  >
+                    Edit…
+                  </button>
+                  <button
+                    class="dup"
                     onclick={() => (duplicating = object)}
                     aria-label="Duplicate {object.name}"
                   >
@@ -131,6 +161,9 @@
   </ul>
 </section>
 
+{#if editing}
+  <TableEditor table={editing} onsubmit={submitEdit} oncancel={() => (editing = null)} />
+{/if}
 {#if duplicating}
   <DuplicateDialog
     source={duplicating}

@@ -137,6 +137,73 @@ async fn read_only_sessions_refuse_writes_but_still_read() {
     );
 }
 
+/// The generated ALTER script must really run, and re-reading the catalog must show the edit.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn alter_script_applies_the_table_edit() {
+    use mamutesql_core::alter::{alter_script, ColumnEdit, TableEdit};
+    use mamutesql_core::ddl::{ColumnDef, IndexDef};
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    // No view here: Postgres refuses a type change while a view depends on the column.
+    session
+        .run(
+            "drop schema if exists t19_alter cascade; create schema t19_alter; \
+             create table t19_alter.people(id int primary key, name text)",
+        )
+        .await
+        .unwrap();
+    let before = session
+        .table_definition("t19_alter", "people")
+        .await
+        .unwrap();
+    let mut columns: Vec<ColumnEdit> = before
+        .columns
+        .iter()
+        .map(|c| ColumnEdit {
+            original: Some(c.name.clone()),
+            column: c.clone(),
+        })
+        .collect();
+    columns[1].column.name = "full_name".into();
+    columns[1].column.type_name = "character varying(80)".into();
+    columns[1].column.not_null = false;
+    columns[1].column.default = Some("'anon'::character varying".into());
+    columns.push(ColumnEdit {
+        original: None,
+        column: ColumnDef {
+            name: "age".into(),
+            type_name: "integer".into(),
+            not_null: false,
+            default: None,
+            identity: None,
+            generated: None,
+        },
+    });
+    let edit = TableEdit {
+        name: "humans".into(),
+        columns,
+        constraints: before.constraints.clone(),
+        indexes: vec![IndexDef {
+            name: "humans_age_idx".into(),
+            definition: "CREATE INDEX humans_age_idx ON t19_alter.people USING btree (age)".into(),
+        }],
+    };
+    let script = alter_script(&before, &edit).unwrap();
+    session.run(&script.sql).await.unwrap();
+    let after = session
+        .table_definition("t19_alter", "humans")
+        .await
+        .unwrap();
+    let names: Vec<&str> = after.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["id", "full_name", "age"], "script:\n{}", script.sql);
+    assert_eq!(after.columns[1].type_name, "character varying(80)");
+    assert!(after.indexes.iter().any(|i| i.name == "humans_age_idx"));
+    assert!(after
+        .constraints
+        .iter()
+        .any(|c| c.definition.starts_with("PRIMARY KEY")));
+}
+
 /// The plan viewer (app/src/lib/planTree.ts) expects one text cell holding `[{"Plan": ...}]`.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

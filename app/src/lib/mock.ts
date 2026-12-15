@@ -5,6 +5,7 @@ import type {
   AiReply,
   CatalogObject,
   DuplicateRequest,
+  TableDef,
   ExportSummary,
   Finding,
   ParamValue,
@@ -112,6 +113,31 @@ export const mockApi: Api = {
   async duplicateScript(_sessionId, request: DuplicateRequest): Promise<Script> {
     return {
       sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
+      notes: ['Mock script.'],
+    };
+  },
+  async tableDefinition(_sessionId, schema, name): Promise<TableDef> {
+    const column = (n: string, type_name: string) => ({
+      name: n,
+      type_name,
+      not_null: n === 'id',
+      default: null,
+      identity: null,
+      generated: null,
+    });
+    return {
+      schema,
+      name,
+      columns: [column('id', 'integer'), column('name', 'text')],
+      constraints: [
+        { name: `${name}_pkey`, definition: 'PRIMARY KEY (id)', is_foreign_key: false },
+      ],
+      indexes: [],
+    };
+  },
+  async alterTableScript(_sessionId, schema, name): Promise<Script> {
+    return {
+      sql: `ALTER TABLE "${schema}"."${name}" ADD COLUMN mock integer;\n`,
       notes: ['Mock script.'],
     };
   },

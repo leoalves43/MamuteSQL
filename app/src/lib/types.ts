@@ -103,6 +103,49 @@ export interface Script {
   notes: string[];
 }
 
+export type Identity = 'Always' | 'ByDefault';
+
+export interface ColumnDef {
+  name: string;
+  type_name: string;
+  not_null: boolean;
+  default: string | null;
+  identity: Identity | null;
+  generated: string | null;
+}
+
+export interface ConstraintDef {
+  name: string;
+  definition: string;
+  is_foreign_key: boolean;
+}
+
+export interface IndexDef {
+  name: string;
+  definition: string;
+}
+
+export interface TableDef {
+  schema: string;
+  name: string;
+  columns: ColumnDef[];
+  constraints: ConstraintDef[];
+  indexes: IndexDef[];
+}
+
+/** `original` is the column's current name; null marks a new column. */
+export interface ColumnEdit {
+  original: string | null;
+  column: ColumnDef;
+}
+
+export interface TableEdit {
+  name: string;
+  columns: ColumnEdit[];
+  constraints: ConstraintDef[];
+  indexes: IndexDef[];
+}
+
 export interface DuplicateRequest {
   schema: string;
   name: string;

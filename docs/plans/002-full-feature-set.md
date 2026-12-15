@@ -7,7 +7,7 @@ One task = one commit. T13 splash (plan 001) stays last. Ordered by owner value:
 - [x] T16 Query log + favorites. Done: AC11; lint + tests green. Logic unit-tested (queryLog.ts); history/favorites dialog NOT yet seen in a browser; log is global, not per connection.
 - [x] T17 Query plan viewer (EXPLAIN / ANALYZE). Done: AC12; lint + tests green. planTree.ts unit-tested; EXPLAIN JSON cell shape verified on PG 9.6 and 17 (integration test); Explain/Analyze buttons and PlanView NOT yet seen in a browser.
 - [x] T18 SSH tunnel in connection model + driver. Done: AC13; lint + tests green. System `ssh -N -L` child (crates/mamutesql-tunnel); bytes verified through a real throwaway sshd (scripts/test-tunnel.sh); form fields unit-tested. NOT verified: Postgres end to end through the tunnel, the dialog in a browser; key/agent auth only (no SSH password).
-- [ ] T19 Table editor (columns, constraints, indexes, triggers) producing ALTER scripts. Done: AC14; lint + tests green.
+- [x] T19 Table editor (columns, constraints, indexes, triggers) producing ALTER scripts. Done: AC14; lint + tests green. core/alter.rs (pure, unit-tested); generated script applied and re-read on PG 9.6 and 17; editor dialog NOT yet seen in a browser. Gaps: triggers/rules/policies not editable; identity/generated changes only noted; type change fails if a view depends on the column (Postgres refuses; noted in script).
 - [ ] T20 Editors + DDL for views, functions, procedures, sequences, types, domains. Done: AC15; lint + tests green.
 - [ ] T21 Script execution + script explorer. Done: AC16; lint + tests green.
 - [ ] T22 Recent objects + metadata search. Done: unit tests + mock-checked UI; lint + tests green.

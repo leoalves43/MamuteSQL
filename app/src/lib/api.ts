@@ -8,6 +8,8 @@ import type {
   AiRequest,
   CatalogObject,
   DuplicateRequest,
+  TableDef,
+  TableEdit,
   ExportFormat,
   ExportSummary,
   Finding,
@@ -52,6 +54,13 @@ export interface Api {
   listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
+  tableDefinition(sessionId: string, schema: string, name: string): Promise<TableDef>;
+  alterTableScript(
+    sessionId: string,
+    schema: string,
+    name: string,
+    edit: TableEdit,
+  ): Promise<Script>;
   aiProviders(): Promise<AiProviderInfo[]>;
   aiAsk(sessionId: string, request: AiRequest): Promise<AiReply>;
   /** Native "save as" dialog; null when the user cancels. */
@@ -80,6 +89,10 @@ const tauriApi: Api = {
   objectDdl: (sessionId, schema, name, kind) =>
     invoke('object_ddl', { sessionId, schema, name, kind }),
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
+  tableDefinition: (sessionId, schema, name) =>
+    invoke('table_definition', { sessionId, schema, name }),
+  alterTableScript: (sessionId, schema, name, edit) =>
+    invoke('alter_table_script', { sessionId, schema, name, edit }),
   aiProviders: () => invoke('ai_providers'),
   aiAsk: (sessionId, request) => invoke('ai_ask', { sessionId, request }),
   pickSavePath: (defaultName, extension) =>

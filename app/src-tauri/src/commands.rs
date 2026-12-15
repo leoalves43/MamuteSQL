@@ -7,8 +7,9 @@ use crate::service::{
 };
 use crate::sessions::SessionRegistry;
 use mamutesql_ai::AiReply;
+use mamutesql_core::alter::{alter_script, TableEdit};
 use mamutesql_core::connection::ServerEntry;
-use mamutesql_core::ddl::{DuplicateOptions, Script};
+use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
 use mamutesql_core::driver::{CatalogObject, ObjectKind, TableColumns};
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::safety::{find_risks, Finding};
@@ -258,6 +259,38 @@ pub async fn duplicate_script(
         )
         .await
         .map_err(|error| error.to_string())
+}
+
+/// The table's current columns, constraints and indexes, to seed the table editor.
+#[tauri::command]
+pub async fn table_definition(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+) -> Result<TableDef, String> {
+    sessions
+        .get(&session_id)?
+        .table_definition(&schema, &name)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// Diffs the edit against the live definition and returns an ALTER script; never executes it.
+#[tauri::command]
+pub async fn alter_table_script(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+    edit: TableEdit,
+) -> Result<Script, String> {
+    let before = sessions
+        .get(&session_id)?
+        .table_definition(&schema, &name)
+        .await
+        .map_err(|error| error.to_string())?;
+    alter_script(&before, &edit)
 }
 
 #[tauri::command]
