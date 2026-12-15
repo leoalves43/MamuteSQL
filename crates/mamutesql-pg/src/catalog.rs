@@ -9,6 +9,11 @@ const DATABASES: &str =
 const SCHEMAS: &str = "select nspname from pg_namespace where nspname !~ '^pg_' and nspname <> 'information_schema' order by 1";
 const RELATIONS: &str = "select c.relname, c.relkind::text from pg_class c join pg_namespace n on n.oid = c.relnamespace \
      where n.nspname = $1 and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f') order by 1";
+// Array types (_name) are typtype 'b' and standalone composites are the ones whose pg_class is 'c'.
+const TYPES: &str = "select t.typname::text, case t.typtype when 'd' then 'domain' when 'e' then 'enum_type' else 'composite_type' end \
+     from pg_type t join pg_namespace n on n.oid = t.typnamespace \
+     where n.nspname = $1 and (t.typtype in ('d', 'e') or (t.typtype = 'c' and exists \
+       (select 1 from pg_class c where c.oid = t.typrelid and c.relkind = 'c'))) order by 1";
 const ROUTINES_FROM_11: &str =
     "select p.proname, case p.prokind when 'p' then 'procedure' else 'function' end \
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace \
@@ -26,6 +31,9 @@ pub(crate) fn kind_from_code(code: &str) -> Option<ObjectKind> {
         "f" => Some(ObjectKind::ForeignTable),
         "function" => Some(ObjectKind::Function),
         "procedure" => Some(ObjectKind::Procedure),
+        "domain" => Some(ObjectKind::Domain),
+        "enum_type" => Some(ObjectKind::EnumType),
+        "composite_type" => Some(ObjectKind::CompositeType),
         _ => None,
     }
 }
@@ -49,7 +57,7 @@ impl PgSession {
         Ok(rows.iter().map(|row| row.get::<_, String>(0)).collect())
     }
 
-    /// Relations first, then routines; each group sorted by name.
+    /// Relations first, then routines, then types; each group sorted by name.
     pub async fn list_objects(&self, schema: &str) -> Result<Vec<CatalogObject>, DriverError> {
         let routines = if self.version().has_procedures() {
             ROUTINES_FROM_11
@@ -58,6 +66,7 @@ impl PgSession {
         };
         let mut objects = self.objects_from(RELATIONS, schema).await?;
         objects.extend(self.objects_from(routines, schema).await?);
+        objects.extend(self.objects_from(TYPES, schema).await?);
         Ok(objects)
     }
 

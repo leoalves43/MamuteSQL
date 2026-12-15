@@ -90,7 +90,16 @@ export interface ExportSummary {
 }
 
 export type ObjectKind =
-  'table' | 'view' | 'materialized_view' | 'sequence' | 'foreign_table' | 'function' | 'procedure';
+  | 'table'
+  | 'view'
+  | 'materialized_view'
+  | 'sequence'
+  | 'foreign_table'
+  | 'function'
+  | 'procedure'
+  | 'domain'
+  | 'enum_type'
+  | 'composite_type';
 
 export interface CatalogObject {
   schema: string;

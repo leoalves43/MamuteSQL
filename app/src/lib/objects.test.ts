@@ -26,7 +26,8 @@ describe('groupObjects', () => {
 describe('hasDdl', () => {
   it('is false only for kinds the driver cannot script yet', () => {
     expect(hasDdl('table') && hasDdl('procedure') && hasDdl('materialized_view')).toBe(true);
-    expect(hasDdl('sequence') || hasDdl('foreign_table')).toBe(false);
+    expect(hasDdl('sequence') && hasDdl('domain') && hasDdl('enum_type')).toBe(true);
+    expect(hasDdl('foreign_table')).toBe(false);
   });
 });
 

@@ -105,6 +105,8 @@ export const mockApi: Api = {
       { schema, name: 'people', kind: 'table' },
       { schema, name: 'v_orders', kind: 'view' },
       { schema, name: 'sq', kind: 'sequence' },
+      { schema, name: 'posint', kind: 'domain' },
+      { schema, name: 'mood', kind: 'enum_type' },
     ];
   },
   async objectDdl(_sessionId, schema, name): Promise<Script> {

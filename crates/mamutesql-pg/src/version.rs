@@ -16,6 +16,11 @@ impl ServerVersion {
         self.0 >= MIN_SUPPORTED
     }
 
+    /// The `pg_sequences` view (and `CREATE SEQUENCE ... AS type`) arrived in 10.
+    pub fn has_sequence_catalog(self) -> bool {
+        self.0 >= 100_000
+    }
+
     /// `pg_attribute.attidentity` (identity columns) arrived in 10.
     pub fn has_identity_columns(self) -> bool {
         self.0 >= 100_000

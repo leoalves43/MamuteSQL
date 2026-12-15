@@ -137,6 +137,46 @@ async fn read_only_sessions_refuse_writes_but_still_read() {
     );
 }
 
+/// Each new kind is listed, its script runs, and recreating from it reproduces the same script.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn sequences_and_types_round_trip_through_their_ddl() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t20_types cascade; create schema t20_types; \
+             create sequence t20_types.sq increment by 5 start 10 minvalue 10 maxvalue 1000 cache 3 cycle; \
+             create domain t20_types.posint as integer not null default 1 check (value > 0); \
+             create type t20_types.mood as enum ('sad', 'it''s ok'); \
+             create type t20_types.pt as (x integer, y text)",
+        )
+        .await
+        .unwrap();
+    let objects = session.list_objects("t20_types").await.unwrap();
+    assert!(has(&objects, "sq", ObjectKind::Sequence));
+    assert!(has(&objects, "posint", ObjectKind::Domain));
+    assert!(has(&objects, "mood", ObjectKind::EnumType));
+    assert!(has(&objects, "pt", ObjectKind::CompositeType));
+    assert_eq!(
+        objects.len(),
+        4,
+        "array and row types must not leak: {objects:?}"
+    );
+    let cases = [
+        ("sq", ObjectKind::Sequence, "drop sequence t20_types.sq"),
+        ("posint", ObjectKind::Domain, "drop domain t20_types.posint"),
+        ("mood", ObjectKind::EnumType, "drop type t20_types.mood"),
+        ("pt", ObjectKind::CompositeType, "drop type t20_types.pt"),
+    ];
+    for (name, kind, drop) in cases {
+        let first = session.object_ddl("t20_types", name, kind).await.unwrap();
+        session.run(drop).await.unwrap();
+        session.run(&first.sql).await.unwrap();
+        let second = session.object_ddl("t20_types", name, kind).await.unwrap();
+        assert_eq!(first.sql, second.sql, "{name} did not round-trip");
+    }
+}
+
 /// The generated ALTER script must really run, and re-reading the catalog must show the edit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]
@@ -478,8 +518,14 @@ async fn views_and_functions_have_ddl_and_missing_objects_are_named() {
         .await
         .unwrap_err();
     assert!(missing.to_string().contains("t10_obj.nope"));
-    assert!(session
+    // Sequences gained DDL in T20; foreign tables are the kind that still has none.
+    let sequence = session
         .object_ddl("t10_obj", "sq", ObjectKind::Sequence)
+        .await
+        .unwrap();
+    assert!(sequence.sql.contains("CREATE SEQUENCE \"t10_obj\".\"sq\""));
+    assert!(session
+        .object_ddl("t10_obj", "sq", ObjectKind::ForeignTable)
         .await
         .is_err());
 }

@@ -5,6 +5,7 @@ mod results;
 mod search_path;
 mod session;
 mod tls;
+mod typedef;
 mod version;
 
 pub use session::PgSession;

@@ -14,6 +14,9 @@ const GROUP_ORDER: { kind: ObjectKind; label: string }[] = [
   { kind: 'procedure', label: 'Procedures' },
   { kind: 'sequence', label: 'Sequences' },
   { kind: 'foreign_table', label: 'Foreign tables' },
+  { kind: 'domain', label: 'Domains' },
+  { kind: 'enum_type', label: 'Enum types' },
+  { kind: 'composite_type', label: 'Composite types' },
 ];
 
 /** Groups in a fixed order, drops empty groups, and keeps names matching `filter` (case-insensitive). */
@@ -27,9 +30,9 @@ export function groupObjects(objects: CatalogObject[], filter: string): ObjectGr
   })).filter((group) => group.objects.length > 0);
 }
 
-/** Views, routines and tables have DDL to show; sequences and foreign tables do not yet. */
+/** Everything but foreign tables has DDL to show. */
 export function hasDdl(kind: ObjectKind): boolean {
-  return kind !== 'sequence' && kind !== 'foreign_table';
+  return kind !== 'foreign_table';
 }
 
 /** Empty list means the request can be sent. */

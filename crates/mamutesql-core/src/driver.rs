@@ -35,6 +35,9 @@ pub enum ObjectKind {
     ForeignTable,
     Function,
     Procedure,
+    Domain,
+    EnumType,
+    CompositeType,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -107,7 +107,7 @@ impl PgSession {
         })
     }
 
-    /// The CREATE script of one object. Sequences and foreign tables are not supported yet.
+    /// The CREATE script of one object. Foreign tables are not supported yet.
     pub async fn object_ddl(
         &self,
         schema: &str,
@@ -118,10 +118,11 @@ impl PgSession {
             ObjectKind::Table => Ok(table_ddl(&self.table_definition(schema, name).await?)),
             ObjectKind::View | ObjectKind::MaterializedView => self.view_ddl(schema, name).await,
             ObjectKind::Function | ObjectKind::Procedure => self.routine_ddl(schema, name).await,
-            ObjectKind::Sequence | ObjectKind::ForeignTable => Err(DriverError {
+            ObjectKind::ForeignTable => Err(DriverError {
                 operation: "object_ddl",
-                reason: format!("DDL of {kind:?} {schema}.{name} is not supported yet; supported: table, view, materialized view, function, procedure"),
+                reason: format!("DDL of foreign table {schema}.{name} is not supported yet"),
             }),
+            other => self.type_or_sequence_ddl(schema, name, other).await,
         }
     }
 
