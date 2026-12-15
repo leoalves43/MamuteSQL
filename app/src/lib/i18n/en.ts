@@ -226,6 +226,23 @@ export const en = {
   'dep.none': 'Nothing found.',
   'ob.deps': 'Deps…',
   'ob.depsAria': 'Dependencies of {name}',
+  'mt.aria': 'Maintenance',
+  'mt.title': 'Maintenance of {name}',
+  'mt.analyze': 'Analyze (refresh planner statistics)',
+  'mt.vacuum': 'Vacuum (reclaim dead rows)',
+  'mt.reindex': "Reindex (rebuild the table's indexes)",
+  'mt.truncate': 'Truncate (delete every row)',
+  'mt.full': 'FULL: rewrites the table and locks it exclusively',
+  'mt.vacuumAnalyze': 'Also analyze',
+  'mt.restartIdentity': 'Restart identity counters',
+  'mt.cascade': 'Also truncate tables that reference this one (CASCADE)',
+  'mt.warnTruncate': 'TRUNCATE removes every row immediately. Review the script before running it.',
+  'mt.warnReindex': 'REINDEX blocks writes to the table while it runs.',
+  'mt.note': 'Opens the script in a new tab; nothing runs now.',
+  'mt.readOnly': 'Maintenance is disabled on read-only connections.',
+  'ob.maintain': 'Maintain…',
+  'ob.maintainAria': 'Maintenance of {name}',
+  'ob.tabMaintain': 'Maintenance {name}',
 } as const;
 
 export type MessageKey = keyof typeof en;

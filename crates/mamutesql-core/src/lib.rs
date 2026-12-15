@@ -6,6 +6,7 @@ pub mod ddl;
 pub mod driver;
 pub mod identifiers;
 mod lex;
+pub mod maintenance;
 pub mod params;
 pub mod safety;
 pub mod script;

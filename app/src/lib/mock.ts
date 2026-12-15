@@ -121,6 +121,9 @@ export const mockApi: Api = {
       notes: ['Mock script.'],
     };
   },
+  async maintenanceScript(action, schema, name): Promise<Script> {
+    return { sql: `-- mock ${action.kind} ${schema}.${name};\n`, notes: [] };
+  },
   async dependencyTree(_sessionId, schema, _name, direction): Promise<DependencyNode[]> {
     const view = (name: string, depth: number): DependencyNode => ({
       schema,

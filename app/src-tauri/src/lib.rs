@@ -50,6 +50,7 @@ pub fn run() {
             commands::table_definition,
             commands::search_metadata,
             commands::dependency_tree,
+            commands::maintenance_script,
             commands::alter_table_script,
             commands::ai_providers,
             commands::ai_ask

@@ -181,6 +181,47 @@ async fn dependency_tree_walks_views_and_foreign_keys_both_ways() {
     assert!(missing.to_string().contains("t23_dep"), "{missing}");
 }
 
+/// Every maintenance script must be accepted by the server as a single statement.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn maintenance_scripts_run_on_the_server() {
+    use mamutesql_core::maintenance::{maintenance_script, MaintenanceAction as Action};
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t24_maint")).await.unwrap();
+    let actions = [
+        Action::Analyze,
+        Action::Vacuum {
+            full: false,
+            analyze: true,
+        },
+        Action::Vacuum {
+            full: true,
+            analyze: false,
+        },
+        Action::Reindex,
+        Action::Truncate {
+            restart_identity: true,
+            cascade: true,
+        },
+    ];
+    for action in actions {
+        let script = maintenance_script(&action, "t24_maint", "people", ObjectKind::Table).unwrap();
+        session
+            .run(&script.sql)
+            .await
+            .unwrap_or_else(|e| panic!("{action:?}: {e}"));
+    }
+    let left = session
+        .run("select count(*) from t24_maint.people")
+        .await
+        .unwrap();
+    assert_eq!(
+        left[0].rows[0][0].as_deref(),
+        Some("0"),
+        "truncate must have emptied the table"
+    );
+}
+
 /// Search finds objects and columns across schemas, treats `_` literally and respects the limit.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]

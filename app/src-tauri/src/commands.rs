@@ -13,6 +13,9 @@ use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
 use mamutesql_core::driver::{
     CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind, TableColumns,
 };
+use mamutesql_core::maintenance::{
+    maintenance_script as maintenance_script_for, MaintenanceAction,
+};
 use mamutesql_core::params::ParamValue;
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
@@ -321,6 +324,17 @@ pub async fn dependency_tree(
         )
         .await
         .map_err(|error| error.to_string())
+}
+
+/// The maintenance statement as a script; nothing is executed.
+#[tauri::command]
+pub fn maintenance_script(
+    action: MaintenanceAction,
+    schema: String,
+    name: String,
+    kind: ObjectKind,
+) -> Result<Script, String> {
+    maintenance_script_for(&action, &schema, &name, kind)
 }
 
 /// Max rows returned to the UI; the search is a pointer to objects, not a report.

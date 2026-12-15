@@ -203,3 +203,9 @@ export interface DependencyNode {
   kind: ObjectKind;
   depth: number;
 }
+
+export type MaintenanceAction =
+  | { kind: 'analyze' }
+  | { kind: 'vacuum'; full: boolean; analyze: boolean }
+  | { kind: 'reindex' }
+  | { kind: 'truncate'; restart_identity: boolean; cascade: boolean };

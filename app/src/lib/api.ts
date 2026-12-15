@@ -10,6 +10,7 @@ import type {
   DuplicateRequest,
   DependencyDirection,
   DependencyNode,
+  MaintenanceAction,
   MetadataHit,
   StatementSpan,
   TableDef,
@@ -60,6 +61,12 @@ export interface Api {
   duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
   splitScript(sql: string): Promise<StatementSpan[]>;
   searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
+  maintenanceScript(
+    action: MaintenanceAction,
+    schema: string,
+    name: string,
+    kind: ObjectKind,
+  ): Promise<Script>;
   dependencyTree(
     sessionId: string,
     schema: string,
@@ -103,6 +110,8 @@ const tauriApi: Api = {
   duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
   searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
+  maintenanceScript: (action, schema, name, kind) =>
+    invoke('maintenance_script', { action, schema, name, kind }),
   dependencyTree: (sessionId, schema, name, direction) =>
     invoke('dependency_tree', { sessionId, schema, name, direction }),
   tableDefinition: (sessionId, schema, name) =>

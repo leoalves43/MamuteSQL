@@ -4,6 +4,7 @@
   import { api } from './api';
   import DuplicateDialog from './DuplicateDialog.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
+  import MaintenanceDialog from './MaintenanceDialog.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
   import TableEditor from './TableEditor.svelte';
   import {
@@ -14,7 +15,14 @@
     type RecentObject,
   } from './recentObjects';
   import { groupObjects, hasDdl } from './objects';
-  import type { CatalogObject, DuplicateRequest, ServerEntry, TableDef, TableEdit } from './types';
+  import type {
+    CatalogObject,
+    DuplicateRequest,
+    MaintenanceAction,
+    ServerEntry,
+    TableDef,
+    TableEdit,
+  } from './types';
 
   interface Props {
     server: ServerEntry;
@@ -33,6 +41,7 @@
   let editing = $state<TableDef | null>(null);
   let recent = $state<RecentObject[]>(loadRecent(localStorage));
   let inspecting = $state<CatalogObject | null>(null);
+  let maintaining = $state<CatalogObject | null>(null);
   let error = $state('');
 
   function remember(object: CatalogObject) {
@@ -83,6 +92,18 @@
       const script = await api.duplicateScript(await connect(), request);
       const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
       onopenscript(t('ob.tabCopy', { name: request.new_name }), notes + script.sql);
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  async function runMaintenance(action: MaintenanceAction) {
+    const object = maintaining;
+    maintaining = null;
+    if (!object) return;
+    try {
+      const script = await api.maintenanceScript(action, object.schema, object.name, object.kind);
+      onopenscript(t('ob.tabMaintain', { name: object.name }), script.sql);
     } catch (failure) {
       error = String(failure);
     }
@@ -171,6 +192,17 @@
                     {t('ob.deps')}
                   </button>
                 {/if}
+                {#if object.kind === 'table' || object.kind === 'materialized_view'}
+                  <button
+                    class="dup"
+                    disabled={server.read_only}
+                    title={server.read_only ? t('mt.readOnly') : ''}
+                    onclick={() => (maintaining = object)}
+                    aria-label={t('ob.maintainAria', { name: object.name })}
+                  >
+                    {t('ob.maintain')}
+                  </button>
+                {/if}
                 {#if object.kind === 'table'}
                   <button
                     class="dup"
@@ -196,6 +228,13 @@
   </ul>
 </section>
 
+{#if maintaining}
+  <MaintenanceDialog
+    object={maintaining}
+    onsubmit={runMaintenance}
+    oncancel={() => (maintaining = null)}
+  />
+{/if}
 {#if inspecting}
   <DependencyDialog object={inspecting} {connect} onclose={() => (inspecting = null)} />
 {/if}
