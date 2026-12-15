@@ -1,0 +1,19 @@
+[package]
+name = "mamutesql-ai"
+description = "AiProvider trait with CLI and API backends (Claude Code, OpenAI Codex)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mamutesql-core = { version = "0.1.0", path = "../mamutesql-core" }
+serde = { version = "1.0.230", features = ["derive"] }
+tokio = { version = "1.54.2", features = ["rt", "process", "io-util", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros"] }
+
+[lints]
+workspace = true

@@ -2006,23 +2006,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "mamute-ai"
+name = "mamutesql-ai"
 version = "0.1.0"
 dependencies = [
- "mamute-core",
+ "mamutesql-core",
  "serde",
  "tokio",
 ]
 
 [[package]]
-name = "mamute-app"
+name = "mamutesql-app"
 version = "0.1.0"
 dependencies = [
- "mamute-ai",
- "mamute-core",
- "mamute-export",
- "mamute-pg",
- "mamute-store",
+ "mamutesql-ai",
+ "mamutesql-core",
+ "mamutesql-export",
+ "mamutesql-pg",
+ "mamutesql-store",
  "serde",
  "tauri",
  "tauri-build",
@@ -2032,17 +2032,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "mamute-core"
+name = "mamutesql-core"
 version = "0.1.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "mamute-export"
+name = "mamutesql-export"
 version = "0.1.0"
 dependencies = [
- "mamute-core",
+ "mamutesql-core",
  "rust_xlsxwriter",
  "serde",
  "serde_json",
@@ -2050,10 +2050,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "mamute-pg"
+name = "mamutesql-pg"
 version = "0.1.0"
 dependencies = [
- "mamute-core",
+ "mamutesql-core",
  "rustls",
  "tokio",
  "tokio-postgres",
@@ -2061,11 +2061,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "mamute-store"
+name = "mamutesql-store"
 version = "0.1.0"
 dependencies = [
  "keyring",
- "mamute-core",
+ "mamutesql-core",
  "tempfile",
  "toml",
 ]

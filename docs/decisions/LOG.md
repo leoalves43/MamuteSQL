@@ -40,3 +40,5 @@
 2026-12-14 | DDL builder lives in core/ddl.rs (pure, unit-tested); mamute-pg/definition.rs only reads the catalog | Testable without a server | -
 2026-12-14 | AI v1 = CLI providers only (plain subprocess, prompt via stdin, tools/sandbox off); API backends deferred | CLI is zero marginal cost and the owner'"'"'s stated default; ACP/protocol servers add complexity for no v1 gain | -
 2026-12-14 | No real AI call made during development; live test is #[ignore] | Owner rule: no paid calls in dev/tests | -
+2026-12-14 | Rename Mamute -> MamuteSQL everywhere (crates mamutesql-*, env MAMUTESQL_*, config dir, keyring service, localStorage keys, UI strings) | Owner request; matches repo/identifier name | Name: Mamute entry above (history kept)
+2026-12-14 | Project folder APP/ renamed to MamuteSQL/ (sibling ../referencias unchanged) | Folder name matches product/repo | Repo = APP/ entry above

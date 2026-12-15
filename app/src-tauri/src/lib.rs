@@ -5,14 +5,14 @@ mod service;
 mod sessions;
 
 use ai::AiService;
-use mamute_pg::PgSession;
-use mamute_store::keyring_store::KeyringSecretStore;
-use mamute_store::paths::default_book_path;
+use mamutesql_pg::PgSession;
+use mamutesql_store::keyring_store::KeyringSecretStore;
+use mamutesql_store::paths::default_book_path;
 use service::ConnectionService;
 use sessions::SessionRegistry;
 use std::sync::Arc;
 
-const KEYRING_SERVICE: &str = "mamute";
+const KEYRING_SERVICE: &str = "mamutesql";
 
 pub fn run() {
     tauri::Builder::default()
@@ -49,5 +49,5 @@ pub fn run() {
             commands::ai_ask
         ])
         .run(tauri::generate_context!())
-        .unwrap_or_else(|error| panic!("failed to run Mamute: {error}"));
+        .unwrap_or_else(|error| panic!("failed to run MamuteSQL: {error}"));
 }

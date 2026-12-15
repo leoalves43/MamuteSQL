@@ -1,6 +1,6 @@
 # Docs index (read first, every task)
 
-- brainstorm — read when you need the owner's raw wishes (pt-BR, unedited; project name is Mamute; lives in APP/brainstorm)
+- brainstorm — read when you need the owner's raw wishes (pt-BR, unedited; project name is MamuteSQL; lives in MamuteSQL/brainstorm)
 - docs/specs/001-core.md — read when deciding scope, priorities or acceptance criteria
 - docs/plans/001-core.md — read when picking the next task or checking progress ([x] = done)
 - docs/data/ems-features.toon — read when you need the EMS SQL Manager feature inventory + priority
@@ -9,5 +9,5 @@
 - docs/state/HANDOFF.md — read when resuming work
 
 Missing on purpose until plan approved: ARCHITECTURE.md.
-Reference repos (read-only, outside APP): ../referencias/{beekeeper-studio,dbeaver}.
+Reference repos (read-only, outside MamuteSQL): ../referencias/{beekeeper-studio,dbeaver}.
 EMS manual extracted text: ../SQL Manager for PostgreSQL/pgmanager.chm (extract with `7z x`).

@@ -193,7 +193,7 @@
     }
   }
 
-  const AI_PROVIDER_KEY = 'mamute.aiProvider';
+  const AI_PROVIDER_KEY = 'mamutesql.aiProvider';
 
   async function toggleAi() {
     aiOpen = !aiOpen;

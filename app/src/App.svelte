@@ -40,7 +40,7 @@
   let tabsState = $state<TabsState>(emptyTabs);
   let tabsLoaded = false;
 
-  const TABS_KEY = 'mamute.tabs';
+  const TABS_KEY = 'mamutesql.tabs';
   // Fixed for now; becomes a preference (default ':') in a later task.
   const PARAM_PREFIX = ':';
 
@@ -88,7 +88,7 @@
 <div class="shell">
   <aside>
     <header>
-      <strong>Mamute</strong>
+      <strong>MamuteSQL</strong>
       <button
         onclick={() => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false })}
         aria-label="New server"

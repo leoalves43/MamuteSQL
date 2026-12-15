@@ -1,11 +1,11 @@
 //! Connection registry use-cases: book file + password store. No Tauri types, so it is unit-testable.
-use mamute_core::book::ConnectionBook;
-use mamute_core::connection::{ServerEntry, SslMode};
-use mamute_core::driver::{ConnectionParams, ResultSet};
-use mamute_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
-use mamute_core::secrets::SecretStore;
-use mamute_export::{render, Format};
-use mamute_store::book_file::{load_book, save_book};
+use mamutesql_core::book::ConnectionBook;
+use mamutesql_core::connection::{ServerEntry, SslMode};
+use mamutesql_core::driver::{ConnectionParams, ResultSet};
+use mamutesql_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
+use mamutesql_core::secrets::SecretStore;
+use mamutesql_export::{render, Format};
+use mamutesql_store::book_file::{load_book, save_book};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -204,7 +204,7 @@ impl ConnectionService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mamute_core::secrets::InMemorySecretStore;
+    use mamutesql_core::secrets::InMemorySecretStore;
 
     fn service(dir: &tempfile::TempDir) -> (ConnectionService, Arc<InMemorySecretStore>) {
         let secrets = Arc::new(InMemorySecretStore::default());

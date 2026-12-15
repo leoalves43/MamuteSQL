@@ -1,4 +1,4 @@
-# 001 — Mamute core (DRAFT — license and stack approved 2026-12-14; scope awaits explicit OK)
+# 001 — MamuteSQL core (DRAFT — license and stack approved 2026-12-14; scope awaits explicit OK)
 
 ## Intent
 Linux-first, open-source SQL client for PostgreSQL that combines: Beekeeper's minimalism, DBeaver's breadth, DataGrip's intelligence, EMS SQL Manager's connection and object tooling.

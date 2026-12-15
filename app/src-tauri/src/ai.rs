@@ -1,6 +1,6 @@
 //! AI assistant wiring: which providers exist and how a tab's schema becomes prompt context.
-use mamute_ai::{AiProvider, AiReply, AiRequest, CliKind, CliProvider, TokioRunner};
-use mamute_core::driver::TableColumns;
+use mamutesql_ai::{AiProvider, AiReply, AiRequest, CliKind, CliProvider, TokioRunner};
+use mamutesql_core::driver::TableColumns;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
@@ -99,7 +99,7 @@ pub fn schemas_in_path(path: &[String], existing: &[String]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mamute_ai::FakeAiProvider;
+    use mamutesql_ai::FakeAiProvider;
 
     fn service(answer: FakeAiProvider) -> AiService {
         AiService::with_providers(vec![Box::new(answer)])

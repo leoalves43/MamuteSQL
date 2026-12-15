@@ -1,4 +1,4 @@
-// Mirrors the serde types in mamute-core (connection.rs) and the Tauri commands.
+// Mirrors the serde types in mamutesql-core (connection.rs) and the Tauri commands.
 export type SslMode = 'disable' | 'prefer' | 'require';
 export type Environment = 'dev' | 'staging' | 'prod';
 

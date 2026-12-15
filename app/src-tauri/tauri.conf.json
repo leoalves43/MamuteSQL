@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Mamute",
+  "productName": "MamuteSQL",
   "version": "0.1.0",
   "identifier": "io.github.leoalves43.mamutesql",
   "build": {
@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "title": "Mamute", "width": 1280, "height": 800, "minWidth": 800, "minHeight": 500, "backgroundColor": "#000000" }
+      { "title": "MamuteSQL", "width": 1280, "height": 800, "minWidth": 800, "minHeight": 500, "backgroundColor": "#000000" }
     ],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" }
   },

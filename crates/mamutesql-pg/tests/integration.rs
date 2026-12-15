@@ -1,0 +1,441 @@
+//! Needs a live server. Run via `scripts/test-integration.sh` (Docker, PG 9.6 and 17).
+use mamutesql_core::connection::SslMode;
+use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
+use mamutesql_pg::PgSession;
+use std::sync::Arc;
+use std::time::Duration;
+
+fn docker_params() -> ConnectionParams {
+    let port = std::env::var("MAMUTESQL_TEST_PG_PORT")
+        .expect("set MAMUTESQL_TEST_PG_PORT (use scripts/test-integration.sh)");
+    ConnectionParams {
+        host: "127.0.0.1".into(),
+        port: port
+            .parse()
+            .expect("MAMUTESQL_TEST_PG_PORT must be a number like 55496"),
+        database: "postgres".into(),
+        user: "postgres".into(),
+        password: "mamutesql".into(),
+        ssl_mode: SslMode::Prefer,
+    }
+}
+
+/// Each test owns its schema: the tests run in parallel against one server.
+fn fixture(schema: &str) -> String {
+    format!(
+        "drop schema if exists {schema} cascade; create schema {schema}; \
+         create table {schema}.people(id int primary key, name text); \
+         create view {schema}.v as select * from {schema}.people; create sequence {schema}.sq; \
+         create function {schema}.f() returns int language sql as 'select 1'; \
+         insert into {schema}.people values (1, 'ana'), (2, null)"
+    )
+}
+
+fn has(objects: &[CatalogObject], name: &str, kind: ObjectKind) -> bool {
+    objects
+        .iter()
+        .any(|object| object.name == name && object.kind == kind)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn catalog_listing_and_queries() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t4_catalog")).await.unwrap();
+    assert!(session
+        .list_databases()
+        .await
+        .unwrap()
+        .contains(&"postgres".to_string()));
+    assert!(session
+        .list_schemas()
+        .await
+        .unwrap()
+        .contains(&"t4_catalog".to_string()));
+    let objects = session.list_objects("t4_catalog").await.unwrap();
+    assert!(has(&objects, "people", ObjectKind::Table) && has(&objects, "v", ObjectKind::View));
+    assert!(has(&objects, "sq", ObjectKind::Sequence) && has(&objects, "f", ObjectKind::Function));
+    if session.version().has_procedures() {
+        session
+            .run("create procedure t4_catalog.p() language sql as 'select 1'")
+            .await
+            .unwrap();
+        assert!(has(
+            &session.list_objects("t4_catalog").await.unwrap(),
+            "p",
+            ObjectKind::Procedure
+        ));
+    }
+    let sets = session
+        .run("select id, name from t4_catalog.people order by id; select 7")
+        .await
+        .unwrap();
+    assert_eq!(sets.len(), 2);
+    assert_eq!(sets[0].columns, vec!["id", "name"]);
+    assert_eq!(sets[0].rows[1], vec![Some("2".to_string()), None]);
+    assert_eq!(sets[1].rows[0], vec![Some("7".to_string())]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn search_path_switches_and_columns_feed_autocomplete() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t4_path")).await.unwrap();
+    session
+        .set_search_path(&["t4_path".to_string(), "public".to_string()])
+        .await
+        .unwrap();
+    assert_eq!(
+        session.search_path().await.unwrap(),
+        vec!["t4_path", "public"]
+    );
+    let sets = session
+        .run("select name from people where id = 1")
+        .await
+        .unwrap();
+    assert_eq!(
+        sets[0].rows[0],
+        vec![Some("ana".to_string())],
+        "unqualified name must resolve via the new path"
+    );
+    let tables = session
+        .list_columns(&["t4_path".to_string()])
+        .await
+        .unwrap();
+    let people = tables
+        .iter()
+        .find(|table| table.name == "people")
+        .expect("people listed");
+    assert_eq!(people.columns, vec!["id", "name"]);
+    session.set_search_path(&[]).await.unwrap();
+    assert!(session
+        .search_path()
+        .await
+        .unwrap()
+        .contains(&"public".to_string()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn read_only_sessions_refuse_writes_but_still_read() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t4_ro")).await.unwrap();
+    session.set_read_only().await.unwrap();
+    let refused = session
+        .run("insert into t4_ro.people values (9, 'x')")
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("read-only"), "got: {refused}");
+    assert_eq!(
+        session
+            .run("select count(*) from t4_ro.people")
+            .await
+            .unwrap()[0]
+            .rows[0],
+        vec![Some("2".to_string())]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn server_errors_carry_the_server_message() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    let message = session
+        .run("select * from table_that_does_not_exist")
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(message.contains("does not exist"), "got: {message}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn wrong_password_is_reported_without_leaking_it() {
+    let mut params = docker_params();
+    params.password = "definitely-wrong".into();
+    let message = PgSession::connect(&params)
+        .await
+        .err()
+        .expect("must fail")
+        .to_string();
+    assert!(
+        message.contains("password") && !message.contains("definitely-wrong"),
+        "got: {message}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn cancel_interrupts_a_running_statement() {
+    let session = Arc::new(PgSession::connect(&docker_params()).await.unwrap());
+    let running = Arc::clone(&session);
+    let sleeper = tokio::spawn(async move { running.run("select pg_sleep(30)").await });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    session.cancel().await.unwrap();
+    let message = sleeper.await.unwrap().unwrap_err().to_string();
+    assert!(message.contains("cancel"), "got: {message}");
+}
+
+/// Read-only smoke test against the owner's real 9.6 server; never prints credentials.
+/// `MAMUTESQL_EMBRAS_FILE="/path/BD Embras" cargo test -p mamutesql-pg -- --ignored embras`
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the private credentials file"]
+async fn embras_server_smoke() {
+    let path = std::env::var("MAMUTESQL_EMBRAS_FILE")
+        .expect("set MAMUTESQL_EMBRAS_FILE to the credentials file");
+    let params = params_from_key_value_file(&std::fs::read_to_string(path).unwrap());
+    let session = PgSession::connect(&params).await.unwrap();
+    assert!(session.version().is_supported());
+    let schemas = session.list_schemas().await.unwrap();
+    assert!(!schemas.is_empty());
+    let objects = session.list_objects(&schemas[0]).await.unwrap();
+    println!(
+        "embras: PG {} schemas={} first-schema objects={}",
+        session.version().0,
+        schemas.len(),
+        objects.len()
+    );
+}
+
+fn params_from_key_value_file(text: &str) -> ConnectionParams {
+    let value = |key: &str| {
+        let line = text
+            .lines()
+            .find(|line| line.trim_start().starts_with(key))
+            .expect("missing key in credentials file");
+        line.split_once('=')
+            .expect("line must look like KEY = value")
+            .1
+            .trim()
+            .to_string()
+    };
+    let server = value("SERVER");
+    let (host, port) = server
+        .split_once(':')
+        .expect("SERVER must look like host:port");
+    ConnectionParams {
+        host: host.into(),
+        port: port.parse().expect("port must be a number"),
+        database: value("DB"),
+        user: value("USER"),
+        password: value("PASS"),
+        ssl_mode: SslMode::Prefer,
+    }
+}
+
+/// A table with every feature the DDL builder handles on 9.6: serial, pk, unique, check, fk, index.
+const DDL_FIXTURE: &str = "drop schema if exists {s} cascade; create schema {s}; \
+    create table {s}.people(id int primary key, name text not null); \
+    create table {s}.orders(id serial primary key, owner_id int references {s}.people(id), \
+        code varchar(10) not null default 'x', qty numeric(8,2) check (qty >= 0), unique (code, owner_id)); \
+    create index orders_owner_idx on {s}.orders (owner_id); \
+    insert into {s}.people values (1, 'ana'); \
+    insert into {s}.orders(owner_id, code, qty) values (1, 'a', 1.5), (1, 'b', 2)";
+
+fn ddl_fixture(schema: &str) -> String {
+    DDL_FIXTURE.replace("{s}", schema)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn table_ddl_reads_columns_constraints_and_indexes() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&ddl_fixture("t10_ddl")).await.unwrap();
+    let sql = session
+        .object_ddl("t10_ddl", "orders", ObjectKind::Table)
+        .await
+        .unwrap()
+        .sql;
+    assert!(
+        sql.contains("\"code\" character varying(10) NOT NULL DEFAULT 'x'::character varying"),
+        "{sql}"
+    );
+    assert!(sql.contains("\"qty\" numeric(8,2)"), "{sql}");
+    assert!(
+        sql.contains("PRIMARY KEY (id)")
+            && sql.contains("UNIQUE (code, owner_id)")
+            && sql.contains("CHECK (qty >= 0::numeric)"),
+        "{sql}"
+    );
+    assert!(
+        sql.contains("CREATE INDEX orders_owner_idx ON t10_ddl.orders USING btree (owner_id);"),
+        "{sql}"
+    );
+    assert!(
+        sql.contains("FOREIGN KEY (owner_id) REFERENCES t10_ddl.people(id)"),
+        "{sql}"
+    );
+    assert_eq!(
+        sql.matches("CREATE INDEX").count(),
+        1,
+        "constraint indexes are not listed twice: {sql}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn duplicating_into_another_schema_copies_structure_and_data() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&ddl_fixture("t10_dup")).await.unwrap();
+    session
+        .run("drop schema if exists t10_dup_target cascade; create schema t10_dup_target")
+        .await
+        .unwrap();
+    let options = mamutesql_core::ddl::DuplicateOptions {
+        include_data: true,
+        include_foreign_keys: true,
+    };
+    let script = session
+        .duplicate_script(
+            "t10_dup",
+            "orders",
+            "t10_dup_target",
+            "orders_copy",
+            options,
+        )
+        .await
+        .unwrap();
+    session
+        .run(&script.sql)
+        .await
+        .unwrap_or_else(|error| panic!("{error}\n{}", script.sql));
+    let counts = session
+        .run("select count(*) from t10_dup_target.orders_copy")
+        .await
+        .unwrap();
+    assert_eq!(counts[0].rows[0][0].as_deref(), Some("2"));
+    // AC5: the copy's DDL equals the source's once names are normalised.
+    let copy = session
+        .object_ddl("t10_dup_target", "orders_copy", ObjectKind::Table)
+        .await
+        .unwrap()
+        .sql;
+    let source = session
+        .object_ddl("t10_dup", "orders", ObjectKind::Table)
+        .await
+        .unwrap()
+        .sql;
+    assert_eq!(normalise(&copy), normalise(&source));
+    let again = session
+        .run("insert into t10_dup_target.orders_copy(owner_id, code) values (1, 'z') returning id")
+        .await
+        .unwrap();
+    assert_eq!(
+        again[0].rows[0][0].as_deref(),
+        Some("3"),
+        "the original sequence continues"
+    );
+}
+
+/// Names differ by design between source and copy; everything else must match.
+fn normalise(sql: &str) -> String {
+    sql.replace("t10_dup_target", "S")
+        .replace("t10_dup", "S")
+        .replace("orders_copy", "T")
+        .replace("orders", "T")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn duplicate_in_the_same_schema_and_structure_only() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&ddl_fixture("t10_same")).await.unwrap();
+    let options = mamutesql_core::ddl::DuplicateOptions {
+        include_data: false,
+        include_foreign_keys: false,
+    };
+    let script = session
+        .duplicate_script("t10_same", "orders", "t10_same", "orders2", options)
+        .await
+        .unwrap();
+    session
+        .run(&script.sql)
+        .await
+        .unwrap_or_else(|error| panic!("{error}\n{}", script.sql));
+    let counts = session
+        .run("select count(*) from t10_same.orders2")
+        .await
+        .unwrap();
+    assert_eq!(counts[0].rows[0][0].as_deref(), Some("0"));
+    let clash = session
+        .duplicate_script("t10_same", "orders", "t10_same", "orders", options)
+        .await
+        .unwrap_err();
+    assert!(clash.to_string().contains("t10_same.orders"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn views_and_functions_have_ddl_and_missing_objects_are_named() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session.run(&fixture("t10_obj")).await.unwrap();
+    let view = session
+        .object_ddl("t10_obj", "v", ObjectKind::View)
+        .await
+        .unwrap()
+        .sql;
+    assert!(
+        view.starts_with("CREATE OR REPLACE VIEW \"t10_obj\".\"v\" AS"),
+        "{view}"
+    );
+    let function = session
+        .object_ddl("t10_obj", "f", ObjectKind::Function)
+        .await
+        .unwrap()
+        .sql;
+    assert!(
+        function.contains("CREATE OR REPLACE FUNCTION t10_obj.f()"),
+        "{function}"
+    );
+    let missing = session
+        .object_ddl("t10_obj", "nope", ObjectKind::Table)
+        .await
+        .unwrap_err();
+    assert!(missing.to_string().contains("t10_obj.nope"));
+    assert!(session
+        .object_ddl("t10_obj", "sq", ObjectKind::Sequence)
+        .await
+        .is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn identity_and_generated_columns_survive_a_data_copy() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    if !session.version().has_generated_columns() {
+        return; // 9.6 has neither; the version-aware column query is covered by the other tests
+    }
+    session.run("drop schema if exists t10_gen cascade; create schema t10_gen; \
+        create table t10_gen.t(id int generated always as identity primary key, n int, d int generated always as (n * 2) stored); \
+        insert into t10_gen.t(n) values (1), (2)").await.unwrap();
+    let options = mamutesql_core::ddl::DuplicateOptions {
+        include_data: true,
+        include_foreign_keys: true,
+    };
+    let script = session
+        .duplicate_script("t10_gen", "t", "t10_gen", "t2", options)
+        .await
+        .unwrap();
+    session
+        .run(&script.sql)
+        .await
+        .unwrap_or_else(|error| panic!("{error}\n{}", script.sql));
+    let rows = session
+        .run("select id, n, d from t10_gen.t2 order by id")
+        .await
+        .unwrap();
+    assert_eq!(
+        rows[0].rows[1],
+        vec![Some("2".into()), Some("2".into()), Some("4".into())]
+    );
+    let next = session
+        .run("insert into t10_gen.t2(n) values (9) returning id")
+        .await
+        .unwrap();
+    assert_eq!(
+        next[0].rows[0][0].as_deref(),
+        Some("3"),
+        "identity restarts after the copied rows"
+    );
+}

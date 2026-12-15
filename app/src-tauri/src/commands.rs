@@ -5,14 +5,14 @@ use crate::service::{
     ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
 };
 use crate::sessions::SessionRegistry;
-use mamute_ai::AiReply;
-use mamute_core::connection::ServerEntry;
-use mamute_core::ddl::{DuplicateOptions, Script};
-use mamute_core::driver::{CatalogObject, ObjectKind, TableColumns};
-use mamute_core::params::ParamValue;
-use mamute_core::safety::{find_risks, Finding};
-use mamute_export::Format;
-use mamute_pg::PgSession;
+use mamutesql_ai::AiReply;
+use mamutesql_core::connection::ServerEntry;
+use mamutesql_core::ddl::{DuplicateOptions, Script};
+use mamutesql_core::driver::{CatalogObject, ObjectKind, TableColumns};
+use mamutesql_core::params::ParamValue;
+use mamutesql_core::safety::{find_risks, Finding};
+use mamutesql_export::Format;
+use mamutesql_pg::PgSession;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;

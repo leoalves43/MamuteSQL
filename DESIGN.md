@@ -1,4 +1,4 @@
-# DESIGN.md — Mamute design tokens (single source of truth for UI)
+# DESIGN.md — MamuteSQL design tokens (single source of truth for UI)
 
 Principles: minimalist, pure black (not grey), SQL editor fills the window, dense but calm.
 
