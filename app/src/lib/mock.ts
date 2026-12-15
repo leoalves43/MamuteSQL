@@ -24,7 +24,19 @@ import type {
   TableColumns,
 } from './types';
 
-const servers: ServerEntry[] = [];
+/** `?demo` in the URL seeds one server so every dialog can be opened in a plain browser. */
+const demoServer = {
+  id: 'demo',
+  alias: 'Demo',
+  host: 'localhost',
+  port: 5432,
+  user: 'demo',
+  ssl_mode: 'prefer',
+  environment: 'dev',
+  read_only: false,
+  databases: [{ name: 'geo', schemas: ['public'] }],
+} as unknown as ServerEntry;
+const servers: ServerEntry[] = location.search.includes('demo') ? [demoServer] : [];
 
 const BIG_ROWS = 100_000;
 const mockTables: TableColumns[] = [
@@ -40,8 +52,25 @@ function mockParams(sql: string): string[] {
   return [...new Set(names)];
 }
 
+/** A 1x1 PNG, a JSON document, XML and raw bytes: one row each, for the cell viewer. */
+function mockBlobOutcome(): QueryOutcome {
+  const png =
+    '\\x89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63fcffff3f0300050001a5f645400000000049454e44ae426082';
+  const rows = [
+    ['1', png],
+    ['2', '{"a":1,"b":[true,null]}'],
+    ['3', '<a><b>x</b></a>'],
+    ['4', '\\x000102ff'],
+  ];
+  return {
+    sets: [{ columns: ['id', 'payload'], rows, rows_affected: 4, truncated: false }],
+    elapsed_ms: 3,
+  };
+}
+
 function mockOutcome(sql: string, values: Record<string, ParamValue>): QueryOutcome {
   if (/fail/i.test(sql)) throw 'ERROR: relation "fail" does not exist (mock)';
+  if (/blob/i.test(sql)) return mockBlobOutcome();
   const count = /big/i.test(sql) ? BIG_ROWS : 3;
   const rows = Array.from({ length: count }, (_, i) => [
     String(i + 1),
