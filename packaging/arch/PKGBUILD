@@ -1,0 +1,20 @@
+# Maintainer: LeoAlves43
+# Packages a binary already built by CI (see .github/workflows/release.yml): the build dir must
+# contain `mamutesql`, `mamutesql.desktop`, `mamutesql.png` and LICENSE.
+pkgname=mamutesql
+pkgver=${PKGVER:-1.0.0}
+pkgrel=1
+pkgdesc='Fast, minimal PostgreSQL client'
+arch=('x86_64')
+url='https://github.com/leoalves43/MamuteSQL'
+license=('Apache-2.0')
+depends=('webkit2gtk-4.1' 'gtk3' 'openssl')
+optdepends=('openssh: SSH tunnels')
+options=('!strip')
+
+package() {
+  install -Dm755 "$startdir/mamutesql" "$pkgdir/usr/bin/mamutesql"
+  install -Dm644 "$startdir/mamutesql.desktop" "$pkgdir/usr/share/applications/mamutesql.desktop"
+  install -Dm644 "$startdir/mamutesql.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/mamutesql.png"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

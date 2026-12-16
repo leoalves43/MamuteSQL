@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MamuteSQL
+Comment=Fast, minimal PostgreSQL client
+Comment[pt_BR]=Cliente PostgreSQL rápido e minimalista
+Exec=mamutesql
+Icon=mamutesql
+Terminal=false
+Categories=Development;Database;
+StartupWMClass=mamutesql

@@ -35,7 +35,9 @@ pub struct TokioRunner {
 
 impl Default for TokioRunner {
     fn default() -> Self {
-        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        let home = std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(std::path::PathBuf::from);
         Self {
             timeout: Duration::from_secs(180),
             search_path: extended_path(home.as_deref(), std::env::var_os("PATH").as_deref()),
