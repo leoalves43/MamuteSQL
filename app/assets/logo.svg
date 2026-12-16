@@ -1,22 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><clipPath id="disc"><circle cx="256" cy="256" r="156"/></clipPath></defs>
   <rect width="512" height="512" rx="112" fill="#009c3b"/>
   <path d="M256 40 L484 256 L256 472 L28 256 Z" fill="#ffdf00"/>
   <circle cx="256" cy="256" r="156" fill="#002776"/>
-  <!-- shaggy fur mantle: jagged hair hanging past the cheeks -->
-  <path d="M256 104 C300 104 340 138 346 196 L360 250 L344 252 L356 300 L334 296 L338 336 L314 322 L300 350 L282 312 L256 330 L230 312 L212 350 L198 322 L174 336 L178 296 L156 300 L168 252 L152 250 L166 196 C172 138 212 104 256 104 Z" fill="#c9d3ea"/>
-  <!-- small ears -->
-  <ellipse cx="170" cy="218" rx="20" ry="30" fill="#aab8d9"/>
-  <ellipse cx="342" cy="218" rx="20" ry="30" fill="#aab8d9"/>
-  <!-- domed head with forward fur tuft -->
-  <path d="M256 92 C268 112 292 108 302 100 C300 120 312 134 322 140 C334 160 336 188 332 218 C326 262 296 296 256 300 C216 296 186 262 180 218 C176 188 178 160 190 140 C200 134 212 120 210 100 C220 108 244 112 256 92 Z" fill="#ffffff"/>
-  <!-- trunk -->
-  <path d="M230 246 C230 292 224 332 238 364 C246 382 272 382 280 366 C284 358 276 350 271 356 C262 366 254 358 256 342 C260 314 282 296 282 246 Z" fill="#eef2fa"/>
-  <path d="M244 270 H268 M243 294 H270 M244 318 H266" stroke="#002776" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"/>
-  <!-- long tusks sweeping out and up -->
-  <path d="M226 292 C182 300 146 330 138 372 C134 392 146 410 160 410 C176 408 190 392 192 372 C176 396 158 390 164 370 C174 338 200 320 232 318 Z" fill="#ffdf00" stroke="#002776" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M286 292 C330 300 366 330 374 372 C378 392 366 410 352 410 C336 408 322 392 320 372 C336 396 354 390 348 370 C338 338 312 320 280 318 Z" fill="#ffdf00" stroke="#002776" stroke-width="3" stroke-linejoin="round"/>
-  <!-- eyes and brow -->
-  <circle cx="226" cy="214" r="9" fill="#002776"/>
-  <circle cx="286" cy="214" r="9" fill="#002776"/>
-  <path d="M208 196 Q226 186 242 198 M270 198 Q286 186 304 196" stroke="#002776" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <g clip-path="url(#disc)">
+    <!-- far legs (darker) -->
+    <path d="M228 330 L232 380 L196 380 L200 330 Z M334 330 L338 380 L302 380 L306 330 Z" fill="#5a3520"/>
+    <!-- body in profile, facing left: domed skull, high shoulder hump, sloping rump -->
+    <path d="M166 214 C166 160 206 124 252 126 C298 98 352 128 376 188 C396 232 392 290 376 332 L380 382 L338 382 L330 346 C304 356 274 356 254 346 L262 382 L216 382 L208 336 C186 306 170 262 166 214 Z" fill="#8b5a3a"/>
+    <!-- shaggy fur skirt along the belly -->
+    <path d="M206 336 L214 366 L226 342 L236 372 L248 346 L260 374 L272 348 L284 372 L296 346 L308 372 L320 346 L332 366 L338 338 C300 356 250 358 206 336 Z" fill="#6b4228"/>
+    <!-- top-knot and back fur -->
+    <path d="M226 132 L236 108 L250 126 L262 104 L274 124 L290 112 L296 130 Z" fill="#6b4228"/>
+    <path d="M316 126 L332 150 L322 156 L342 178 L330 184 L352 208 C372 168 350 138 316 126 Z" fill="#6b4228"/>
+    <!-- trunk -->
+    <path d="M172 200 C146 232 136 282 146 328 C150 350 174 356 182 338 C186 328 176 322 171 330 C164 340 162 320 164 300 C168 268 188 248 196 214 Z" fill="#7a4d30"/>
+    <path d="M154 262 H172 M152 286 H170 M152 310 H168" stroke="#5a3520" stroke-width="4" stroke-linecap="round"/>
+    <!-- ear and eye -->
+    <ellipse cx="232" cy="214" rx="15" ry="22" fill="#6b4228"/>
+    <circle cx="198" cy="196" r="8" fill="#ffffff"/>
+    <circle cx="196" cy="197" r="4" fill="#002776"/>
+    <!-- long curved tusk -->
+    <path d="M198 262 C152 262 112 300 116 346 C118 366 140 374 156 356" fill="none" stroke="#002776" stroke-width="22" stroke-linecap="round"/>
+    <path d="M198 262 C152 262 112 300 116 346 C118 366 140 374 156 356" fill="none" stroke="#ffdf00" stroke-width="14" stroke-linecap="round"/>
+    <!-- near legs -->
+    <path d="M214 336 L218 382 L262 382 L254 346 Z M330 346 L338 382 L380 382 L376 332 Z" fill="#8b5a3a"/>
+  </g>
 </svg>
