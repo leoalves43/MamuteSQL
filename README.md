@@ -1,34 +1,42 @@
-<p align="center"><img src="app/assets/logo.svg" width="128" alt="MamuteSQL logo"></p>
+<p align="center"><img src="app/assets/logo.svg" width="128" alt="Logo do MamuteSQL"></p>
 
 # MamuteSQL
 
-🇧🇷 *Proud to be Brazilian.*
+🇧🇷 *Orgulho de ser brasileiro.*
 
-A fast, minimalist, open-source SQL client for PostgreSQL, built in Rust. Linux first, cross-platform by design.
+Cliente SQL open source, rápido e minimalista para PostgreSQL, feito em Rust. Linux primeiro, multiplataforma por projeto.
 
-> **Status: early development (pre-alpha).** Nothing is usable yet. See [the plan](docs/plans/001-core.md) for progress.
+English: [README.en.md](README.en.md)
 
-## Goals
-- Pure-black, minimalist UI; the SQL editor takes almost the whole window.
-- Several databases of one server registered in a single screen, with **aliases** for servers and databases.
-- Browser-like query tabs, schema-aware autocomplete, `:name` query parameters with a configurable prefix.
-- Export query results to XLSX, CSV, JSON and more.
-- Duplicate tables, views, procedures and other objects.
-- Optional AI assistant through your own Claude Code or OpenAI Codex CLI (no API costs by default); only schema metadata is shared, never row data.
-- PostgreSQL 9.6 and newer first; other engines later through a driver interface.
+> **Status: V1 (0.1.0).** Testado contra PostgreSQL 9.6 e 17. Binários para Linux (AppImage e `.deb`).
 
-## Stack
-Rust core (`crates/`), [Tauri 2](https://tauri.app) UI, CodeMirror 6 editor.
+## Recursos
+- Vários bancos de um mesmo servidor numa única tela, com **alias** para servidores e bancos; túnel SSH opcional.
+- Abas de consulta como num navegador, autocompletar com base no schema, parâmetros `:nome` com prefixo configurável, F9 para executar, Ctrl+Shift+F para formatar.
+- Resultados com ordenação e filtro no cliente, visualizador de células (JSON, imagens, bytea) e exportação para XLSX, CSV, JSON, PDF e outros.
+- Plano de consulta (EXPLAIN / ANALYZE) em árvore legível.
+- Editor de tabelas, views, funções, procedures, sequences, tipos e domínios: sempre mostra o script antes de aplicar.
+- Duplicar objetos, manutenção, papéis e permissões, gerenciador de instância (sessões e locks).
+- Histórico de consultas e favoritos; tema claro/escuro; interface em português e inglês.
+- Assistente de IA opcional pelo seu Claude Code ou OpenAI Codex (CLI, sem custo de API por padrão); só metadados do schema são compartilhados, nunca os dados.
 
-## Build
+## Instalação (Linux)
+Baixe o AppImage ou o `.deb` na página de [Releases](https://github.com/leoalves43/MamuteSQL/releases).
 ```sh
-cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+chmod +x MamuteSQL_0.1.0_amd64.AppImage && ./MamuteSQL_0.1.0_amd64.AppImage
 ```
 
-## Documentation
-Start at [docs/INDEX.md](docs/INDEX.md). Design tokens live in [DESIGN.md](DESIGN.md).
+## Compilar
+Stack: núcleo em Rust (`crates/`), UI com [Tauri 2](https://tauri.app) e editor CodeMirror 6.
+```sh
+cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+cd app && npm ci && npm test && npx tauri build
+```
 
-## License
-[Apache-2.0](LICENSE). Not affiliated with DBeaver, Beekeeper Studio, JetBrains DataGrip or EMS; product names belong to their owners.
+## Documentação
+Comece por [docs/INDEX.md](docs/INDEX.md). Os tokens de design estão em [DESIGN.md](DESIGN.md). Contribuições: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Português: [README.pt-BR.md](README.pt-BR.md)
+## Licença
+[Apache-2.0](LICENSE). Sem vínculo com DBeaver, Beekeeper Studio, JetBrains DataGrip ou EMS; os nomes de produtos pertencem aos seus donos.
+
+Desenvolvido por **LeoAlves43**.

@@ -53,3 +53,4 @@
 2026-12-15 | Menu bar (File/Edit/View) is the single home of theme, language, history, shortcuts, settings transfer; sidebar ☰ removed | owner could not find the theme switch | -
 2026-12-15 | Default format shortcut Ctrl+Shift+F (was Ctrl+Alt+L, which locks the screen on Linux desktops) | owner report | -
 2026-12-15 | Splash is an in-app overlay (min 1.3 s), About links are copied not opened | Avoids a native splash window and an opener plugin; webview must not navigate away | -
+2026-12-15 | README.md is Portuguese (default), README.en.md English | Owner is Brazilian, primary audience | previous: English default
