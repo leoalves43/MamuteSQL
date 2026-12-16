@@ -1,4 +1,4 @@
-/* Implements the tokens in /DESIGN.md (palette shared with VotaCam). Change DESIGN.md first, then this file. */
+/* Implements the tokens in /DESIGN.md (own palette). Change DESIGN.md first, then this file. */
 :root {
   color-scheme: light;
   --cor-pagina: #f3f5fa;

@@ -1,6 +1,6 @@
 # DESIGN.md — MamuteSQL design tokens (single source of truth for UI)
 
-Visual identity shared with VotaCam (`NOVO SGVP/VotaCam/web/src/tokens.css`): same palette, light + dark.
+Visual identity: own palette, light + dark.
 Redesign of 2026-12-15; the previous pure-black look is kept at git tag `visual-v1-backup`.
 Principles: calm, dense, SQL editor fills the window, readable in both themes (text contrast ≥ 4.5:1).
 
