@@ -55,3 +55,4 @@
 2026-12-15 | Splash is an in-app overlay (min 1.3 s), About links are copied not opened | Avoids a native splash window and an opener plugin; webview must not navigate away | -
 2026-12-15 | README.md is Portuguese (default), README.en.md English | Owner is Brazilian, primary audience | previous: English default
 2026-12-15 | 1.0.0: release via tag-triggered draft; Arch pkg built from CI binary (packaging/arch); mainBinaryName=mamutesql | Owner wants deb, rpm, Arch, Windows installer; draft lets owner check assets before publishing | -
+2026-12-16 | Tagged v1.0.0; release stays a draft until owner publishes | Windows installer untested on real hardware, unsigned | -
