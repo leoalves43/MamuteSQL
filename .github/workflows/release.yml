@@ -101,5 +101,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --draft \
+          mapfile -t files < <(find dist -type f)
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft \
             --title "MamuteSQL ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
