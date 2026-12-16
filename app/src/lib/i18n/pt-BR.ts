@@ -357,7 +357,7 @@ export const ptBR: Record<MessageKey, string> = {
   'about.copy': 'Copiar link',
   'about.copied': 'Copiado: {url}',
   'about.notice':
-    'Software livre, fornecido como está, sem garantias. Sem vínculo com PostgreSQL ou EMS.',
+    'Software livre, fornecido como está, sem garantias. Sem vínculo com o PostgreSQL.',
   'splash.tagline': 'Cliente PostgreSQL rápido e minimalista',
   'splash.loading': 'Carregando o MamuteSQL',
 };

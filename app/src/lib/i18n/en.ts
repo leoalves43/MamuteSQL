@@ -350,8 +350,7 @@ export const en = {
   'about.license': 'License',
   'about.copy': 'Copy link',
   'about.copied': 'Copied: {url}',
-  'about.notice':
-    'Free software, provided as is with no warranty. Not affiliated with PostgreSQL or EMS.',
+  'about.notice': 'Free software, provided as is with no warranty. Not affiliated with PostgreSQL.',
   'splash.tagline': 'A fast, minimal PostgreSQL client',
   'splash.loading': 'Loading MamuteSQL',
 } as const;
