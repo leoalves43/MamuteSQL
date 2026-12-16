@@ -1,3 +1,5 @@
+<p align="center"><img src="app/assets/logo.svg" width="128" alt="MamuteSQL logo"></p>
+
 # MamuteSQL
 
 🇧🇷 *Proud to be Brazilian.*

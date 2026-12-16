@@ -347,4 +347,17 @@ export const ptBR: Record<MessageKey, string> = {
   'menu.edit': 'Editar',
   'menu.view': 'Exibir',
   'menu.bar': 'Barra de menus',
+  'menu.help': 'Ajuda',
+  'menu.about': 'Sobre o MamuteSQL',
+  'about.title': 'Sobre o MamuteSQL',
+  'about.version': 'Versão {version}',
+  'about.developer': 'Desenvolvedor',
+  'about.repository': 'Repositório',
+  'about.license': 'Licença',
+  'about.copy': 'Copiar link',
+  'about.copied': 'Copiado: {url}',
+  'about.notice':
+    'Software livre, fornecido como está, sem garantias. Sem vínculo com PostgreSQL ou EMS.',
+  'splash.tagline': 'Cliente PostgreSQL rápido e minimalista',
+  'splash.loading': 'Carregando o MamuteSQL',
 };

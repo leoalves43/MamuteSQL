@@ -52,3 +52,4 @@
 2026-12-15 | AI CLIs are looked up with PATH extended by per-user dirs (~/.local/bin, nvm, cargo…) | apps started from the desktop menu inherit /usr/bin only, so `claude` (in ~/.local/bin) was not found while `codex` (also in /usr/bin) was | -
 2026-12-15 | Menu bar (File/Edit/View) is the single home of theme, language, history, shortcuts, settings transfer; sidebar ☰ removed | owner could not find the theme switch | -
 2026-12-15 | Default format shortcut Ctrl+Shift+F (was Ctrl+Alt+L, which locks the screen on Linux desktops) | owner report | -
+2026-12-15 | Splash is an in-app overlay (min 1.3 s), About links are copied not opened | Avoids a native splash window and an opener plugin; webview must not navigate away | -

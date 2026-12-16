@@ -10,8 +10,9 @@
     ontransfer: () => void;
     onkeys: () => void;
     onhistory: () => void;
+    onabout: () => void;
   }
-  let { onnewserver, ontransfer, onkeys, onhistory }: Props = $props();
+  let { onnewserver, ontransfer, onkeys, onhistory, onabout }: Props = $props();
 
   const action = (id: string, label: string, onselect: () => void): MenuEntry => ({
     kind: 'item',
@@ -27,6 +28,8 @@
   ]);
 
   const editMenu = $derived<MenuEntry[]>([action('keys', t('app.keyMapping'), onkeys)]);
+
+  const helpMenu = $derived<MenuEntry[]>([action('about', t('menu.about'), onabout)]);
 
   const viewMenu = $derived<MenuEntry[]>([
     action('history', t('app.history'), onhistory),
@@ -60,6 +63,9 @@
   </DropdownMenu>
   <DropdownMenu entries={viewMenu} ariaLabel={t('menu.view')} variant="ghost">
     {t('menu.view')}
+  </DropdownMenu>
+  <DropdownMenu entries={helpMenu} ariaLabel={t('menu.help')} variant="ghost">
+    {t('menu.help')}
   </DropdownMenu>
 </nav>
 

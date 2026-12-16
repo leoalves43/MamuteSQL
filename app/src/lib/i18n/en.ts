@@ -341,6 +341,19 @@ export const en = {
   'menu.edit': 'Edit',
   'menu.view': 'View',
   'menu.bar': 'Menu bar',
+  'menu.help': 'Help',
+  'menu.about': 'About MamuteSQL',
+  'about.title': 'About MamuteSQL',
+  'about.version': 'Version {version}',
+  'about.developer': 'Developer',
+  'about.repository': 'Repository',
+  'about.license': 'License',
+  'about.copy': 'Copy link',
+  'about.copied': 'Copied: {url}',
+  'about.notice':
+    'Free software, provided as is with no warranty. Not affiliated with PostgreSQL or EMS.',
+  'splash.tagline': 'A fast, minimal PostgreSQL client',
+  'splash.loading': 'Loading MamuteSQL',
 } as const;
 
 export type MessageKey = keyof typeof en;

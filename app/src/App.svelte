@@ -1,6 +1,8 @@
 <script lang="ts">
   import { t } from './lib/i18n/index.svelte';
   import MenuBar from './lib/MenuBar.svelte';
+  import AboutDialog from './lib/AboutDialog.svelte';
+  import Splash from './lib/Splash.svelte';
   import { onMount } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
@@ -62,6 +64,8 @@
   let keys = $state<Keybindings>(loadKeybindings(localStorage));
   let editingKeys = $state(false);
   let transferringSettings = $state(false);
+  let aboutOpen = $state(false);
+  let splashVisible = $state(true);
   let book = $state<QueryBook>(loadBook(localStorage));
   let historyOpen = $state(false);
 
@@ -127,6 +131,7 @@
     ontransfer={() => (transferringSettings = true)}
     onkeys={() => (editingKeys = true)}
     onhistory={() => (historyOpen = true)}
+    onabout={() => (aboutOpen = true)}
   />
   <div class="shell">
     <aside>
@@ -212,6 +217,12 @@
     onunfavorite={(id) => updateBook(removeFavorite(book, id))}
     onclose={() => (historyOpen = false)}
   />
+{/if}
+{#if aboutOpen}
+  <AboutDialog onclose={() => (aboutOpen = false)} />
+{/if}
+{#if splashVisible}
+  <Splash ondone={() => (splashVisible = false)} />
 {/if}
 {#if transferringSettings}
   <SettingsDialog onclose={() => (transferringSettings = false)} onimported={refresh} />

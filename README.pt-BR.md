@@ -1,3 +1,5 @@
+<p align="center"><img src="app/assets/logo.svg" width="128" alt="Logo do MamuteSQL"></p>
+
 # MamuteSQL
 
 🇧🇷 *Orgulho de ser brasileiro.*
