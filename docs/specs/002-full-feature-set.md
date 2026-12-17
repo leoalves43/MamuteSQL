@@ -10,7 +10,7 @@ Grid sort/filter; SQL formatter and key mapping; favorites + query log; query pl
 Skipped in inventory (schema VCS, report designer, print metadata); v2 backlog of spec 001; visual query builder, master-detail grids, SQL monitor, pg_hba/config editor (optional rating); HTTP tunnel; API AI backends; splash (T13, last).
 
 ## Acceptance criteria
-- AC9: click a column header sorts; a filter box narrows rows, both without re-running the query.
+- AC9: click a column header sorts; a filter box narrows rows, both without re-running the query. (The filter box part is superseded by spec 003.)
 - AC10: Format SQL action reformats the editor text, keeping `:param` and `::` intact.
 - AC11: a run query is logged; a favorite reopens in a new tab.
 - AC12: EXPLAIN (and ANALYZE with confirm) shows a readable plan tree.

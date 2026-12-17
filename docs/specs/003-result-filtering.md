@@ -29,6 +29,9 @@ Filter a SELECT result the way DBeaver's condition box and EMS's column funnel d
 - The funnel's value list comes from the loaded rows; when the unfiltered result was truncated, the list says it is partial.
 - Two result columns with the same name cannot be filtered by that name (alias them).
 - Date literals follow the server's DateStyle.
+- Types without `=` (json, xml, point) cannot be filtered by ticking values; the server error is shown.
+- Inside an explicit transaction, a refused condition aborts it, as any failing statement does.
+- A funnel lists at most 1000 values; script runs ("Run script") have no filtering.
 
 ## Out of scope
 Nested filter builder dialog, saved filters and filter history, right-click quick filter, autocomplete inside the box.

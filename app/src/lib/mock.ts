@@ -20,6 +20,7 @@ import type {
   ProbeRequest,
   ProbeResult,
   QueryOutcome,
+  ResultFilter,
   ServerEntry,
   TableColumns,
 } from './types';
@@ -115,6 +116,22 @@ function mockOutcome(sql: string, values: Record<string, ParamValue>): QueryOutc
   };
 }
 
+// Stand-in for the server-side filter: honours ticked values; a condition with "fail" errors.
+function mockFiltered(outcome: QueryOutcome, filter: ResultFilter): QueryOutcome {
+  if (/fail/i.test(filter.condition)) throw 'ERROR: column "fail" does not exist (mock)';
+  const sets = outcome.sets.map((set) => ({
+    ...set,
+    rows: set.rows.filter((row) =>
+      filter.columns.every((column) => {
+        if (column.kind !== 'values') return true;
+        const cell = row[set.columns.indexOf(column.column)] ?? null;
+        return cell === null ? column.include_null : column.values.includes(cell);
+      }),
+    ),
+  }));
+  return { ...outcome, sets };
+}
+
 export const mockApi: Api = {
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
@@ -139,8 +156,9 @@ export const mockApi: Api = {
   async queryParams(sql: string): Promise<string[]> {
     return mockParams(sql);
   },
-  async runQuery(_sessionId, sql, _prefix, values): Promise<QueryOutcome> {
-    return mockOutcome(sql, values);
+  async runQuery(_sessionId, sql, _prefix, values, filter): Promise<QueryOutcome> {
+    const outcome = mockOutcome(sql, values);
+    return filter ? mockFiltered(outcome, filter) : outcome;
   },
   async cancelQuery(): Promise<void> {},
   async listSchemas(): Promise<string[]> {

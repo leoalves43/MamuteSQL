@@ -72,7 +72,7 @@
   {#if current?.status === 'error'}
     <pre class="error">{current.error}</pre>
   {:else if current?.set && current.set.columns.length > 0}
-    <VirtualGrid columns={current.set.columns} rows={current.set.rows} />
+    <VirtualGrid result={current.set} />
   {/if}
 </div>
 

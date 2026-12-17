@@ -1,14 +1,20 @@
 <script lang="ts">
   import CellViewer from './CellViewer.svelte';
-  import { t } from './i18n/index.svelte';
-  import { filterRows, nextSort, sortRows, type SortState } from './gridView';
+  import ColumnFunnel from './ColumnFunnel.svelte';
+  import FilterBar from './FilterBar.svelte';
+  import { nextSort, sortRows, type SortState } from './gridView';
+  import type { ResultFiltering } from './resultFiltering.svelte';
+  import type { ResultSet } from './types';
   import { visibleRange } from './virtual';
 
   interface Props {
-    columns: string[];
-    rows: (string | null)[][];
+    /** The unfiltered result. */
+    result: ResultSet;
+    /** Absent where results cannot be re-queried (script runs): no box, no funnels. */
+    filtering?: ResultFiltering;
+    filterRefusal?: string | null;
   }
-  let { columns, rows }: Props = $props();
+  let { result, filtering, filterRefusal = null }: Props = $props();
 
   const ROW_HEIGHT = 24;
   const COLUMN_WIDTH = 180;
@@ -16,11 +22,11 @@
 
   let scrollTop = $state(0);
   let viewportHeight = $state(0);
-  let filterText = $state('');
   let sort = $state<SortState | null>(null);
   let inspected = $state<{ column: string; row: number; value: string | null } | null>(null);
-  // Client-side on the loaded rows only (capped at 50k); never re-runs the query.
-  let view = $derived(sortRows(filterRows(rows, filterText), sort));
+  let columns = $derived(result.columns);
+  // Filtering happens on the server (filtering.set); sorting stays on the loaded rows.
+  let view = $derived(sortRows((filtering?.set ?? result).rows, sort));
   let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, view.length));
   let shown = $derived(view.slice(range.start, range.end));
   let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
@@ -29,17 +35,7 @@
 {#if inspected}
   <CellViewer {...inspected} onclose={() => (inspected = null)} />
 {/if}
-<div class="tools">
-  <input
-    type="search"
-    placeholder={t('grid.filter')}
-    aria-label={t('grid.filter')}
-    bind:value={filterText}
-  />
-  {#if filterText.trim() !== ''}<span class="count">
-      {t('grid.count', { shown: view.length, total: rows.length })}
-    </span>{/if}
-</div>
+{#if filtering}<FilterBar {filtering} refusal={filterRefusal} />{/if}
 <div
   class="grid"
   bind:clientHeight={viewportHeight}
@@ -50,15 +46,23 @@
   <div class="head" style:width="{totalWidth}px">
     <span class="num" style:width="{NUMBER_WIDTH}px">#</span>
     {#each columns as column, index}
-      <button
-        class="cell sortable"
-        style:width="{COLUMN_WIDTH}px"
-        onclick={() => (sort = nextSort(sort, index))}
-      >
-        {column}{#if sort?.column === index}<span class="arrow">
-            {sort.direction === 'asc' ? ' ▲' : ' ▼'}
-          </span>{/if}
-      </button>
+      <span class="cell heading" style:width="{COLUMN_WIDTH}px">
+        <button class="sortable" onclick={() => (sort = nextSort(sort, index))}>
+          {column}{#if sort?.column === index}<span class="arrow">
+              {sort.direction === 'asc' ? ' ▲' : ' ▼'}
+            </span>{/if}
+        </button>
+        {#if filtering && filterRefusal === null}
+          <ColumnFunnel
+            {column}
+            {index}
+            rows={result.rows}
+            truncated={result.truncated}
+            duplicated={columns.indexOf(column) !== columns.lastIndexOf(column)}
+            {filtering}
+          />
+        {/if}
+      </span>
     {/each}
   </div>
   <div class="body" style:height="{view.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
@@ -89,23 +93,21 @@
 </div>
 
 <style>
-  .tools {
+  .heading {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    background: var(--bg-raised);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .count {
-    color: var(--text-muted);
   }
   .sortable {
     font: inherit;
     color: inherit;
     background: none;
     border: none;
-    border-right: 1px solid var(--border-subtle);
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     text-align: left;
     cursor: pointer;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterRows, nextSort, sortRows, type Row } from './gridView';
+import { nextSort, sortRows, type Row } from './gridView';
 
 const rows: Row[] = [
   ['10', 'b'],
@@ -34,15 +34,5 @@ describe('sortRows', () => {
     expect(sortRows(rows, null)).toBe(rows);
     sortRows(rows, { column: 0, direction: 'asc' });
     expect(rows[0]?.[0]).toBe('10');
-  });
-});
-
-describe('filterRows', () => {
-  it('matches any cell case-insensitively', () => {
-    expect(filterRows(rows, 'a')).toEqual([['9', 'A']]);
-  });
-  it('keeps everything for blank text and never matches NULL', () => {
-    expect(filterRows(rows, '  ')).toBe(rows);
-    expect(filterRows(rows, 'null')).toEqual([]);
   });
 });
