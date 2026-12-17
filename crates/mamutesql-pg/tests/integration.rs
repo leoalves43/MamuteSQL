@@ -897,3 +897,27 @@ async fn result_filter_runs_on_the_whole_result() {
         .await
         .is_err());
 }
+
+/// Regression: two rows with one name broke the sidebar list (Svelte each_key_duplicate).
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn overloaded_functions_are_listed_and_found_once() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t29_overload cascade; create schema t29_overload; \
+             create function t29_overload.total_t29(a int) returns int language sql as 'select a'; \
+             create function t29_overload.total_t29(a text) returns text language sql as 'select a';",
+        )
+        .await
+        .unwrap();
+    let objects = session.list_objects("t29_overload").await.unwrap();
+    assert_eq!(objects.len(), 1, "{objects:?}");
+    let hits = session.search_metadata("total_t29", 10).await.unwrap();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    let ddl = session
+        .object_ddl("t29_overload", "total_t29", ObjectKind::Function)
+        .await
+        .unwrap();
+    assert_eq!(ddl.sql.matches("CREATE OR REPLACE FUNCTION").count(), 2);
+}

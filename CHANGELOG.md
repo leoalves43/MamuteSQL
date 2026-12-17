@@ -1,5 +1,6 @@
 # Não lançado / Unreleased
 
+- Menu lateral e busca voltam a mostrar os objetos de schemas com funções sobrecarregadas. / Schemas with overloaded functions list their objects again.
 - Filtro nos resultados: caixa de condição (como `id > 10 and nome = 'ana'`) e funil em cada coluna, aplicados no servidor sobre o resultado inteiro. Substitui a busca de texto. / Result filtering: condition box and per-column funnel, run on the server.
 - Cursor do editor visível no tema escuro. / Editor caret visible in the dark theme.
 

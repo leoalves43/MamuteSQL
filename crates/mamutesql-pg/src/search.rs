@@ -34,7 +34,7 @@ fn routines_sql(has_procedures: bool) -> String {
         ("'function'", "not p.proisagg")
     };
     format!(
-        "select n.nspname::text, p.proname::text, {kind}, null::text from pg_proc p \
+        "select distinct n.nspname::text, p.proname::text, {kind}, null::text from pg_proc p \
          join pg_namespace n on n.oid = p.pronamespace \
          where {USER_SCHEMAS} and {filter} and p.proname ilike $1"
     )
