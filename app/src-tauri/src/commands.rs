@@ -196,6 +196,8 @@ pub fn check_sql(sql: String) -> Vec<Finding> {
 /// Re-runs `sql` and writes *all* its rows (no grid cap) to `path`. The UI offers it only for
 /// the statement that produced the visible result.
 #[tauri::command]
+// Each argument is a field of the IPC payload; grouping them would only change the wire shape.
+#[allow(clippy::too_many_arguments)]
 pub async fn export_query(
     sessions: Sessions<'_>,
     session_id: String,
