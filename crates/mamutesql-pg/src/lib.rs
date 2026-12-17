@@ -2,6 +2,7 @@
 mod catalog;
 mod definition;
 mod dependencies;
+mod edit;
 mod import;
 mod instance;
 mod results;
@@ -14,5 +15,6 @@ mod typedef;
 mod version;
 
 pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
+pub use edit::{EditColumn, EditInfo};
 pub use session::PgSession;
 pub use version::ServerVersion;

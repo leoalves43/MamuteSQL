@@ -3,6 +3,7 @@ use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
 use mamutesql_core::import_plan::ImportPlan;
 use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
+use mamutesql_core::row_edit::{update_statement, CellChange, ColumnValue, RowEdit};
 use mamutesql_pg::PgSession;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -994,4 +995,140 @@ async fn import_is_all_or_nothing_and_names_the_file_line() {
         .await
         .unwrap();
     assert_eq!(count[0].rows[0][0].as_deref(), Some("2"));
+}
+
+fn value(column: &str, value: Option<&str>) -> ColumnValue {
+    ColumnValue {
+        column: column.into(),
+        value: value.map(str::to_string),
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn result_columns_are_traced_to_their_table_and_key() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t31_info cascade; create schema t31_info; set search_path = t31_info; \
+             create table t31_info.p(id int primary key, name text); \
+             create table t31_info.u(code text not null unique, note text); \
+             create table t31_info.k(a int, b text); create view t31_info.v as select * from t31_info.p;",
+        )
+        .await
+        .unwrap();
+    let info = session
+        .edit_info("select name as apelido, id, 1 + 1 as two from t31_info.p order by 1;")
+        .await
+        .unwrap();
+    assert_eq!((info.table.as_str(), info.indexed_key), ("p", true));
+    let names: Vec<Option<&str>> = info.columns.iter().map(|c| c.name.as_deref()).collect();
+    assert_eq!(names, [Some("name"), Some("id"), None]);
+    let editable: Vec<bool> = info.columns.iter().map(|c| c.editable).collect();
+    assert_eq!(editable, [true, false, false]);
+
+    let unique = session.edit_info("select * from t31_info.u").await.unwrap();
+    assert!(unique.indexed_key && unique.columns[0].key);
+    let none = session.edit_info("select * from t31_info.k").await.unwrap();
+    assert!(!none.indexed_key && none.refusal.is_none() && none.columns[0].editable);
+
+    for (sql, why) in [
+        ("select name from t31_info.p", "primary key (id)"),
+        (
+            "select p.id, u.note from t31_info.p, t31_info.u",
+            "exactly one table",
+        ),
+        (
+            "select a.id, b.name from t31_info.p a join t31_info.p b on a.id <> b.id",
+            "more than once",
+        ),
+        ("select * from t31_info.v", "is not a table"),
+        ("select 1", "exactly one table"),
+        ("show search_path", ""),
+    ] {
+        let info = session.edit_info(sql).await.unwrap();
+        let refusal = info.refusal.unwrap_or_default();
+        assert!(
+            !refusal.is_empty() && refusal.contains(why),
+            "{sql}: {refusal}"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn saving_edits_is_all_or_nothing_and_never_overwrites_a_changed_row() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t32_save cascade; create schema t32_save; \
+             create table t32_save.t(id int primary key, ok bool, c char(4), f float8, n numeric(8,2), \
+             ts timestamptz, note text); \
+             insert into t32_save.t values (1, true, 'ab', 0.1, 1.50, '2026-12-17 10:00+00', E'a\\\\b'), \
+             (2, false, null, null, null, null, '');",
+        )
+        .await
+        .unwrap();
+    let shown = session
+        .run("select * from t32_save.t order by id")
+        .await
+        .unwrap();
+    // Every old value exactly as the grid got it, whatever its type.
+    let change = |row: usize, column: &str, index: usize, new: Option<&str>| {
+        let old = shown[0].rows[row][index].clone();
+        RowEdit {
+            key: vec![value("id", shown[0].rows[row][0].as_deref())],
+            changes: vec![CellChange {
+                column: column.into(),
+                old,
+                new: new.map(str::to_string),
+            }],
+        }
+    };
+    let sql = |edit: &RowEdit| update_statement("t32_save", "t", edit, true).unwrap();
+    let edits = [
+        change(0, "ok", 1, Some("f")),
+        change(0, "c", 2, Some("cd")),
+        change(0, "f", 3, Some("0.2")),
+        change(0, "n", 4, Some("2.5")),
+        change(0, "ts", 5, None),
+        change(0, "note", 6, Some("o'k")),
+        change(1, "note", 6, None),
+    ];
+    let statements: Vec<String> = edits.iter().map(sql).collect();
+    session.apply_edits(&statements).await.unwrap();
+
+    // The first statement is fine, the second still expects the old text: nothing may stick.
+    let stale = [
+        sql(&RowEdit {
+            key: vec![value("id", Some("2"))],
+            changes: vec![CellChange {
+                column: "c".into(),
+                old: None,
+                new: Some("zz".into()),
+            }],
+        }),
+        sql(&change(0, "note", 6, Some("lost"))),
+    ];
+    let error = session.apply_edits(&stale).await.unwrap_err();
+    assert!(
+        error.reason.contains("edited row 2") && error.reason.contains("matched 0"),
+        "{error}"
+    );
+    let broken = ["update t32_save.t set f = 'x' where id = 1".to_string()];
+    assert!(session
+        .apply_edits(&broken)
+        .await
+        .unwrap_err()
+        .reason
+        .contains("Nothing was saved"));
+    let after = session
+        .run("select c, note from t32_save.t order by id")
+        .await
+        .unwrap();
+    assert_eq!(
+        after[0].rows[0],
+        [Some("cd  ".to_string()), Some("o'k".to_string())]
+    );
+    assert_eq!(after[0].rows[1], [None, None]);
 }
