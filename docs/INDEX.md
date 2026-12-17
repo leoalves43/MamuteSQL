@@ -5,6 +5,8 @@
 - docs/plans/001-core.md — read when picking the next task or checking progress ([x] = done)
 - docs/specs/002-full-feature-set.md — read when scoping anything after T12 (AC9-AC18)
 - docs/plans/002-full-feature-set.md — read when picking the next task after T12
+- docs/specs/003-result-filtering.md — read when touching grid filtering
+- docs/plans/003-result-filtering.md — read when implementing spec 003
 - docs/data/ems-features.toon — read when you need the EMS SQL Manager feature inventory + priority
 - docs/ai-spike.md — read when touching AI providers (how the CLIs are driven, what is verified)
 - DESIGN.md — read when touching any UI, color, spacing or theme (palette, light/dark)

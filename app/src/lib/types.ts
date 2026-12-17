@@ -57,6 +57,24 @@ export interface ResultSet {
 export interface QueryOutcome {
   sets: ResultSet[];
   elapsed_ms: number;
+  /** Why this result cannot be filtered; null or absent when it can. */
+  filter_refusal?: string | null;
+}
+
+export const FILTER_OPERATORS = ['=', '<>', '<', '<=', '>', '>=', 'like', 'ilike'] as const;
+export type FilterOperator = (typeof FILTER_OPERATORS)[number];
+export interface Comparison {
+  operator: FilterOperator;
+  value: string;
+}
+export type ColumnFilter = { column: string } & (
+  | { kind: 'values'; values: string[]; include_null: boolean }
+  | { kind: 'custom'; first: Comparison; second: ['and' | 'or', Comparison] | null }
+);
+/** Mirrors `ResultFilter` in core: the condition box plus the column funnels, joined with AND. */
+export interface ResultFilter {
+  condition: string;
+  columns: ColumnFilter[];
 }
 
 export interface TableColumns {

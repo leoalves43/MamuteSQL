@@ -32,12 +32,3 @@ export function sortRows(rows: Row[], sort: SortState | null): Row[] {
     return sign * compareCells(left, right);
   });
 }
-
-/** Rows where any cell contains `text` (case-insensitive); blank text keeps everything. */
-export function filterRows(rows: Row[], text: string): Row[] {
-  const needle = text.trim().toLowerCase();
-  if (needle === '') return rows;
-  return rows.filter((row) =>
-    row.some((cell) => cell !== null && cell.toLowerCase().includes(needle)),
-  );
-}

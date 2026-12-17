@@ -1,6 +1,7 @@
 //! Needs a live server. Run via `scripts/test-integration.sh` (Docker, PG 9.6 and 17).
 use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
+use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
 use mamutesql_pg::PgSession;
 use std::sync::Arc;
 use std::time::Duration;
@@ -846,4 +847,53 @@ async fn identity_and_generated_columns_survive_a_data_copy() {
         Some("3"),
         "identity restarts after the copied rows"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
+async fn result_filter_runs_on_the_whole_result() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    let rows = |sql: &str, filter: &str| {
+        let filter: ResultFilter = serde_json::from_str(filter).expect("filter JSON");
+        filtered_sql(sql, &filter).expect("filterable")
+    };
+    // AC20: the match sits far past the 50k rows the grid keeps.
+    let big = "select g as id, g::text || '' as label from generate_series(1, 60000) g order by g;";
+    let sets = session
+        .run(&rows(
+            big,
+            r#"{"condition":"(id = 59999 and label = '59999') or id = 2"}"#,
+        ))
+        .await
+        .unwrap();
+    let ids: Vec<_> = sets[0].rows.iter().map(|row| row[0].clone()).collect();
+    assert_eq!(ids, vec![Some("2".to_string()), Some("59999".to_string())]);
+
+    let typed = "select * from (values \
+        (1, true, 1.50::numeric, 'o''x\\y'::text, '2026-12-16 10:00+00'::timestamptz, 0.1::float8), \
+        (2, false, null, '', null, null)) as t(n, b, amount, note, at, ratio)";
+    let shown = session.run(typed).await.unwrap().remove(0);
+    for (index, column) in shown.columns.iter().enumerate() {
+        // Ticking a value exactly as the grid shows it must find its row, whatever the type.
+        let value = serde_json::to_string(shown.rows[0][index].as_deref().unwrap()).unwrap();
+        let filter = format!(
+            r#"{{"columns":[{{"column":"{column}","kind":"values","values":[{value}],"include_null":false}}]}}"#
+        );
+        let found = session.run(&rows(typed, &filter)).await.unwrap().remove(0);
+        assert_eq!(found.rows.len(), 1, "{column} = {value}");
+    }
+
+    let custom = r#"{"columns":[{"column":"n","kind":"custom",
+        "first":{"operator":">","value":"10"},"second":null}]}"#;
+    let none = session.run(&rows(typed, custom)).await.unwrap().remove(0);
+    assert!(none.rows.is_empty());
+    assert_eq!(none.columns.len(), 6, "columns survive an empty result");
+    let like = r#"{"columns":[{"column":"n","kind":"custom",
+        "first":{"operator":"like","value":"1%"},"second":["or",{"operator":"=","value":"2"}]}]}"#;
+    let both = session.run(&rows(typed, like)).await.unwrap().remove(0);
+    assert_eq!(both.rows.len(), 2);
+    assert!(session
+        .run(&rows(typed, r#"{"condition":"nope = 1"}"#))
+        .await
+        .is_err());
 }

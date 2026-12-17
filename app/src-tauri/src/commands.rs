@@ -2,8 +2,8 @@
 use crate::ai::{schemas_in_path, AiService, AskRequest, ProviderInfo};
 use crate::live::{self, LiveSession};
 use crate::service::{
-    export_first_result, parameter_names, prepare_sql, ConnectionService, ExportSummary,
-    ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
+    export_first_result, filter_refusal, parameter_names, prepare_filtered_sql, ConnectionService,
+    ExportSummary, ProbeRequest, ProbeResult, QueryOutcome, MAX_ROWS,
 };
 use crate::sessions::SessionRegistry;
 use mamutesql_ai::AiReply;
@@ -19,6 +19,7 @@ use mamutesql_core::maintenance::{
     MaintenanceAction,
 };
 use mamutesql_core::params::ParamValue;
+use mamutesql_core::result_filter::ResultFilter;
 use mamutesql_core::roles::{self, GrantRequest, RoleDef, RoleOperation};
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
@@ -103,9 +104,10 @@ pub async fn run_query(
     sql: String,
     prefix: String,
     values: HashMap<String, ParamValue>,
+    filter: Option<ResultFilter>,
 ) -> Result<QueryOutcome, String> {
     let session = sessions.get(&session_id)?;
-    let ready_sql = prepare_sql(&sql, &prefix, &values)?;
+    let ready_sql = prepare_filtered_sql(&sql, &prefix, &values, filter.as_ref())?;
     let started = Instant::now();
     let sets = session
         .run(&ready_sql)
@@ -115,6 +117,7 @@ pub async fn run_query(
     Ok(QueryOutcome {
         sets,
         elapsed_ms: started.elapsed().as_millis() as u64,
+        filter_refusal: filter_refusal(&ready_sql),
     })
 }
 
@@ -193,6 +196,8 @@ pub fn check_sql(sql: String) -> Vec<Finding> {
 /// Re-runs `sql` and writes *all* its rows (no grid cap) to `path`. The UI offers it only for
 /// the statement that produced the visible result.
 #[tauri::command]
+// Each argument is a field of the IPC payload; grouping them would only change the wire shape.
+#[allow(clippy::too_many_arguments)]
 pub async fn export_query(
     sessions: Sessions<'_>,
     session_id: String,
@@ -201,9 +206,10 @@ pub async fn export_query(
     values: HashMap<String, ParamValue>,
     format: Format,
     path: String,
+    filter: Option<ResultFilter>,
 ) -> Result<ExportSummary, String> {
     let session = sessions.get(&session_id)?;
-    let ready_sql = prepare_sql(&sql, &prefix, &values)?;
+    let ready_sql = prepare_filtered_sql(&sql, &prefix, &values, filter.as_ref())?;
     let sets = session
         .run(&ready_sql)
         .await

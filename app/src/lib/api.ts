@@ -29,6 +29,7 @@ import type {
   ProbeRequest,
   ProbeResult,
   QueryOutcome,
+  ResultFilter,
   Script,
   ServerEntry,
   TableColumns,
@@ -47,6 +48,7 @@ export interface Api {
     sql: string,
     prefix: string,
     values: Record<string, ParamValue>,
+    filter?: ResultFilter,
   ): Promise<QueryOutcome>;
   cancelQuery(sessionId: string): Promise<void>;
   listSchemas(sessionId: string): Promise<string[]>;
@@ -61,6 +63,7 @@ export interface Api {
     values: Record<string, ParamValue>,
     format: ExportFormat,
     path: string,
+    filter?: ResultFilter,
   ): Promise<ExportSummary>;
   listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
@@ -110,16 +113,16 @@ const tauriApi: Api = {
   openSession: (serverId, database) => invoke('open_session', { serverId, database }),
   closeSession: (sessionId) => invoke('close_session', { sessionId }),
   queryParams: (sql, prefix) => invoke('query_params', { sql, prefix }),
-  runQuery: (sessionId, sql, prefix, values) =>
-    invoke('run_query', { sessionId, sql, prefix, values }),
+  runQuery: (sessionId, sql, prefix, values, filter) =>
+    invoke('run_query', { sessionId, sql, prefix, values, filter }),
   cancelQuery: (sessionId) => invoke('cancel_query', { sessionId }),
   listSchemas: (sessionId) => invoke('list_schemas', { sessionId }),
   getSearchPath: (sessionId) => invoke('get_search_path', { sessionId }),
   setSearchPath: (sessionId, schemas) => invoke('set_search_path', { sessionId, schemas }),
   listColumns: (sessionId, schemas) => invoke('list_columns', { sessionId, schemas }),
   checkSql: (sql) => invoke('check_sql', { sql }),
-  exportQuery: (sessionId, sql, prefix, values, format, path) =>
-    invoke('export_query', { sessionId, sql, prefix, values, format, path }),
+  exportQuery: (sessionId, sql, prefix, values, format, path, filter) =>
+    invoke('export_query', { sessionId, sql, prefix, values, format, path, filter }),
   listObjects: (sessionId, schema) => invoke('list_objects', { sessionId, schema }),
   objectDdl: (sessionId, schema, name, kind) =>
     invoke('object_ddl', { sessionId, schema, name, kind }),

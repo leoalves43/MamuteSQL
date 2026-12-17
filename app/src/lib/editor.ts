@@ -45,40 +45,41 @@ const highlight = HighlightStyle.define([
   { tag: tags.operator, color: 'var(--syntax-operator)' },
 ]);
 
-const theme = EditorView.theme(
-  {
-    '&': { height: '100%', backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' },
-    '.cm-scroller': {
-      fontFamily: 'var(--font-code)',
-      fontSize: 'var(--size-base)',
-      lineHeight: '1.5',
-    },
-    '.cm-gutters': {
-      backgroundColor: 'var(--bg-base)',
-      color: 'var(--text-muted)',
-      border: 'none',
-    },
-    '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--bg-raised)' },
-    '.cm-cursor': { borderLeftColor: 'var(--accent-primary)' },
-    '&.cm-focused': { outline: 'none' },
-    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
-      backgroundColor: 'var(--bg-hover)',
-    },
-    '.cm-tooltip': {
-      backgroundColor: 'var(--cor-superficie)',
-      color: 'var(--cor-texto)',
-      border: '1px solid var(--cor-controle)',
-      borderRadius: 'var(--radius-sm)',
-      boxShadow: 'var(--sombra)',
-    },
-    '.cm-tooltip-autocomplete ul li[aria-selected]': {
-      backgroundColor: 'var(--cor-destaque-fundo)',
-      color: 'var(--cor-texto)',
-    },
+/** Exported for the caret regression test. */
+export const editorThemeSpec = {
+  '&': { height: '100%', backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-code)',
+    fontSize: 'var(--size-base)',
+    lineHeight: '1.5',
   },
-  // Colors come from CSS variables, so the base theme must not assume dark.
-  { dark: false },
-);
+  '.cm-gutters': {
+    backgroundColor: 'var(--bg-base)',
+    color: 'var(--text-muted)',
+    border: 'none',
+  },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--bg-raised)' },
+  // Native caret (no drawSelection): CodeMirror's base theme paints it black, invisible in dark.
+  '.cm-content': { caretColor: 'var(--cor-texto)' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
+    backgroundColor: 'var(--bg-hover)',
+  },
+  '.cm-tooltip': {
+    backgroundColor: 'var(--cor-superficie)',
+    color: 'var(--cor-texto)',
+    border: '1px solid var(--cor-controle)',
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--sombra)',
+  },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': {
+    backgroundColor: 'var(--cor-destaque-fundo)',
+    color: 'var(--cor-texto)',
+  },
+};
+
+// Colors come from CSS variables, so the base theme must not assume dark.
+const theme = EditorView.theme(editorThemeSpec, { dark: false });
 
 const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });
 

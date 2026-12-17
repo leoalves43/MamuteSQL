@@ -56,3 +56,5 @@
 2026-12-15 | README.md is Portuguese (default), README.en.md English | Owner is Brazilian, primary audience | previous: English default
 2026-12-15 | 1.0.0: release via tag-triggered draft; Arch pkg built from CI binary (packaging/arch); mainBinaryName=mamutesql | Owner wants deb, rpm, Arch, Windows installer; draft lets owner check assets before publishing | -
 2026-12-16 | Tagged v1.0.0; draft published by owner request 2026-12-16 | Windows installer untested on real hardware, unsigned | -
+2026-12-16 | Result filter runs on the server: statement wrapped in SELECT * FROM (...) WHERE; run_query/export_query take an optional filter, QueryOutcome carries filter_refusal | covers rows beyond the 50k cap (owner asked DBeaver-like box) | grid text search (AC9 filter part)
+2026-12-17 | Popups opened from the grid header render on body (floating.ts); Export lives in the result bar, not the query toolbar | WebKitGTK clips fixed elements inside the sticky header; owner request | -

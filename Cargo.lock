@@ -2058,6 +2058,7 @@ version = "1.0.0"
 dependencies = [
  "mamutesql-core",
  "rustls",
+ "serde_json",
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",

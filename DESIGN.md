@@ -46,3 +46,7 @@ space 4, 8, 12, 16, 24 px · radius 0.375rem (controls) / 0.5rem (panels, dialog
 shadow only on floating layers (menus, dialogs).
 
 Rule: no hex/px/font outside this file and app.css. Change a token here first, then in code.
+
+Compact button (`button.compact`: space 4/12, size.small): secondary actions in a panel's own bar, such as Export and Clear filters above the grid.
+
+Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.

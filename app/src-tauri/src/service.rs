@@ -3,6 +3,7 @@ use mamutesql_core::book::ConnectionBook;
 use mamutesql_core::connection::{ServerEntry, SshTunnelConfig, SslMode};
 use mamutesql_core::driver::{ConnectionParams, ResultSet};
 use mamutesql_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
+use mamutesql_core::result_filter::{filterable, filtered_sql, ResultFilter};
 use mamutesql_core::secrets::SecretStore;
 use mamutesql_export::{render, Format};
 use mamutesql_store::book_file::{load_book, save_book};
@@ -40,6 +41,26 @@ pub const MAX_ROWS: usize = 50_000;
 pub struct QueryOutcome {
     pub sets: Vec<ResultSet>,
     pub elapsed_ms: u64,
+    /// Why this result cannot be filtered (spec 003, AC27); `None` when it can.
+    pub filter_refusal: Option<String>,
+}
+
+pub fn filter_refusal(ready_sql: &str) -> Option<String> {
+    filterable(ready_sql).err().map(|error| error.to_string())
+}
+
+/// [`prepare_sql`], then the result filter: parameters never apply to the filter's own text.
+pub fn prepare_filtered_sql(
+    sql: &str,
+    prefix: &str,
+    values: &HashMap<String, ParamValue>,
+    filter: Option<&ResultFilter>,
+) -> Result<String, String> {
+    let ready_sql = prepare_sql(sql, prefix, values)?;
+    match filter {
+        Some(filter) => filtered_sql(&ready_sql, filter).map_err(|error| error.to_string()),
+        None => Ok(ready_sql),
+    }
 }
 
 /// Parameter names the user must fill in, first-seen order, without duplicates.
@@ -342,6 +363,19 @@ mod tests {
             .params_for_server("nope", "geo")
             .unwrap_err()
             .contains("nope"));
+    }
+
+    #[test]
+    fn the_filter_is_applied_after_parameters_and_keeps_its_own_colons() {
+        let values = HashMap::from([("a".to_string(), ParamValue::Raw("1".into()))]);
+        let filter = ResultFilter {
+            condition: "x::int = 1 and y = ':a'".into(),
+            columns: vec![],
+        };
+        let sql = prepare_filtered_sql("select :a as x;", ":", &values, Some(&filter)).unwrap();
+        assert!(sql.contains("(\nselect 1 as x\n)") && sql.contains("x::int = 1 and y = ':a'"));
+        assert_eq!(filter_refusal("select 1"), None);
+        assert!(filter_refusal("show search_path").is_some());
     }
 
     #[test]

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { t } from './i18n/index.svelte';
   import PlanView from './PlanView.svelte';
+  import type { ResultFiltering } from './resultFiltering.svelte';
   import type { Plan } from './planTree';
   import type { QueryOutcome } from './types';
   import VirtualGrid from './VirtualGrid.svelte';
@@ -10,8 +12,11 @@
     plan: Plan | null;
     shownSet: number;
     onshow: (index: number) => void;
+    filtering: ResultFiltering;
+    /** Buttons that act on the shown result. */
+    actions: Snippet;
   }
-  let { outcome, plan, shownSet, onshow }: Props = $props();
+  let { outcome, plan, shownSet, onshow, filtering, actions }: Props = $props();
 
   let current = $derived(outcome.sets[shownSet]);
 </script>
@@ -29,7 +34,12 @@
   {#if plan}
     <PlanView {plan} />
   {:else if current && current.columns.length > 0}
-    <VirtualGrid columns={current.columns} rows={current.rows} />
+    <VirtualGrid
+      result={current}
+      {filtering}
+      {actions}
+      filterRefusal={outcome.filter_refusal ?? null}
+    />
   {/if}
 </div>
 
