@@ -1,4 +1,4 @@
-# 004 — Data import (CSV, XLSX) into a table. Status: DRAFT, awaiting owner approval
+# 004 — Data import (CSV, XLSX) into a table. Status: approved by owner 2026-12-17
 
 ## Intent
 Load a spreadsheet or delimited file into an existing table without writing SQL.
