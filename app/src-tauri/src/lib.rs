@@ -1,6 +1,7 @@
 //! Tauri shell: wires the UI to the Rust core. Logic lives in `service`; `commands` is a thin adapter.
 mod ai;
 mod commands;
+mod edit_commands;
 mod import_commands;
 mod live;
 mod service;
@@ -68,7 +69,10 @@ pub fn run() {
             commands::ai_ask,
             import_commands::import_preview,
             import_commands::import_run,
-            import_commands::import_cancel
+            import_commands::import_cancel,
+            edit_commands::edit_info,
+            edit_commands::preview_edits,
+            edit_commands::save_edits
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run MamuteSQL: {error}"));
