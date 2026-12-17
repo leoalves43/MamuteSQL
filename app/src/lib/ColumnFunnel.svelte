@@ -55,7 +55,7 @@
   class="funnel"
   class:on={current}
   onclick={toggle}
-  disabled={duplicated || filtering.busy}
+  disabled={duplicated || filtering.busy || filtering.locked}
   title={duplicated ? t('filter.duplicate') : t('filter.funnel', { column })}
   aria-label={t('filter.funnel', { column })}
   aria-expanded={anchor !== null}

@@ -1,5 +1,5 @@
 # HANDOFF (overwrite each session)
-DONE: sidebar fix (overloaded functions) committed on fix/sidebar-overloads, AppImage installed. Specs 004/005 approved; plans written (branch feat/004-005-specs, stacked on the fix).
-NEXT: owner approves plans 004/005; then I1.. then E1... Owner tests the sidebar, then push/PR of the fix.
-RISKS: nothing pushed. EMS analysis: Ghidra is slow on PgManager.exe (timeout raised to 1800 s); clean-room, keep evidence out of the repo.
+DONE: specs 004 (CSV/XLSX import) and 005 (cell editing) implemented on feat/import-and-edit, which also carries the sidebar fix (overloaded functions). AppImage installed.
+NEXT: owner tests sidebar, import and editing on a real server; then push + PR.
+RISKS: nothing pushed. Running a new query discards unsaved cell edits without asking. Import and edit commits cannot be undone. XLSX import and the native file picker not exercised by hand in the app.
 CONTEXT: docs/specs/00{4,5}, docs/plans/00{4,5}; Rust in ~/.cargo; build with RUST_MIN_STACK=67108864; integration: postgres:17 image missing, use 17-alpine. "BD Embras" is git-ignored, never commit.

@@ -188,6 +188,22 @@ export const mockApi: Api = {
     return { rows: BIG_ROWS, path };
   },
   async writeSettingsFile(): Promise<void> {},
+  async editInfo() {
+    return {
+      schema: 'geo',
+      table: 'lotes',
+      columns: [
+        { name: 'id', editable: false, key: true },
+        { name: 'name', editable: true, key: false },
+      ],
+      indexed_key: true,
+      refusal: null,
+    };
+  },
+  async previewEdits(edits) {
+    return edits.rows.map((row) => `update "geo"."lotes" set "name" = '${row.changes[0]?.new}'`);
+  },
+  async saveEdits() {},
   async pickImportPath() {
     return '/tmp/pessoas.csv';
   },

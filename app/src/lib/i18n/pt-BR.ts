@@ -123,6 +123,18 @@ export const ptBR: Record<MessageKey, string> = {
   'im.done': '{count} linhas importadas',
   'im.import': 'Importar',
   'im.confirm': 'Importar em produção',
+  'edit.value': 'Valor da célula',
+  'edit.view': 'Ver',
+  'edit.count': 'Alterações não salvas: {count}',
+  'edit.discard': 'Descartar',
+  'edit.title': 'Salvar alterações',
+  'edit.note':
+    'Os comandos abaixo rodam numa única transação; cada um deve alterar exatamente uma linha. Depois de gravado não há como desfazer por aqui.',
+  'edit.run': 'Executar e salvar',
+  'edit.keyTitle': 'Quais colunas identificam a linha?',
+  'edit.keyNote':
+    'A tabela não tem chave primária. Se as colunas escolhidas corresponderem a mais de uma linha, nada é salvo.',
+  'edit.use': 'Usar estas',
   'ob.ddlTitle': 'Abrir o DDL em uma nova aba',
   'ob.noDdl': 'DDL ainda não suportado',
   'ob.edit': 'Editar…',

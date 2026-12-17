@@ -312,3 +312,28 @@ export interface ImportPreview {
   total_rows: number;
   problems: string[];
 }
+
+export interface EditInfo {
+  schema: string;
+  table: string;
+  columns: { name: string | null; editable: boolean; key: boolean }[];
+  indexed_key: boolean;
+  refusal: string | null;
+}
+
+export interface ColumnValue {
+  column: string;
+  value: string | null;
+}
+
+export interface RowEdit {
+  key: ColumnValue[];
+  changes: { column: string; old: string | null; new: string | null }[];
+}
+
+export interface TableEdits {
+  schema: string;
+  table: string;
+  indexed_key: boolean;
+  rows: RowEdit[];
+}

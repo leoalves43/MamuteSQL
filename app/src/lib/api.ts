@@ -5,6 +5,8 @@ import { mockApi } from './mock';
 import type {
   AiProviderInfo,
   AiReply,
+  EditInfo,
+  TableEdits,
   ImportPreview,
   ImportRequest,
   AiRequest,
@@ -109,6 +111,15 @@ export interface Api {
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
   importCancel(importId: string): Promise<void>;
+  editInfo(
+    serverId: string,
+    sessionId: string,
+    sql: string,
+    prefix: string,
+    values: Record<string, ParamValue>,
+  ): Promise<EditInfo>;
+  previewEdits(edits: TableEdits): Promise<string[]>;
+  saveEdits(serverId: string, database: string, edits: TableEdits): Promise<void>;
 }
 
 const tauriApi: Api = {
@@ -161,6 +172,10 @@ const tauriApi: Api = {
   importPreview: (request) => invoke('import_preview', { request }),
   importRun: (importId, request) => invoke('import_run', { importId, request }),
   importCancel: (importId) => invoke('import_cancel', { importId }),
+  editInfo: (serverId, sessionId, sql, prefix, values) =>
+    invoke('edit_info', { serverId, sessionId, sql, prefix, values }),
+  previewEdits: (edits) => invoke('preview_edits', { edits }),
+  saveEdits: (serverId, database, edits) => invoke('save_edits', { serverId, database, edits }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

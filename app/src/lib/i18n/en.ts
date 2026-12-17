@@ -121,6 +121,18 @@ export const en = {
   'im.done': '{count} rows imported',
   'im.import': 'Import',
   'im.confirm': 'Import into production',
+  'edit.value': 'Cell value',
+  'edit.view': 'View',
+  'edit.count': 'Unsaved changes: {count}',
+  'edit.discard': 'Discard',
+  'edit.title': 'Save changes',
+  'edit.note':
+    'These statements run in one transaction; each must change exactly one row. A commit cannot be undone here.',
+  'edit.run': 'Run and save',
+  'edit.keyTitle': 'Which columns identify a row?',
+  'edit.keyNote':
+    'This table has no primary key. Saving changes nothing if the chosen columns match more than one row.',
+  'edit.use': 'Use these',
   'ob.ddlTitle': 'Open DDL in a new tab',
   'ob.noDdl': 'DDL not supported yet',
   'ob.edit': 'Edit…',
