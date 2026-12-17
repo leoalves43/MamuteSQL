@@ -40,7 +40,7 @@ pub fn find_risks(sql: &str) -> Vec<Finding> {
 }
 
 /// Each statement's code, lowercased, with literals and comments blanked out.
-fn code_statements(sql: &str) -> Vec<String> {
+pub(crate) fn code_statements(sql: &str) -> Vec<String> {
     let bytes = sql.as_bytes();
     let (mut statements, mut current, mut at) = (Vec::new(), Vec::new(), 0);
     while at < bytes.len() {
@@ -66,7 +66,7 @@ fn finish(current: &mut Vec<u8>) -> String {
     text
 }
 
-fn words(code: &str) -> Vec<&str> {
+pub(crate) fn words(code: &str) -> Vec<&str> {
     code.split(|character: char| !(character.is_ascii_alphanumeric() || character == '_'))
         .filter(|word| !word.is_empty())
         .collect()
