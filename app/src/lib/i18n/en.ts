@@ -106,6 +106,7 @@ export const en = {
   'ob.import': 'Import data…',
   'im.title': 'Import into {schema}.{table}',
   'im.sheet': 'Sheet',
+  'im.quote': 'Quote',
   'im.encoding': 'Encoding',
   'im.header': 'First row is the header',
   'im.skip': 'Lines to skip',

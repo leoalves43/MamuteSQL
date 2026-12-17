@@ -127,18 +127,38 @@ fn copy_error(error: &tokio_postgres::Error, plan: &ImportPlan) -> DriverError {
     let Some(db) = error.as_db_error() else {
         return driver_error("import", error);
     };
+    let line = db.where_().and_then(copy_line).and_then(|number| {
+        let (line, _) = plan.rows.get(number.checked_sub(1)?)?;
+        Some(*line)
+    });
+    // Once mapped, the COPY's own "line N" would only contradict the file line.
+    let context = db.where_().map(|context| match line {
+        Some(_) => without_copy_line(context),
+        None => context.to_string(),
+    });
     let mut reason = db.message().to_string();
-    for extra in [db.detail(), db.where_()].into_iter().flatten() {
-        reason = format!("{reason}. {extra}");
+    for extra in [db.detail().map(str::to_string), context]
+        .into_iter()
+        .flatten()
+    {
+        if !extra.is_empty() {
+            reason = format!("{reason}. {extra}");
+        }
     }
-    let line = db
-        .where_()
-        .and_then(copy_line)
-        .and_then(|number| plan.rows.get(number.checked_sub(1)?).map(|(line, _)| *line));
     match line {
         Some(line) => import_error(format!("file line {line}: {reason}")),
         None => import_error(reason),
     }
+}
+
+/// `COPY t, line 3, column c: "x"` -> `column c: "x"`.
+fn without_copy_line(context: &str) -> String {
+    let copy = context.lines().find(|line| line.starts_with("COPY "));
+    let parts = copy.map(|line| line.splitn(3, ", "));
+    parts
+        .and_then(|mut parts| parts.nth(2))
+        .unwrap_or("")
+        .to_string()
 }
 
 /// The row number in `COPY t, line 3, column c: "x"` (the word "line" is translated by the server).
@@ -163,5 +183,10 @@ mod tests {
         assert_eq!(copy_line("COPY t, line 3, column a: \"x\""), Some(3));
         assert_eq!(copy_line("COPY t, linha 12: \"x\""), Some(12));
         assert_eq!(copy_line("SQL function \"f\""), None);
+        assert_eq!(
+            without_copy_line("COPY t, line 3, column a: \"x\""),
+            "column a: \"x\""
+        );
+        assert_eq!(without_copy_line("COPY t, line 3"), "");
     }
 }

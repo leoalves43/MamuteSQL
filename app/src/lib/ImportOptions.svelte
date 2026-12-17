@@ -38,6 +38,16 @@
       </select>
     </label>
     <label>
+      {t('im.quote')}
+      <select
+        value={request.quote ?? '"'}
+        onchange={(event) => session.setFile({ quote: value(event) })}
+      >
+        <option value={'"'}>"</option>
+        <option value="'">'</option>
+      </select>
+    </label>
+    <label>
       {t('im.encoding')}
       <select
         value={request.encoding ?? preview?.encoding ?? 'utf8'}

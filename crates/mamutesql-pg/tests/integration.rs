@@ -984,6 +984,11 @@ async fn import_is_all_or_nothing_and_names_the_file_line() {
         .await
         .unwrap_err();
     assert!(error.reason.starts_with("file line 3:"), "{}", error.reason);
+    assert!(
+        error.reason.contains("column n") && !error.reason.contains("line 2"),
+        "{}",
+        error.reason
+    );
     let stop = AtomicBool::new(true);
     let error = session
         .import_rows("t30_import", "t", &good, &stop)
@@ -1131,4 +1136,48 @@ async fn saving_edits_is_all_or_nothing_and_never_overwrites_a_changed_row() {
         [Some("cd  ".to_string()), Some("o'k".to_string())]
     );
     assert_eq!(after[0].rows[1], [None, None]);
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn a_big_import_loads_and_cancelling_midway_writes_nothing() {
+    let session = Arc::new(PgSession::connect(&docker_params()).await.unwrap());
+    session
+        .run(
+            "drop schema if exists t33_big cascade; create schema t33_big; \
+             create table t33_big.t(n int); create table t33_big.slow(n int); \
+             create function t33_big.nap() returns trigger language plpgsql as \
+             'begin perform pg_sleep(30); return new; end'; \
+             create trigger nap before insert on t33_big.slow for each row \
+             execute procedure t33_big.nap();",
+        )
+        .await
+        .unwrap();
+    let mut plan = plan_of(&["n"], &[]);
+    plan.rows = (0..100_000u64)
+        .map(|n| (n + 2, vec![Some(n.to_string())]))
+        .collect();
+    let go = AtomicBool::new(false);
+    assert_eq!(
+        session
+            .import_rows("t33_big", "t", &plan, &go)
+            .await
+            .unwrap(),
+        100_000
+    );
+
+    let worker = session.clone();
+    let task = tokio::spawn(async move {
+        let go = AtomicBool::new(false);
+        worker.import_rows("t33_big", "slow", &plan, &go).await
+    });
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    session.cancel().await.unwrap();
+    let error = task.await.unwrap().unwrap_err();
+    assert!(error.reason.contains("cancel"), "{}", error.reason);
+    let count = session
+        .run("select count(*) from t33_big.slow")
+        .await
+        .unwrap();
+    assert_eq!(count[0].rows[0][0].as_deref(), Some("0"));
 }

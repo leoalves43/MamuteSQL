@@ -107,6 +107,7 @@ export const ptBR: Record<MessageKey, string> = {
   'ob.import': 'Importar dados…',
   'im.title': 'Importar para {schema}.{table}',
   'im.sheet': 'Planilha',
+  'im.quote': 'Aspas',
   'im.encoding': 'Codificação',
   'im.header': 'A primeira linha é o cabeçalho',
   'im.skip': 'Linhas a ignorar',

@@ -293,6 +293,7 @@ export interface ImportRequest extends ImportTarget {
   path: string;
   sheet?: string;
   delimiter?: string;
+  quote?: string;
   encoding?: 'utf8' | 'windows1252';
   has_header: boolean;
   skip_lines: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CellEdits, type EditBackend } from './cellEdits.svelte';
-import type { Row } from './gridView';
+import { sortRows, type Row } from './gridView';
 import type { EditInfo, TableEdits } from './types';
 
 const column = (name: string, key = false) => ({ name, key, editable: !key });
@@ -97,6 +97,21 @@ describe('CellEdits', () => {
     const [row] = rows() as [Row];
     edits.set(row, 1, 'x');
     expect(edits.tableEdits().rows[0]?.key).toEqual([{ column: 'a', value: '1' }]);
+  });
+
+  it('changes the right row on a sorted view and on the rows of a filtered result', async () => {
+    const loaded = rows();
+    const sorted = sortRows(loaded, { column: 0, direction: 'desc' });
+    expect(sorted[0]).toBe(loaded[1]);
+    const edits = await opened();
+    edits.set(sorted[0] as Row, 1, 'zoe');
+    expect(edits.valueOf(loaded[1] as Row, 1)).toBe('zoe');
+    expect(edits.tableEdits().rows[0]?.key).toEqual([{ column: 'id', value: '2' }]);
+    edits.discard();
+    // A filtered result is a new set of rows: the edit carries that row's own key.
+    const filtered: Row[] = [['7', 'eva']];
+    edits.set(sortRows(filtered, null)[0] as Row, 1, 'ivo');
+    expect(edits.tableEdits().rows[0]?.key).toEqual([{ column: 'id', value: '7' }]);
   });
 
   it('tells the owner when edits start and stop waiting', async () => {

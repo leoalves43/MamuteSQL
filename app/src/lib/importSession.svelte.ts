@@ -8,7 +8,7 @@ export interface ImportApi {
 
 type FileOptions = Pick<
   ImportRequest,
-  'sheet' | 'delimiter' | 'encoding' | 'has_header' | 'skip_lines'
+  'sheet' | 'delimiter' | 'quote' | 'encoding' | 'has_header' | 'skip_lines'
 >;
 
 /**
