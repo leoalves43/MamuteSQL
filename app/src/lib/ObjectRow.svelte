@@ -9,8 +9,10 @@
     object: CatalogObject;
     readOnly: boolean;
     onaction: (id: ObjectActionId, object: CatalogObject) => void;
+    /** Opens the table window; only tables have one. */
+    onopen: (object: CatalogObject) => void;
   }
-  let { object, readOnly, onaction }: Props = $props();
+  let { object, readOnly, onaction, onopen }: Props = $props();
 
   const LABELS: Record<ObjectActionId, () => string> = {
     ddl: () => t('ob.openDdl'),
@@ -34,14 +36,22 @@
     })),
   );
   const canOpen = $derived(actions.some((action) => action.id === 'ddl'));
+  const isTable = $derived(object.kind === 'table');
+
+  // A table opens on double click; `detail` 0 is Enter or Space on the focused name.
+  function onClick(event: MouseEvent) {
+    if (!isTable) onaction('ddl', object);
+    else if (event.detail === 0) onopen(object);
+  }
 </script>
 
 <div class="object">
   <button
     class="name"
     disabled={!canOpen}
-    onclick={() => onaction('ddl', object)}
-    title={canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
+    onclick={onClick}
+    ondblclick={() => isTable && onopen(object)}
+    title={isTable ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
   >
     {object.name}
   </button>

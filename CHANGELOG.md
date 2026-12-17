@@ -1,5 +1,6 @@
 # Não lançado / Unreleased
 
+- Duplo clique numa tabela abre a tela da tabela: Campos, DDL e Dados (1000 mais recentes pela chave primária). / Double-click a table for its window: Fields, DDL and Data (newest 1000 by primary key).
 - Categorias do schema (tabelas, views, funções…) viram pastas que abrem e fecham. / Schema categories are collapsible folders.
 - Edição de células no resultado: duplo clique, revisão dos UPDATE e gravação numa transação. / Edit cells in the result grid, review the UPDATEs, save in one transaction.
 - Importação de CSV e XLSX para uma tabela, com prévia, mapeamento de colunas e tudo-ou-nada. / CSV and XLSX import with preview, column mapping, all-or-nothing.

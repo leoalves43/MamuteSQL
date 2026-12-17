@@ -204,6 +204,17 @@ export const mockApi: Api = {
     return edits.rows.map((row) => `update "geo"."lotes" set "name" = '${row.changes[0]?.new}'`);
   },
   async saveEdits() {},
+  async tableFields() {
+    const field = { nullable: true, default: null, key_position: null, comment: null };
+    return [
+      { ...field, name: 'id', type_name: 'integer', nullable: false, key_position: 1 },
+      { ...field, name: 'name', type_name: 'text', comment: 'demo' },
+    ];
+  },
+  async tableDataSql(schema, table) {
+    const all = `select * from ${schema}.${table}`;
+    return { shown: `${all} limit 1001`, all };
+  },
   async pickImportPath() {
     return '/tmp/pessoas.csv';
   },

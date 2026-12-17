@@ -5,6 +5,8 @@ export interface QueryTab {
   sql: string;
   serverId: string;
   database: string;
+  /** Set on a table window; such tabs are not restored after a restart. */
+  table?: { schema: string; name: string };
 }
 
 export interface TabsState {
@@ -19,15 +21,35 @@ export function addTab(state: TabsState, tab: QueryTab): TabsState {
   return { tabs: [...state.tabs, tab], activeId: tab.id };
 }
 
-/** Closing the active tab activates its right neighbour, else its left one. */
-/** The first tab already open on `database` of `serverId`, so the tree can focus it instead of duplicating. */
+/** The first query tab already open on `database` of `serverId`, so the tree can focus it instead of duplicating. */
 export function findTabFor(
   state: TabsState,
   serverId: string,
   database: string,
 ): QueryTab | undefined {
-  return state.tabs.find((tab) => tab.serverId === serverId && tab.database === database);
+  return state.tabs.find(
+    (tab) => !tab.table && tab.serverId === serverId && tab.database === database,
+  );
 }
+
+/** The window already open on this table, so it is focused instead of duplicated. */
+export function findTableTab(
+  state: TabsState,
+  serverId: string,
+  database: string,
+  schema: string,
+  name: string,
+): QueryTab | undefined {
+  return state.tabs.find(
+    (tab) =>
+      tab.serverId === serverId &&
+      tab.database === database &&
+      tab.table?.schema === schema &&
+      tab.table.name === name,
+  );
+}
+
+/** Closing the active tab activates its right neighbour, else its left one. */
 
 export function closeTab(state: TabsState, id: string): TabsState {
   const index = state.tabs.findIndex((tab) => tab.id === id);
@@ -64,7 +86,7 @@ export function nextTitle(state: TabsState, base: string): string {
 }
 
 export function serializeTabs(state: TabsState): string {
-  return JSON.stringify(state);
+  return JSON.stringify({ ...state, tabs: state.tabs.filter((tab) => !tab.table) });
 }
 
 const isTab = (value: unknown): value is QueryTab => {

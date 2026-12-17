@@ -338,3 +338,20 @@ export interface TableEdits {
   indexed_key: boolean;
   rows: RowEdit[];
 }
+
+export interface TableField {
+  name: string;
+  type_name: string;
+  nullable: boolean;
+  default: string | null;
+  /** 1-based position in the primary key. */
+  key_position: number | null;
+  comment: string | null;
+}
+
+export interface TableDataSql {
+  /** At most one row more than the screen shows. */
+  shown: string;
+  /** Every matching row. */
+  all: string;
+}

@@ -7,6 +7,8 @@ import type {
   AiReply,
   EditInfo,
   TableEdits,
+  TableDataSql,
+  TableField,
   ImportPreview,
   ImportRequest,
   AiRequest,
@@ -120,6 +122,13 @@ export interface Api {
   ): Promise<EditInfo>;
   previewEdits(edits: TableEdits): Promise<string[]>;
   saveEdits(serverId: string, database: string, edits: TableEdits): Promise<void>;
+  tableFields(sessionId: string, schema: string, table: string): Promise<TableField[]>;
+  tableDataSql(
+    schema: string,
+    table: string,
+    key: string[],
+    filter: ResultFilter,
+  ): Promise<TableDataSql>;
 }
 
 const tauriApi: Api = {
@@ -176,6 +185,9 @@ const tauriApi: Api = {
     invoke('edit_info', { serverId, sessionId, sql, prefix, values }),
   previewEdits: (edits) => invoke('preview_edits', { edits }),
   saveEdits: (serverId, database, edits) => invoke('save_edits', { serverId, database, edits }),
+  tableFields: (sessionId, schema, table) => invoke('table_fields', { sessionId, schema, table }),
+  tableDataSql: (schema, table, key, filter) =>
+    invoke('table_data_sql', { schema, table, key, filter }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

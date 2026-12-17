@@ -37,8 +37,9 @@
     database: string;
     /** Opens `sql` in a new query tab of this database. */
     onopenscript: (title: string, sql: string) => void;
+    onopentable: (schema: string, name: string) => void;
   }
-  let { server, database, onopenscript }: Props = $props();
+  let { server, database, onopenscript, onopentable }: Props = $props();
 
   let sessionId = $state<string | null>(null);
   let schemas = $state<string[]>([]);
@@ -167,6 +168,11 @@
     }
   }
 
+  function openTable(object: CatalogObject) {
+    remember(object);
+    onopentable(object.schema, object.name);
+  }
+
   function onObjectAction(id: ObjectActionId, object: CatalogObject) {
     const actions: Record<ObjectActionId, () => void> = {
       ddl: () => void showDdl(object),
@@ -213,7 +219,12 @@
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>
     {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
-      <button class="schema" onclick={() => showDdl(item)}>{item.schema}.{item.name}</button>
+      <button
+        class="schema"
+        onclick={() => (item.kind === 'table' ? openTable(item) : showDdl(item))}
+      >
+        {item.schema}.{item.name}
+      </button>
     {/each}
   {/if}
   <ul>
@@ -236,7 +247,12 @@
             </button>
             {#if expanded}
               {#each group.objects as object (object.kind + object.name)}
-                <ObjectRow {object} readOnly={server.read_only} onaction={onObjectAction} />
+                <ObjectRow
+                  {object}
+                  readOnly={server.read_only}
+                  onaction={onObjectAction}
+                  onopen={openTable}
+                />
               {/each}
             {/if}
           {/each}

@@ -31,9 +31,11 @@
   import QueryTab from './lib/QueryTab.svelte';
   import ServerTree from './lib/ServerTree.svelte';
   import TabBar from './lib/TabBar.svelte';
+  import TableTab from './lib/TableTab.svelte';
   import {
     activateTab,
     findTabFor,
+    findTableTab,
     addTab,
     closeTab,
     deserializeTabs,
@@ -94,6 +96,19 @@
       sql,
       serverId: server.id,
       database: database.name,
+    });
+  }
+
+  function openTable(server: ServerEntry, database: DatabaseEntry, schema: string, name: string) {
+    const open = findTableTab(tabsState, server.id, database.name, schema, name);
+    if (open) return void (tabsState = activateTab(tabsState, open.id));
+    tabsState = addTab(tabsState, {
+      id: crypto.randomUUID(),
+      title: `${schema}.${name}`,
+      sql: '',
+      serverId: server.id,
+      database: database.name,
+      table: { schema, name },
     });
   }
 
@@ -167,6 +182,8 @@
           database={selected.database.name}
           onopenscript={(title, sql) =>
             selected && openTab(selected.server, selected.database, title, sql)}
+          onopentable={(schema, name) =>
+            selected && openTable(selected.server, selected.database, schema, name)}
         />
       {/if}
       {#if servers.length === 0 && !loadError}
@@ -187,16 +204,26 @@
         />
         <div class="panes">
           {#each tabsState.tabs as tab (tab.id)}
-            <QueryTab
-              {tab}
-              environment={serverOfTab(tab)?.environment}
-              readOnly={serverOfTab(tab)?.read_only ?? false}
-              active={tab.id === tabsState.activeId}
-              prefix={PARAM_PREFIX}
-              {keys}
-              onlogged={logRun}
-              onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
-            />
+            {#if tab.table}
+              <TableTab
+                {tab}
+                table={tab.table}
+                environment={serverOfTab(tab)?.environment}
+                readOnly={serverOfTab(tab)?.read_only ?? false}
+                active={tab.id === tabsState.activeId}
+              />
+            {:else}
+              <QueryTab
+                {tab}
+                environment={serverOfTab(tab)?.environment}
+                readOnly={serverOfTab(tab)?.read_only ?? false}
+                active={tab.id === tabsState.activeId}
+                prefix={PARAM_PREFIX}
+                {keys}
+                onlogged={logRun}
+                onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
+              />
+            {/if}
           {/each}
         </div>
       {/if}

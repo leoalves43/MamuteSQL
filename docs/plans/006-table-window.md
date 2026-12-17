@@ -8,9 +8,9 @@ are. Nothing irreversible; no new dependency.
 - [x] W1 Fields and data statement. Files: crates/mamutesql-core/src/{table_data.rs,lib.rs},
   crates/mamutesql-pg/{src/{table.rs,lib.rs},tests/integration.rs},
   app/src-tauri/src/{table_commands.rs,lib.rs}. Done: AC48, AC50, AC51 (unit + integration 9.6/17).
-- [ ] W2 Open from the tree; Fields and DDL sub-tabs. Files: app/src/lib/{tabs.ts,TabBar.svelte,
+- [x] W2 Open from the tree; Fields and DDL sub-tabs. Files: app/src/lib/{tabs.ts,TabBar.svelte,
   ObjectRow.svelte,ObjectBrowser.svelte,TableTab.svelte,TableFields.svelte,types.ts,api.ts,mock.ts,
   i18n}, App.svelte, DESIGN.md. Done: AC47, AC49, AC54 in `/?demo`.
-- [ ] W3 Data sub-tab. Files: app/src/lib/{TableData.svelte,tableData.svelte.ts}, mock.ts.
+- [x] W3 Data sub-tab. Files: app/src/lib/{TableData.svelte,tableData.svelte.ts}, mock.ts.
   Done: AC50-AC54 (unit tests + `/?demo`).
 - [ ] W4 Verify, CHANGELOG, AppImage, push, PR, merge when CI passes.
