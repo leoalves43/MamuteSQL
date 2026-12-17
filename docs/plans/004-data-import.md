@@ -14,4 +14,4 @@ New crate `mamutesql-import` reads CSV/XLSX into text rows (thin wrapper over `c
 - [x] I3 COPY in one transaction, cancel, error with file line/column. Files: crates/mamutesql-pg/src/{import.rs,lib.rs}, tests/integration.rs. Done: AC34, AC36 on PG 9.6 and 17.
 - [x] I4 Commands. Files: app/src-tauri/src/{import_commands.rs,lib.rs}. Done: read-only refused (test).
 - [x] I5 UI: menu entry, dialog, mapping, preview, progress. Files: app/src/lib/{ImportDialog,ImportOptions}.svelte, {importSession.svelte.ts,objectActions.ts,ObjectBrowser.svelte,api.ts,mock.ts,types.ts}, i18n. ObjectBrowser is 304 lines: keep import state in the dialog. Done: AC33, AC35, checked in `/?demo`.
-- [ ] I6 Verify: all tests, integration, browser, CHANGELOG, AppImage.
+- [x] I6 Verify: tests, integration, `/?demo`, CHANGELOG. AppImage rebuilt together with 005.
