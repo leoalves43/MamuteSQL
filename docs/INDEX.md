@@ -9,6 +9,8 @@
 - docs/plans/003-result-filtering.md — read when implementing spec 003
 - docs/specs/004-data-import.md — read when working on file import
 - docs/specs/005-cell-editing.md — read when working on editing result cells
+- docs/plans/004-data-import.md — read when implementing spec 004
+- docs/plans/005-cell-editing.md — read when implementing spec 005
 - docs/data/ems-features.toon — read when you need the EMS SQL Manager feature inventory + priority
 - docs/ai-spike.md — read when touching AI providers (how the CLIs are driven, what is verified)
 - DESIGN.md — read when touching any UI, color, spacing or theme (palette, light/dark)
