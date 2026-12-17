@@ -1,12 +1,38 @@
-# Não lançado / Unreleased
+# MamuteSQL 1.1.0
 
-- Duplo clique numa tabela abre a tela da tabela: Campos, DDL e Dados (1000 mais recentes pela chave primária). / Double-click a table for its window: Fields, DDL and Data (newest 1000 by primary key).
-- Categorias do schema (tabelas, views, funções…) viram pastas que abrem e fecham. / Schema categories are collapsible folders.
-- Edição de células no resultado: duplo clique, revisão dos UPDATE e gravação numa transação. / Edit cells in the result grid, review the UPDATEs, save in one transaction.
-- Importação de CSV e XLSX para uma tabela, com prévia, mapeamento de colunas e tudo-ou-nada. / CSV and XLSX import with preview, column mapping, all-or-nothing.
-- Menu lateral e busca voltam a mostrar os objetos de schemas com funções sobrecarregadas. / Schemas with overloaded functions list their objects again.
-- Filtro nos resultados: caixa de condição (como `id > 10 and nome = 'ana'`) e funil em cada coluna, aplicados no servidor sobre o resultado inteiro. Substitui a busca de texto. / Result filtering: condition box and per-column funnel, run on the server.
+Importar dados, editar células e abrir a tabela com duplo clique. / Import data, edit cells and open a table with a double click. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Tela da tabela:** duplo clique numa tabela abre **Campos** (tipo, nulo, padrão, chave primária, comentário), **DDL** e **Dados** (até 1000 linhas pela chave primária, da maior para a menor; filtro na tabela inteira, exportação de todas as linhas filtradas e edição). O clique simples na tabela deixa de abrir o DDL na árvore.
+  / **Table window:** double-click a table for **Fields**, **DDL** and **Data** (up to 1000 rows by primary key, newest first; filtering over the whole table, export and editing). A single click no longer opens the DDL in the tree.
+- **Edição de células:** altere direto no resultado; nada vai ao banco antes de **Salvar**, que mostra os `UPDATE` e pede confirmação. Uma transação só, e nunca sobrescreve uma linha alterada por outra pessoa.
+  / **Cell editing:** edit in the result grid; **Save** shows the `UPDATE`s and asks first. One transaction, and a row changed by someone else is never overwritten.
+- **Importação de CSV e XLSX** para uma tabela existente: separador, aspas e codificação, mapeamento de colunas, prévia, cancelamento e carga tudo-ou-nada, com a linha do arquivo no erro.
+  / **CSV and XLSX import** into an existing table: column mapping, preview, cancel, all-or-nothing, with the file line in errors.
+- **Filtro nos resultados:** caixa de condição (como `id > 10 and nome = 'ana'`) e funil em cada coluna, aplicados no servidor sobre o resultado inteiro. Substitui a busca de texto.
+  / **Result filtering:** condition box and per-column funnel, run on the server. Replaces the text search.
+- **Pastas no menu lateral:** tabelas, views, funções e demais categorias abrem e fecham.
+  / **Sidebar folders:** object categories expand and collapse.
+- O botão **Exportar** passou para a barra dos resultados. / **Export** moved to the results bar.
+
+## Correções / Fixes
+- Schemas com funções sobrecarregadas voltam a mostrar os objetos no menu lateral e na busca. / Schemas with overloaded functions show their objects again.
 - Cursor do editor visível no tema escuro. / Editor caret visible in the dark theme.
+
+## Downloads
+- **Windows:** `MamuteSQL_1.1.0_x64-setup.exe` (instalador, português/inglês) ou `.msi`.
+- **Debian/Ubuntu:** `.deb` (`sudo apt install ./MamuteSQL_1.1.0_amd64.deb`).
+- **Fedora:** `.rpm` (`sudo dnf install ./MamuteSQL-1.1.0-1.x86_64.rpm`).
+- **Arch Linux:** `.pkg.tar.zst` (`sudo pacman -U mamutesql-1.1.0-1-x86_64.pkg.tar.zst`).
+- **Qualquer Linux / any Linux:** `.AppImage`.
+
+## Limitações conhecidas / Known limitations
+- Edições não salvas são descartadas sem aviso ao executar de novo, atualizar ou fechar a aba. / Unsaved cell edits are dropped without asking on rerun or tab close.
+- Editar exige resultado de uma única tabela; colunas de chave e geradas não são editáveis; não há inclusão nem exclusão de linhas. / Editing needs a single-table result; no key or generated columns, no insert or delete.
+- "Mais recentes" significa maior chave primária: com UUID aleatório a ordem não indica idade. / "Newest" means highest primary key.
+- IA: sem provedores por API; no Windows ainda não verificada. / AI: no API providers; not verified on Windows.
+- Sem DDL de foreign table; mensagens do backend só em inglês.
+- Binários do Windows não são assinados: o SmartScreen pode avisar. / Windows binaries are unsigned: SmartScreen may warn.
 
 # MamuteSQL 1.0.0
 

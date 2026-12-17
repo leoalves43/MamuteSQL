@@ -62,3 +62,4 @@
 2026-12-17 | A result that reads a table twice is not editable (checked with EXPLAIN); old values are compared with format('%s', col); saves use a session of their own | self-joins mix rows; ::text differs from the grid text; never commit the tab's transaction | -
 2026-12-17 | Schema categories are folders, closed by default; a search opens them all | owner asked for easier browsing | -
 2026-12-17 | Table window data is one statement with the filter inside and ORDER BY key DESC LIMIT 1001; export drops the limit; table tabs are not restored | filter must search the whole table; spec 006 | single click on a table opening its DDL
+2026-12-17 | Released 1.1.0 (specs 003-006) | owner asked | -

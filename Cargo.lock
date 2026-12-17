@@ -2119,7 +2119,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mamutesql-ai"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "mamutesql-core",
  "serde",
@@ -2128,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "mamutesql-ai",
  "mamutesql-core",
@@ -2148,7 +2148,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2156,7 +2156,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-export"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "mamutesql-core",
  "rust_xlsxwriter",
@@ -2167,7 +2167,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-import"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "calamine",
  "csv",
@@ -2180,7 +2180,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-pg"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bytes",
  "futures-util",
@@ -2195,7 +2195,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-store"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "keyring",
  "mamutesql-core",
@@ -2205,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "mamutesql-tunnel"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "mamutesql-core",
  "tokio",
