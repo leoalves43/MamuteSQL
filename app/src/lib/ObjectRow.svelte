@@ -14,6 +14,7 @@
 
   const LABELS: Record<ObjectActionId, () => string> = {
     ddl: () => t('ob.openDdl'),
+    import: () => t('ob.import'),
     edit: () => t('ob.edit'),
     duplicate: () => t('ob.duplicate'),
     dependencies: () => t('ob.deps'),

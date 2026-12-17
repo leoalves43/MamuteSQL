@@ -1,10 +1,12 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
 import { invoke } from '@tauri-apps/api/core';
-import { save } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
   AiProviderInfo,
   AiReply,
+  ImportPreview,
+  ImportRequest,
   AiRequest,
   CatalogObject,
   DuplicateRequest,
@@ -103,6 +105,10 @@ export interface Api {
   /** Native "save as" dialog; null when the user cancels. */
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
   writeSettingsFile(path: string, content: string): Promise<void>;
+  pickImportPath(): Promise<string | null>;
+  importPreview(request: ImportRequest): Promise<ImportPreview>;
+  importRun(importId: string, request: ImportRequest): Promise<number>;
+  importCancel(importId: string): Promise<void>;
 }
 
 const tauriApi: Api = {
@@ -150,6 +156,11 @@ const tauriApi: Api = {
   aiProviders: () => invoke('ai_providers'),
   aiAsk: (sessionId, request) => invoke('ai_ask', { sessionId, request }),
   writeSettingsFile: (path, content) => invoke('write_settings_file', { path, content }),
+  pickImportPath: () =>
+    open({ multiple: false, filters: [{ name: 'CSV, XLSX', extensions: ['csv', 'txt', 'xlsx'] }] }),
+  importPreview: (request) => invoke('import_preview', { request }),
+  importRun: (importId, request) => invoke('import_run', { importId, request }),
+  importCancel: (importId) => invoke('import_cancel', { importId }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

@@ -5,6 +5,7 @@
   import DuplicateDialog from './DuplicateDialog.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
   import GrantDialog from './GrantDialog.svelte';
+  import ImportDialog from './ImportDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -50,6 +51,7 @@
   let inspecting = $state<CatalogObject | null>(null);
   let maintaining = $state<CatalogObject | null>(null);
   let granting = $state<CatalogObject | null>(null);
+  let importing = $state<{ object: CatalogObject; path: string } | null>(null);
   let managingRoles = $state(false);
   let showingInstance = $state(false);
   let error = $state('');
@@ -153,9 +155,20 @@
     });
   });
 
+  async function startImport(object: CatalogObject) {
+    remember(object);
+    try {
+      const path = await api.pickImportPath();
+      if (path) importing = { object, path };
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
   function onObjectAction(id: ObjectActionId, object: CatalogObject) {
     const actions: Record<ObjectActionId, () => void> = {
       ddl: () => void showDdl(object),
+      import: () => void startImport(object),
       edit: () => void startEdit(object),
       duplicate: () => (duplicating = object),
       dependencies: () => (inspecting = object),
@@ -238,6 +251,19 @@
     {connect}
     onscript={onopenscript}
     onclose={() => (granting = null)}
+  />
+{/if}
+{#if importing}
+  <ImportDialog
+    target={{
+      server_id: server.id,
+      database,
+      schema: importing.object.schema,
+      table: importing.object.name,
+    }}
+    path={importing.path}
+    environment={server.environment}
+    onclose={() => (importing = null)}
   />
 {/if}
 {#if maintaining}

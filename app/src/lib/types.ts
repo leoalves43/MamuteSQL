@@ -281,3 +281,34 @@ export interface PreparedTransaction {
   database: string;
   prepared_at: string;
 }
+
+export interface ImportTarget {
+  server_id: string;
+  database: string;
+  schema: string;
+  table: string;
+}
+
+export interface ImportRequest extends ImportTarget {
+  path: string;
+  sheet?: string;
+  delimiter?: string;
+  encoding?: 'utf8' | 'windows1252';
+  has_header: boolean;
+  skip_lines: number;
+  format: { date_order: 'day_month_year' | 'iso'; decimal: string; null_text: string };
+  mapping: (string | null)[] | null;
+}
+
+export interface ImportPreview {
+  sheets: string[];
+  delimiter: string | null;
+  encoding: 'utf8' | 'windows1252' | null;
+  columns: { name: string; type_name: string; required: boolean }[];
+  headers: string[];
+  mapping: (string | null)[];
+  targets: string[];
+  rows: (string | null)[][];
+  total_rows: number;
+  problems: string[];
+}

@@ -2,7 +2,7 @@ import type { ObjectKind } from './types';
 import { hasDdl } from './objects';
 
 export type ObjectActionId =
-  'ddl' | 'edit' | 'duplicate' | 'dependencies' | 'privileges' | 'maintenance';
+  'ddl' | 'import' | 'edit' | 'duplicate' | 'dependencies' | 'privileges' | 'maintenance';
 
 export interface ObjectAction {
   id: ObjectActionId;
@@ -16,6 +16,7 @@ const RELATIONS: ObjectKind[] = ['table', 'view', 'materialized_view'];
 export function actionsFor(kind: ObjectKind, readOnly: boolean): ObjectAction[] {
   const wanted: [boolean, ObjectActionId, boolean][] = [
     [hasDdl(kind), 'ddl', false],
+    [kind === 'table', 'import', readOnly],
     [kind === 'table', 'edit', false],
     [kind === 'table', 'duplicate', false],
     [RELATIONS.includes(kind), 'dependencies', false],
