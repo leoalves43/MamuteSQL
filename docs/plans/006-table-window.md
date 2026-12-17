@@ -11,6 +11,6 @@ are. Nothing irreversible; no new dependency.
 - [x] W2 Open from the tree; Fields and DDL sub-tabs. Files: app/src/lib/{tabs.ts,TabBar.svelte,
   ObjectRow.svelte,ObjectBrowser.svelte,TableTab.svelte,TableFields.svelte,types.ts,api.ts,mock.ts,
   i18n}, App.svelte, DESIGN.md. Done: AC47, AC49, AC54 in `/?demo`.
-- [x] W3 Data sub-tab. Files: app/src/lib/{TableData.svelte,tableData.svelte.ts}, mock.ts.
+- [x] W3 Data sub-tab. Files: app/src/lib/{TableData.svelte,tableRows.svelte.ts}, mock.ts.
   Done: AC50-AC54 (unit tests + `/?demo`).
 - [x] W4 Verify, CHANGELOG, AppImage, push, PR, merge when CI passes.
