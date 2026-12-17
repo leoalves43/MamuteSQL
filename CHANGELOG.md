@@ -19,6 +19,19 @@ Importar dados, editar células e abrir a tabela com duplo clique. / Import data
 - Schemas com funções sobrecarregadas voltam a mostrar os objetos no menu lateral e na busca. / Schemas with overloaded functions show their objects again.
 - Cursor do editor visível no tema escuro. / Editor caret visible in the dark theme.
 
+## Como atualizar da 1.0.0 / Upgrading from 1.0.0
+Não precisa desinstalar. Feche o MamuteSQL, baixe o pacote **do mesmo tipo que você já usa** e instale por cima. As conexões, as senhas (no chaveiro do sistema) e as preferências ficam fora do programa e são mantidas; se quiser uma cópia de segurança, use antes **Arquivo → Transferir configurações… → Salvar em arquivo…** (o arquivo não leva senhas).
+/ No need to uninstall. Close MamuteSQL, download the **same package type you already use** and install over it. Connections, passwords and preferences are kept.
+
+- **Windows (`.exe`):** execute `MamuteSQL_1.1.0_x64-setup.exe` e escolha o mesmo modo de instalação de antes (só para você ou para todos).
+- **Windows (`.msi`):** execute o `.msi` no mesmo idioma de antes. Não misture `.exe` e `.msi`; para trocar, desinstale a 1.0.0 primeiro.
+- **Debian/Ubuntu:** `sudo apt install ./MamuteSQL_1.1.0_amd64.deb`
+- **Fedora:** `sudo dnf install ./MamuteSQL-1.1.0-1.x86_64.rpm`
+- **Arch Linux:** `sudo pacman -U mamutesql-1.1.0-1-x86_64.pkg.tar.zst`
+- **AppImage:** substitua o arquivo antigo pelo novo e dê permissão de execução: `chmod +x MamuteSQL_1.1.0_amd64.AppImage`. Se um atalho aponta para o arquivo antigo, mantenha o mesmo nome ou ajuste o atalho.
+
+Para conferir, veja a versão em **Ajuda → Sobre o MamuteSQL**. / Check the version in the About dialog.
+
 ## Downloads
 - **Windows:** `MamuteSQL_1.1.0_x64-setup.exe` (instalador, português/inglês) ou `.msi`.
 - **Debian/Ubuntu:** `.deb` (`sudo apt install ./MamuteSQL_1.1.0_amd64.deb`).
