@@ -13,4 +13,4 @@ are. Nothing irreversible; no new dependency.
   i18n}, App.svelte, DESIGN.md. Done: AC47, AC49, AC54 in `/?demo`.
 - [x] W3 Data sub-tab. Files: app/src/lib/{TableData.svelte,tableData.svelte.ts}, mock.ts.
   Done: AC50-AC54 (unit tests + `/?demo`).
-- [ ] W4 Verify, CHANGELOG, AppImage, push, PR, merge when CI passes.
+- [x] W4 Verify, CHANGELOG, AppImage, push, PR, merge when CI passes.
