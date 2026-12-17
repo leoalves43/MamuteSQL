@@ -1,5 +1,6 @@
 <script lang="ts">
   import CustomFilterDialog from './CustomFilterDialog.svelte';
+  import { floatBy, onBody } from './floating';
   import type { Row } from './gridView';
   import { t } from './i18n/index.svelte';
   import { columnFilterOf, distinctValues, withColumnFilter } from './resultFilter';
@@ -17,30 +18,24 @@
   }
   let { column, index, rows, truncated, duplicated, filtering }: Props = $props();
 
-  const MENU_WIDTH = 240;
-  const MENU_MAX_HEIGHT = 360;
-
-  let position = $state<{ left: number; top: number } | null>(null);
+  /** The funnel's box while the list is open. */
+  let anchor = $state.raw<DOMRect | null>(null);
   let custom = $state(false);
   let ticked = $state<string[]>([]);
   let nullTicked = $state(false);
   let current = $derived(columnFilterOf(filtering.applied, column));
   // Computed only while the list is open: it walks every loaded row.
-  let list = $derived(position ? distinctValues(rows, index) : null);
+  let list = $derived(anchor ? distinctValues(rows, index) : null);
 
   function toggle(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    if (position) return void (position = null);
-    const box = event.currentTarget.getBoundingClientRect();
-    const left = Math.max(0, Math.min(box.left, window.innerWidth - MENU_WIDTH));
+    if (anchor) return void (anchor = null);
     ticked = current?.kind === 'values' ? [...current.values] : [];
     nullTicked = current?.kind === 'values' && current.include_null;
-    // Slides up when the header is near the bottom edge, so Apply stays reachable.
-    const top = Math.max(0, Math.min(box.bottom, window.innerHeight - MENU_MAX_HEIGHT));
-    position = { left, top };
+    anchor = event.currentTarget.getBoundingClientRect();
   }
 
   function apply(next: ColumnFilter | null) {
-    position = null;
+    anchor = null;
     custom = false;
     void filtering.apply(withColumnFilter(filtering.applied, column, next));
   }
@@ -51,7 +46,10 @@
   }
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && (position = null)} />
+<svelte:window
+  onkeydown={(event) => event.key === 'Escape' && (anchor = null)}
+  onresize={() => (anchor = null)}
+/>
 
 <button
   class="funnel"
@@ -60,18 +58,18 @@
   disabled={duplicated || filtering.busy}
   title={duplicated ? t('filter.duplicate') : t('filter.funnel', { column })}
   aria-label={t('filter.funnel', { column })}
-  aria-expanded={position !== null}
+  aria-expanded={anchor !== null}
 >
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
     <path d="M1 1.5h10L7.2 6.2v4.3L4.8 9V6.2z" />
   </svg>
 </button>
 
-{#if position && list}
-  <div class="backdrop" role="presentation" onclick={() => (position = null)}></div>
-  <div class="menu" style:left="{position.left}px" style:top="{position.top}px">
+{#if anchor && list}
+  <div use:onBody class="backdrop" role="presentation" onclick={() => (anchor = null)}></div>
+  <div use:floatBy={anchor} class="menu">
     <button class="entry" onclick={() => apply(null)}>{t('filter.all')}</button>
-    <button class="entry" onclick={() => ((custom = true), (position = null))}>
+    <button class="entry" onclick={() => ((custom = true), (anchor = null))}>
       {t('filter.custom')}
     </button>
     <div class="values">
@@ -87,7 +85,9 @@
   </div>
 {/if}
 {#if custom}
-  <CustomFilterDialog {column} {current} onapply={apply} oncancel={() => (custom = false)} />
+  <div use:onBody>
+    <CustomFilterDialog {column} {current} onapply={apply} oncancel={() => (custom = false)} />
+  </div>
 {/if}
 
 <style>
