@@ -14,6 +14,7 @@ pub mod maintenance;
 pub mod params;
 pub mod result_filter;
 pub mod roles;
+pub mod row_edit;
 pub mod safety;
 pub mod script;
 pub mod secrets;
