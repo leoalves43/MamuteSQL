@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import CellViewer from './CellViewer.svelte';
   import ColumnFunnel from './ColumnFunnel.svelte';
   import FilterBar from './FilterBar.svelte';
@@ -13,8 +14,9 @@
     /** Absent where results cannot be re-queried (script runs): no box, no funnels. */
     filtering?: ResultFiltering;
     filterRefusal?: string | null;
+    actions?: Snippet;
   }
-  let { result, filtering, filterRefusal = null }: Props = $props();
+  let { result, filtering, filterRefusal = null, actions }: Props = $props();
 
   const ROW_HEIGHT = 24;
   const COLUMN_WIDTH = 180;
@@ -35,7 +37,7 @@
 {#if inspected}
   <CellViewer {...inspected} onclose={() => (inspected = null)} />
 {/if}
-{#if filtering}<FilterBar {filtering} refusal={filterRefusal} />{/if}
+{#if filtering}<FilterBar {filtering} refusal={filterRefusal} {actions} />{/if}
 <div
   class="grid"
   bind:clientHeight={viewportHeight}

@@ -317,9 +317,6 @@
     <DropdownMenu entries={planEntries} ariaLabel={t('q.planAria')} disabled={busy}>
       {t('q.plan')} ▾
     </DropdownMenu>
-    <button onclick={() => (exporting = true)} disabled={busy || !current?.columns.length}>
-      {t('q.export')}
-    </button>
     <button onclick={() => ai.toggle()} aria-pressed={ai.open}>{t('ai.title')}</button>
     {#if environment && environment !== 'dev'}<span class="badge {environment}">
         {t(`conn.env.${environment}`)}
@@ -358,12 +355,19 @@
           {plan}
           {shownSet}
           {filtering}
+          actions={resultActions}
           onshow={(index) => (shownSet = index)}
         />
       {/if}
     </div>
   {/if}
 </section>
+
+{#snippet resultActions()}
+  <button class="compact" onclick={() => (exporting = true)} disabled={busy}>
+    {t('q.export')}
+  </button>
+{/snippet}
 
 {#if analyzing}
   <ConfirmDialog

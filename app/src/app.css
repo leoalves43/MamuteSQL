@@ -161,6 +161,11 @@ button.primary {
 button.primary:hover:not(:disabled) {
   background: var(--cor-acao-hover);
 }
+/* Secondary actions inside toolbars of a panel, e.g. above the result grid. */
+button.compact {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--size-small);
+}
 button.danger {
   border-color: var(--danger);
   color: var(--danger);

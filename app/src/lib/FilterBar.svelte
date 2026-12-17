@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { t } from './i18n/index.svelte';
   import { isEmptyFilter } from './resultFilter';
   import type { ResultFiltering } from './resultFiltering.svelte';
@@ -7,8 +8,9 @@
     filtering: ResultFiltering;
     /** Why this result cannot be filtered; null when it can. */
     refusal: string | null;
+    actions?: Snippet;
   }
-  let { filtering, refusal }: Props = $props();
+  let { filtering, refusal, actions }: Props = $props();
 
   function onKey(event: KeyboardEvent) {
     if (event.key === 'Enter') void filtering.submitCondition();
@@ -34,10 +36,11 @@
     <span class="muted">{t('filter.count', { count: filtering.set.rows.length })}</span>
   {/if}
   {#if !isEmptyFilter(filtering.applied)}
-    <button onclick={() => filtering.clear()} disabled={filtering.busy}>
+    <button class="compact" onclick={() => filtering.clear()} disabled={filtering.busy}>
       {t('filter.clear')}
     </button>
   {/if}
+  {@render actions?.()}
 </div>
 {#if filtering.error}<pre class="failure">{filtering.error}</pre>{/if}
 
@@ -53,6 +56,10 @@
   input {
     flex: 1;
     font-family: var(--font-code);
+    padding-block: var(--space-1);
+  }
+  .tools :global(button) {
+    white-space: nowrap;
   }
   .failure {
     margin: 0;
