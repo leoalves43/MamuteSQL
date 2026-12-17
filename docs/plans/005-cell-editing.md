@@ -1,4 +1,4 @@
-# 005 — Plan: cell editing. Status: awaiting owner approval
+# 005 — Plan: cell editing. Status: approved by owner 2026-12-17
 
 ## Architecture delta
 Preparing the statement (not running it) gives each column's table and attribute. `mamutesql-core` builds `UPDATE ... SET col = 'new' WHERE key = 'k' AND col::text IS NOT DISTINCT FROM 'old'`. Save runs them in one transaction on a separate session with `lock_timeout`, so the tab's own transaction is never committed.

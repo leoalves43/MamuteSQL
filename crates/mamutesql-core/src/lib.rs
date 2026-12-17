@@ -6,6 +6,7 @@ pub mod connection;
 pub mod ddl;
 pub mod driver;
 pub mod identifiers;
+pub mod import_cell;
 mod lex;
 pub mod maintenance;
 pub mod params;
