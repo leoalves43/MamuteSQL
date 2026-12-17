@@ -110,7 +110,12 @@ function mockOutcome(sql: string, values: Record<string, ParamValue>): QueryOutc
     i % 2 ? null : `row ${i + 1}`,
   ]);
   const shown = Object.keys(values).length ? ` with ${JSON.stringify(values)}` : '';
+  // Mirrors the backend's refusal (spec 003, AC27) for the commands a browser demo can try.
+  const filter_refusal = /^\s*show\b/i.test(sql)
+    ? 'only SELECT, WITH, VALUES and TABLE can be filtered, got "show" (mock)'
+    : null;
   return {
+    filter_refusal,
     sets: [{ columns: ['id', `name${shown}`], rows, rows_affected: count, truncated: false }],
     elapsed_ms: 12,
   };

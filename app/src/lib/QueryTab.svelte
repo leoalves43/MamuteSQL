@@ -217,6 +217,8 @@
     scriptActive = false;
     running = true;
     error = '';
+    // Before the run: a failed one must not leave old filtered rows on screen or exportable.
+    filtering.reset();
     const startedAt = Date.now();
     let ok = true;
     try {
@@ -224,7 +226,6 @@
       outcome = await api.runQuery(id, planMode ? explainSql(sql, planMode) : sql, prefix, values);
       plan = planMode ? parsePlan(outcome.sets[0]?.rows[0]?.[0] ?? null) : null;
       lastRun = { sql, values };
-      filtering.reset();
       exported = null;
       shownSet = 0;
     } catch (failure) {
