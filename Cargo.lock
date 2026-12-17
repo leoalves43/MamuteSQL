@@ -2133,6 +2133,7 @@ dependencies = [
  "mamutesql-ai",
  "mamutesql-core",
  "mamutesql-export",
+ "mamutesql-import",
  "mamutesql-pg",
  "mamutesql-store",
  "mamutesql-tunnel",
