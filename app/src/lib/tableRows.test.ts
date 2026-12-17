@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFilter, isEmptyFilter } from './resultFilter';
-import { DATA_ROWS, TableData, type TableDataBackend } from './tableData.svelte';
+import { DATA_ROWS, TableData, type TableDataBackend } from './tableRows.svelte';
 import type { QueryOutcome, ResultFilter } from './types';
 
 class FakeTableBackend implements TableDataBackend {

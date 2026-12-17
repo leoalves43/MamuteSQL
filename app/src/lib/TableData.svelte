@@ -9,7 +9,7 @@
   import { t } from './i18n/index.svelte';
   import { emptyFilter } from './resultFilter';
   import { tabEditBackend } from './tabEditBackend';
-  import { TableData } from './tableData.svelte';
+  import { TableData } from './tableRows.svelte';
   import VirtualGrid from './VirtualGrid.svelte';
 
   interface Props {
