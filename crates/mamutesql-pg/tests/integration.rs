@@ -4,6 +4,7 @@ use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
 use mamutesql_core::import_plan::ImportPlan;
 use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
 use mamutesql_core::row_edit::{update_statement, CellChange, ColumnValue, RowEdit};
+use mamutesql_core::table_data::table_data;
 use mamutesql_pg::PgSession;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -1180,4 +1181,41 @@ async fn a_big_import_loads_and_cancelling_midway_writes_nothing() {
         .await
         .unwrap();
     assert_eq!(count[0].rows[0][0].as_deref(), Some("0"));
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn table_fields_describe_columns_and_the_data_statement_reads_newest_first() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t40_win cascade; create schema t40_win; \
+             create table t40_win.\"T\"(a int, b serial, \"Nome\" text not null default 'x', \
+             primary key (b, a)); \
+             comment on column t40_win.\"T\".\"Nome\" is 'o nome'; \
+             insert into t40_win.\"T\"(a, \"Nome\") select 1, 'n' || g from generate_series(1, 1200) g;",
+        )
+        .await
+        .unwrap();
+    let fields = session.table_fields("t40_win", "T").await.unwrap();
+    let keys: Vec<Option<i32>> = fields.iter().map(|f| f.key_position).collect();
+    assert_eq!(keys, vec![Some(2), Some(1), None]);
+    assert_eq!(fields[2].comment.as_deref(), Some("o nome"));
+    assert!(!fields[2].nullable && fields[1].default.as_deref().unwrap().starts_with("nextval"));
+
+    let filter = ResultFilter {
+        condition: "b <= 1100".into(),
+        columns: vec![],
+    };
+    let data = table_data("t40_win", "T", &["b".into(), "a".into()], &filter).unwrap();
+    let rows = session.run(&data.shown).await.unwrap().remove(0).rows;
+    assert_eq!(rows.len(), 1001);
+    assert_eq!(rows[0][1].as_deref(), Some("1100"));
+    assert!(session
+        .edit_info(&data.shown)
+        .await
+        .unwrap()
+        .refusal
+        .is_none());
+    assert!(session.table_fields("t40_win", "missing").await.is_err());
 }

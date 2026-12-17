@@ -1,6 +1,6 @@
 # Spec 006 — Table window
 
-Status: draft, awaiting owner approval.
+Status: approved 2026-12-17.
 
 ## Intent
 Opening a table shows the table itself (structure, DDL, data) instead of only its DDL, as EMS
@@ -19,7 +19,7 @@ The user double-clicks a table and sees, in one tab of the app, three sub-tabs: 
   key order). It says that only the first 1000 are shown when there are more.
 - AC51 A table without a primary key still shows 1000 rows, with a notice that "most recent"
   cannot be determined without one (the order is whatever the server returns).
-- AC52 "Data" has the grid of query results: sort, filter, export and cell editing, with the same
+- AC52 "Data" has the grid of query results: sort, filter, export and cell editing, with the same Export writes every matching row, not only the 1000 on screen.
   rules. Filtering searches the whole table and keeps the primary key order.
 - AC53 "Data" reads from the server only when that sub-tab is first opened, and has "Refresh".
 - AC54 A failure (no permission, table dropped) shows the server message in that sub-tab only.

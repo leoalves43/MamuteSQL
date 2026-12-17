@@ -7,6 +7,7 @@ mod live;
 mod service;
 mod sessions;
 mod settings_file;
+mod table_commands;
 
 use ai::AiService;
 use live::LiveSession;
@@ -72,7 +73,9 @@ pub fn run() {
             import_commands::import_cancel,
             edit_commands::edit_info,
             edit_commands::preview_edits,
-            edit_commands::save_edits
+            edit_commands::save_edits,
+            table_commands::table_fields,
+            table_commands::table_data_sql
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run MamuteSQL: {error}"));
