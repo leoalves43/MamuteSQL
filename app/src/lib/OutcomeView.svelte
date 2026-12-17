@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { CellEdits } from './cellEdits.svelte';
   import { t } from './i18n/index.svelte';
   import PlanView from './PlanView.svelte';
   import type { ResultFiltering } from './resultFiltering.svelte';
@@ -15,8 +16,9 @@
     filtering: ResultFiltering;
     /** Buttons that act on the shown result. */
     actions: Snippet;
+    edits: CellEdits;
   }
-  let { outcome, plan, shownSet, onshow, filtering, actions }: Props = $props();
+  let { outcome, plan, shownSet, onshow, filtering, actions, edits }: Props = $props();
 
   let current = $derived(outcome.sets[shownSet]);
 </script>
@@ -38,6 +40,7 @@
       result={current}
       {filtering}
       {actions}
+      {edits}
       filterRefusal={outcome.filter_refusal ?? null}
     />
   {/if}

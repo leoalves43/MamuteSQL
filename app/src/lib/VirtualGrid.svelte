@@ -1,9 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { CellEdits } from './cellEdits.svelte';
   import CellViewer from './CellViewer.svelte';
+  import GridCell from './GridCell.svelte';
+  import KeyColumnsDialog from './KeyColumnsDialog.svelte';
   import ColumnFunnel from './ColumnFunnel.svelte';
   import FilterBar from './FilterBar.svelte';
-  import { nextSort, sortRows, type SortState } from './gridView';
+  import { nextSort, sortRows, type Cell, type Row, type SortState } from './gridView';
   import type { ResultFiltering } from './resultFiltering.svelte';
   import type { ResultSet } from './types';
   import { visibleRange } from './virtual';
@@ -15,8 +18,10 @@
     filtering?: ResultFiltering;
     filterRefusal?: string | null;
     actions?: Snippet;
+    /** Absent where cells cannot be edited (script runs). */
+    edits?: CellEdits;
   }
-  let { result, filtering, filterRefusal = null, actions }: Props = $props();
+  let { result, filtering, filterRefusal = null, actions, edits }: Props = $props();
 
   const ROW_HEIGHT = 24;
   const COLUMN_WIDTH = 180;
@@ -28,14 +33,43 @@
   let inspected = $state<{ column: string; row: number; value: string | null } | null>(null);
   let columns = $derived(result.columns);
   // Filtering happens on the server (filtering.set); sorting stays on the loaded rows.
-  let view = $derived(sortRows((filtering?.set ?? result).rows, sort));
-  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, view.length));
-  let shown = $derived(view.slice(range.start, range.end));
+  let ordered = $derived(sortRows((filtering?.set ?? result).rows, sort));
+  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, ordered.length));
+  let shown = $derived(ordered.slice(range.start, range.end));
   let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
+  let editing = $state.raw<{ row: Row; column: number } | null>(null);
+  let choosingKey = $state(false);
+
+  function view(row: number, column: number, value: Cell) {
+    editing = null;
+    inspected = { column: columns[column] ?? '', row, value };
+  }
+
+  async function open(row: Row, column: number, number: number) {
+    const opening = (await edits?.open(column)) ?? 'view';
+    if (opening === 'edit') editing = { row, column };
+    else if (opening === 'choose-key') choosingKey = true;
+    else view(number, column, row[column] ?? null);
+  }
+
+  function commit(row: Row, column: number, value: Cell) {
+    edits?.set(row, column, value);
+    editing = null;
+  }
 </script>
 
 {#if inspected}
   <CellViewer {...inspected} onclose={() => (inspected = null)} />
+{/if}
+{#if choosingKey && edits?.info}
+  <KeyColumnsDialog
+    columns={edits.info.columns.map((column) => column.name)}
+    onchoose={(positions) => {
+      edits.chooseKey(positions);
+      choosingKey = false;
+    }}
+    oncancel={() => (choosingKey = false)}
+  />
 {/if}
 {#if filtering}<FilterBar {filtering} refusal={filterRefusal} {actions} />{/if}
 <div
@@ -43,7 +77,7 @@
   bind:clientHeight={viewportHeight}
   onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
   role="table"
-  aria-rowcount={view.length}
+  aria-rowcount={ordered.length}
 >
   <div class="head" style:width="{totalWidth}px">
     <span class="num" style:width="{NUMBER_WIDTH}px">#</span>
@@ -67,26 +101,22 @@
       </span>
     {/each}
   </div>
-  <div class="body" style:height="{view.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
+  <div class="body" style:height="{ordered.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
     <div class="window" style:transform="translateY({range.start * ROW_HEIGHT}px)">
       {#each shown as row, offset (range.start + offset)}
         <div class="row" role="row">
           <span class="num" style:width="{NUMBER_WIDTH}px">{range.start + offset + 1}</span>
           {#each row as value, columnIndex}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <span
-              class="cell"
-              class:null={value === null}
-              style:width="{COLUMN_WIDTH}px"
-              ondblclick={() =>
-                (inspected = {
-                  column: columns[columnIndex] ?? '',
-                  row: range.start + offset + 1,
-                  value,
-                })}
-            >
-              {value ?? 'NULL'}
-            </span>
+            <GridCell
+              value={edits ? edits.valueOf(row, columnIndex) : value}
+              width={COLUMN_WIDTH}
+              dirty={edits?.isDirty(row, columnIndex) ?? false}
+              editing={editing?.row === row && editing.column === columnIndex}
+              onopen={() => open(row, columnIndex, range.start + offset + 1)}
+              oncommit={(next) => commit(row, columnIndex, next)}
+              oncancel={() => (editing = null)}
+              onview={() => view(range.start + offset + 1, columnIndex, value)}
+            />
           {/each}
         </div>
       {/each}
@@ -159,9 +189,5 @@
   .num {
     color: var(--text-muted);
     text-align: right;
-  }
-  .null {
-    color: var(--text-muted);
-    font-style: italic;
   }
 </style>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupObjects, hasDdl, validateDuplicate } from './objects';
+import { groupObjects, hasDdl, validateDuplicate, isFolderOpen } from './objects';
 import type { CatalogObject, DuplicateRequest } from './types';
 
 const objects: CatalogObject[] = [
@@ -52,5 +52,15 @@ describe('validateDuplicate', () => {
     expect(validateDuplicate({ ...base, new_name: '  ' })[0]).toContain('empty');
     expect(validateDuplicate({ ...base, new_name: 'é'.repeat(32) })[0]).toContain('63 bytes');
     expect(validateDuplicate({ ...base, new_name: 'orders' })[0]).toContain('geo.orders');
+  });
+});
+
+describe('isFolderOpen', () => {
+  it('starts closed, remembers what was opened per schema, and opens everything on a search', () => {
+    const opened = { 'geo/table': true };
+    expect(isFolderOpen(opened, 'geo', 'table', '')).toBe(true);
+    expect(isFolderOpen(opened, 'geo', 'view', '')).toBe(false);
+    expect(isFolderOpen(opened, 'public', 'table', '')).toBe(false);
+    expect(isFolderOpen({}, 'geo', 'view', 'ped')).toBe(true);
   });
 });

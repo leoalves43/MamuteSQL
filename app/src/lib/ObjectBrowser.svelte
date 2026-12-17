@@ -5,6 +5,7 @@
   import DuplicateDialog from './DuplicateDialog.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
   import GrantDialog from './GrantDialog.svelte';
+  import ImportDialog from './ImportDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -21,7 +22,7 @@
     touchRecent,
     type RecentObject,
   } from './recentObjects';
-  import { groupObjects, hasDdl } from './objects';
+  import { groupObjects, hasDdl, isFolderOpen } from './objects';
   import type {
     CatalogObject,
     DuplicateRequest,
@@ -36,13 +37,16 @@
     database: string;
     /** Opens `sql` in a new query tab of this database. */
     onopenscript: (title: string, sql: string) => void;
+    onopentable: (schema: string, name: string) => void;
   }
-  let { server, database, onopenscript }: Props = $props();
+  let { server, database, onopenscript, onopentable }: Props = $props();
 
   let sessionId = $state<string | null>(null);
   let schemas = $state<string[]>([]);
   let loaded = $state<Record<string, CatalogObject[]>>({});
   let open = $state<Record<string, boolean>>({});
+  /** Category folders the user expanded, by `schema/kind`. */
+  let folders = $state<Record<string, boolean>>({});
   let filter = $state('');
   let duplicating = $state<CatalogObject | null>(null);
   let editing = $state<TableDef | null>(null);
@@ -50,6 +54,7 @@
   let inspecting = $state<CatalogObject | null>(null);
   let maintaining = $state<CatalogObject | null>(null);
   let granting = $state<CatalogObject | null>(null);
+  let importing = $state<{ object: CatalogObject; path: string } | null>(null);
   let managingRoles = $state(false);
   let showingInstance = $state(false);
   let error = $state('');
@@ -153,9 +158,25 @@
     });
   });
 
+  async function startImport(object: CatalogObject) {
+    remember(object);
+    try {
+      const path = await api.pickImportPath();
+      if (path) importing = { object, path };
+    } catch (failure) {
+      error = String(failure);
+    }
+  }
+
+  function openTable(object: CatalogObject) {
+    remember(object);
+    onopentable(object.schema, object.name);
+  }
+
   function onObjectAction(id: ObjectActionId, object: CatalogObject) {
     const actions: Record<ObjectActionId, () => void> = {
       ddl: () => void showDdl(object),
+      import: () => void startImport(object),
       edit: () => void startEdit(object),
       duplicate: () => (duplicating = object),
       dependencies: () => (inspecting = object),
@@ -198,7 +219,12 @@
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>
     {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
-      <button class="schema" onclick={() => showDdl(item)}>{item.schema}.{item.name}</button>
+      <button
+        class="schema"
+        onclick={() => (item.kind === 'table' ? openTable(item) : showDdl(item))}
+      >
+        {item.schema}.{item.name}
+      </button>
     {/each}
   {/if}
   <ul>
@@ -210,10 +236,25 @@
         </button>
         {#if open[schema]}
           {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
-            <div class="group">{group.label} ({group.objects.length})</div>
-            {#each group.objects as object (object.kind + object.name)}
-              <ObjectRow {object} readOnly={server.read_only} onaction={onObjectAction} />
-            {/each}
+            {@const expanded = isFolderOpen(folders, schema, group.kind, filter)}
+            <button
+              class="folder"
+              aria-expanded={expanded}
+              onclick={() => (folders[`${schema}/${group.kind}`] = !expanded)}
+            >
+              {expanded ? '▾' : '▸'}
+              {group.label} ({group.objects.length})
+            </button>
+            {#if expanded}
+              {#each group.objects as object (object.kind + object.name)}
+                <ObjectRow
+                  {object}
+                  readOnly={server.read_only}
+                  onaction={onObjectAction}
+                  onopen={openTable}
+                />
+              {/each}
+            {/if}
           {/each}
         {/if}
       </li>
@@ -238,6 +279,19 @@
     {connect}
     onscript={onopenscript}
     onclose={() => (granting = null)}
+  />
+{/if}
+{#if importing}
+  <ImportDialog
+    target={{
+      server_id: server.id,
+      database,
+      schema: importing.object.schema,
+      table: importing.object.name,
+    }}
+    path={importing.path}
+    environment={server.environment}
+    onclose={() => (importing = null)}
   />
 {/if}
 {#if maintaining}
@@ -291,6 +345,19 @@
   }
   .schema:hover {
     background: var(--bg-hover);
+  }
+  .folder {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--size-small);
+    padding: var(--space-1) var(--space-4);
+  }
+  .folder:hover {
+    background: var(--bg-hover);
+    color: var(--cor-texto);
   }
   .group {
     color: var(--text-muted);

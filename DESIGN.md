@@ -49,4 +49,8 @@ Rule: no hex/px/font outside this file and app.css. Change a token here first, t
 
 Compact button (`button.compact`: space 4/12, size.small): secondary actions in a panel's own bar, such as Export and Clear filters above the grid.
 
+Cell editing: an edited, unsaved cell takes --cor-destaque-fundo with a 1px --cor-acao inner border.
+
+Table window: a header with the table name and flat sub-tabs; the selected one has a 2px --accent-primary underline.
+
 Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.

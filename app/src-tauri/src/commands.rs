@@ -29,7 +29,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 use tauri::State;
 
-type Sessions<'a> = State<'a, SessionRegistry<LiveSession>>;
+pub(crate) type Sessions<'a> = State<'a, SessionRegistry<LiveSession>>;
 
 #[tauri::command]
 pub fn list_servers(service: State<'_, ConnectionService>) -> Vec<ServerEntry> {

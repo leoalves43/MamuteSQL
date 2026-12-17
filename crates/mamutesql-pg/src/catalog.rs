@@ -14,12 +14,13 @@ const TYPES: &str = "select t.typname::text, case t.typtype when 'd' then 'domai
      from pg_type t join pg_namespace n on n.oid = t.typnamespace \
      where n.nspname = $1 and (t.typtype in ('d', 'e') or (t.typtype = 'c' and exists \
        (select 1 from pg_class c where c.oid = t.typrelid and c.relkind = 'c'))) order by 1";
+// DISTINCT: overloads share a name, the UI keys rows by it and object_ddl returns every overload.
 const ROUTINES_FROM_11: &str =
-    "select p.proname, case p.prokind when 'p' then 'procedure' else 'function' end \
+    "select distinct p.proname, case p.prokind when 'p' then 'procedure' else 'function' end \
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace \
      where n.nspname = $1 and p.prokind in ('f', 'p') order by 1";
 const FUNCTIONS_BEFORE_11: &str =
-    "select p.proname, 'function' from pg_proc p join pg_namespace n on n.oid = p.pronamespace \
+    "select distinct p.proname, 'function' from pg_proc p join pg_namespace n on n.oid = p.pronamespace \
      where n.nspname = $1 and not p.proisagg order by 1";
 
 pub(crate) fn kind_from_code(code: &str) -> Option<ObjectKind> {

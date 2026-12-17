@@ -1,10 +1,16 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
 import { invoke } from '@tauri-apps/api/core';
-import { save } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
   AiProviderInfo,
   AiReply,
+  EditInfo,
+  TableEdits,
+  TableDataSql,
+  TableField,
+  ImportPreview,
+  ImportRequest,
   AiRequest,
   CatalogObject,
   DuplicateRequest,
@@ -103,6 +109,26 @@ export interface Api {
   /** Native "save as" dialog; null when the user cancels. */
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
   writeSettingsFile(path: string, content: string): Promise<void>;
+  pickImportPath(): Promise<string | null>;
+  importPreview(request: ImportRequest): Promise<ImportPreview>;
+  importRun(importId: string, request: ImportRequest): Promise<number>;
+  importCancel(importId: string): Promise<void>;
+  editInfo(
+    serverId: string,
+    sessionId: string,
+    sql: string,
+    prefix: string,
+    values: Record<string, ParamValue>,
+  ): Promise<EditInfo>;
+  previewEdits(edits: TableEdits): Promise<string[]>;
+  saveEdits(serverId: string, database: string, edits: TableEdits): Promise<void>;
+  tableFields(sessionId: string, schema: string, table: string): Promise<TableField[]>;
+  tableDataSql(
+    schema: string,
+    table: string,
+    key: string[],
+    filter: ResultFilter,
+  ): Promise<TableDataSql>;
 }
 
 const tauriApi: Api = {
@@ -150,6 +176,18 @@ const tauriApi: Api = {
   aiProviders: () => invoke('ai_providers'),
   aiAsk: (sessionId, request) => invoke('ai_ask', { sessionId, request }),
   writeSettingsFile: (path, content) => invoke('write_settings_file', { path, content }),
+  pickImportPath: () =>
+    open({ multiple: false, filters: [{ name: 'CSV, XLSX', extensions: ['csv', 'txt', 'xlsx'] }] }),
+  importPreview: (request) => invoke('import_preview', { request }),
+  importRun: (importId, request) => invoke('import_run', { importId, request }),
+  importCancel: (importId) => invoke('import_cancel', { importId }),
+  editInfo: (serverId, sessionId, sql, prefix, values) =>
+    invoke('edit_info', { serverId, sessionId, sql, prefix, values }),
+  previewEdits: (edits) => invoke('preview_edits', { edits }),
+  saveEdits: (serverId, database, edits) => invoke('save_edits', { serverId, database, edits }),
+  tableFields: (sessionId, schema, table) => invoke('table_fields', { sessionId, schema, table }),
+  tableDataSql: (schema, table, key, filter) =>
+    invoke('table_data_sql', { schema, table, key, filter }),
   pickSavePath: (defaultName, extension) =>
     save({
       defaultPath: defaultName,

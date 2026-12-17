@@ -1,0 +1,182 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import { api } from './api';
+  import { t } from './i18n/index.svelte';
+  import TableData from './TableData.svelte';
+  import TableFields from './TableFields.svelte';
+  import type { QueryTab } from './tabs';
+  import type { Environment, TableField } from './types';
+
+  interface Props {
+    tab: QueryTab;
+    table: { schema: string; name: string };
+    environment: Environment | undefined;
+    readOnly: boolean;
+    active: boolean;
+  }
+  let { tab, table, environment, readOnly, active }: Props = $props();
+  const { schema, name } = untrack(() => table);
+
+  type View = 'fields' | 'ddl' | 'data';
+  const VIEWS: View[] = ['fields', 'ddl', 'data'];
+  const LABELS: Record<View, () => string> = {
+    fields: () => t('tw.fields'),
+    ddl: () => t('tw.ddl'),
+    data: () => t('tw.data'),
+  };
+
+  let view = $state<View>('fields');
+  /** Data is mounted on first visit and kept, so filter and pending edits survive switching. */
+  let dataOpened = $state(false);
+  let fields = $state.raw<TableField[] | null>(null);
+  let fieldsError = $state('');
+  let ddl = $state<string | null>(null);
+  let ddlError = $state('');
+  let copied = $state(false);
+
+  let sessionPromise: Promise<string> | undefined;
+  let fieldsPromise: Promise<TableField[]> | undefined;
+
+  // Failures are forgotten, so the next try asks the server again.
+  function session(): Promise<string> {
+    sessionPromise ??= api.openSession(tab.serverId, tab.database).catch((failure) => {
+      sessionPromise = undefined;
+      throw failure;
+    });
+    return sessionPromise;
+  }
+
+  function loadFields(): Promise<TableField[]> {
+    fieldsPromise ??= session()
+      .then((id) => api.tableFields(id, schema, name))
+      .catch((failure) => {
+        fieldsPromise = undefined;
+        throw failure;
+      });
+    return fieldsPromise;
+  }
+
+  async function keyColumns(): Promise<string[]> {
+    return (await loadFields())
+      .filter((field) => field.key_position !== null)
+      .sort((a, b) => (a.key_position ?? 0) - (b.key_position ?? 0))
+      .map((field) => field.name);
+  }
+
+  async function show(next: View) {
+    view = next;
+    if (next === 'data') dataOpened = true;
+    if (next !== 'ddl' || ddl !== null) return;
+    ddlError = '';
+    try {
+      ddl = (await api.objectDdl(await session(), schema, name, 'table')).sql;
+    } catch (failure) {
+      ddlError = String(failure);
+    }
+  }
+
+  async function copy() {
+    await navigator.clipboard.writeText(ddl ?? '');
+    copied = true;
+  }
+
+  loadFields().then(
+    (loaded) => (fields = loaded),
+    (failure) => (fieldsError = String(failure)),
+  );
+
+  onDestroy(() => {
+    void sessionPromise?.then((id) => api.closeSession(id));
+  });
+</script>
+
+<section class="pane {environment ?? ''}" hidden={!active}>
+  <header>
+    <strong>{schema}.{name}</strong>
+    <div role="tablist">
+      {#each VIEWS as item (item)}
+        <button role="tab" aria-selected={view === item} onclick={() => show(item)}>
+          {LABELS[item]()}
+        </button>
+      {/each}
+    </div>
+    {#if readOnly}<span class="muted">{t('q.readOnly')}</span>{/if}
+  </header>
+
+  {#if view === 'fields'}
+    {#if fieldsError}<pre class="failure">{fieldsError}</pre>
+    {:else if fields}<TableFields {fields} />
+    {:else}<p class="muted">{t('tw.loading')}</p>{/if}
+  {:else if view === 'ddl'}
+    {#if ddlError}<pre class="failure">{ddlError}</pre>
+    {:else if ddl !== null}
+      <div>
+        <button class="compact" onclick={copy}>{copied ? t('tw.copied') : t('tw.copy')}</button>
+      </div>
+      <pre class="ddl">{ddl}</pre>
+    {:else}<p class="muted">{t('tw.loading')}</p>{/if}
+  {/if}
+  {#if dataOpened}
+    <div class="data" hidden={view !== 'data'}>
+      <TableData
+        serverId={tab.serverId}
+        database={tab.database}
+        {schema}
+        table={name}
+        {session}
+        key={keyColumns}
+      />
+    </div>
+  {/if}
+</section>
+
+<style>
+  .pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .pane[hidden],
+  .data[hidden] {
+    display: none;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  [role='tab'] {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+  }
+  [role='tab'][aria-selected='true'] {
+    border-bottom-color: var(--accent-primary);
+  }
+  .data {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .ddl {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-3);
+    font-family: var(--font-code);
+    font-size: var(--size-small);
+    user-select: text;
+  }
+  .failure {
+    margin: 0;
+    padding: var(--space-3);
+    color: var(--cor-erro);
+    white-space: pre-wrap;
+  }
+</style>

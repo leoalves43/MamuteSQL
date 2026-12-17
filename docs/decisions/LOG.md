@@ -58,3 +58,7 @@
 2026-12-16 | Tagged v1.0.0; draft published by owner request 2026-12-16 | Windows installer untested on real hardware, unsigned | -
 2026-12-16 | Result filter runs on the server: statement wrapped in SELECT * FROM (...) WHERE; run_query/export_query take an optional filter, QueryOutcome carries filter_refusal | covers rows beyond the 50k cap (owner asked DBeaver-like box) | grid text search (AC9 filter part)
 2026-12-17 | Popups opened from the grid header render on body (floating.ts); Export lives in the result bar, not the query toolbar | WebKitGTK clips fixed elements inside the sticky header; owner request | -
+2026-12-17 | Data import (CSV/XLSX) and result cell editing enter the next release | owner request | v2 backlog: data import
+2026-12-17 | A result that reads a table twice is not editable (checked with EXPLAIN); old values are compared with format('%s', col); saves use a session of their own | self-joins mix rows; ::text differs from the grid text; never commit the tab's transaction | -
+2026-12-17 | Schema categories are folders, closed by default; a search opens them all | owner asked for easier browsing | -
+2026-12-17 | Table window data is one statement with the filter inside and ORDER BY key DESC LIMIT 1001; export drops the limit; table tabs are not restored | filter must search the whole table; spec 006 | single click on a table opening its DDL

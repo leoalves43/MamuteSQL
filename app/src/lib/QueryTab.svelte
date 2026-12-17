@@ -1,12 +1,16 @@
 <script lang="ts">
   import { t } from './i18n/index.svelte';
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { api } from './api';
   import { createEditor, type EditorHandle } from './editor';
   import AiPanel from './AiPanel.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import { CellEdits } from './cellEdits.svelte';
+  import EditBar from './EditBar.svelte';
+  import { tabEditBackend } from './tabEditBackend';
   import ExportDialog from './ExportDialog.svelte';
-  import { buildFormat, defaultFileName, type ExportChoice } from './exportFormat';
+  import type { ExportChoice } from './exportFormat';
+  import { exportRun } from './exportRun';
   import ParamsDialog from './ParamsDialog.svelte';
   import { describeFinding } from './risks';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -21,7 +25,6 @@
   import type { LogEntry } from './queryLog';
   import OutcomeView from './OutcomeView.svelte';
   import { AiAssistant } from './aiAssistant.svelte';
-  import { isEmptyFilter } from './resultFilter';
   import { ResultFiltering } from './resultFiltering.svelte';
   import ScriptPane from './ScriptPane.svelte';
   import { explainSql, parsePlan, type Plan, type PlanMode } from './planTree';
@@ -54,6 +57,7 @@
   let searchPath = $state<string[]>([]);
   let allSchemas = $state<string[]>([]);
 
+  type Run = { sql: string; values: Record<string, ParamValue> };
   let running = $state(false);
   let error = $state('');
   let outcome = $state<QueryOutcome | null>(null);
@@ -61,29 +65,48 @@
   let asking = $state<{ sql: string; names: string[] } | null>(null);
   let lastValues = $state<Record<string, ParamValue>>({});
   // The statement behind the visible result: export runs it again to get every row.
-  let lastRun = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
+  let lastRun = $state<Run | null>(null);
   let planMode = $state<PlanMode | null>(null);
   let scriptMode = $state(false);
   let scriptActive = $state(false);
   let scriptPane = $state<ScriptPane>();
   let plan = $state<Plan | null>(null);
-  let analyzing = $state<{ sql: string; values: Record<string, ParamValue> } | null>(null);
+  let analyzing = $state<Run | null>(null);
   let exporting = $state(false);
   let exported = $state<{ rows: number; path: string } | null>(null);
-  let confirming = $state<{
-    sql: string;
-    values: Record<string, ParamValue>;
-    findings: Finding[];
-  } | null>(null);
+  let confirming = $state<(Run & { findings: Finding[] }) | null>(null);
 
   const filtering = new ResultFiltering(runFiltered);
   const ai = new AiAssistant();
+  const edits = new CellEdits(
+    tabEditBackend(api, {
+      serverId: untrack(() => tab.serverId),
+      database: untrack(() => tab.database),
+      prefix: untrack(() => prefix),
+      session: () => connect(),
+      lastRun: lastRunOrFail,
+      reload: () => reloadResult(),
+    }),
+    (waiting) => (filtering.locked = waiting),
+  );
   let current = $derived(filtering.set ?? outcome?.sets[shownSet]);
   let busy = $derived(running || filtering.busy);
 
+  function lastRunOrFail() {
+    if (!lastRun) throw new Error('expected a previous run, got none');
+    return lastRun;
+  }
+
   async function runFiltered(filter: ResultFilter): Promise<QueryOutcome> {
-    if (!lastRun) throw new Error('expected a previous run to filter, got none');
-    return api.runQuery(await connect(), lastRun.sql, prefix, lastRun.values, filter);
+    const run = lastRunOrFail();
+    return api.runQuery(await connect(), run.sql, prefix, run.values, filter);
+  }
+
+  /** After saving edits: the rows as the server now has them, under the same filter. */
+  async function reloadResult() {
+    const run = lastRunOrFail();
+    outcome = await api.runQuery(await connect(), run.sql, prefix, run.values);
+    await filtering.apply(filtering.applied);
   }
 
   onMount(() => {
@@ -200,6 +223,7 @@
     outcome = null;
     plan = null;
     scriptActive = true;
+    edits.reset();
     filtering.reset();
     await tick();
     try {
@@ -218,6 +242,7 @@
     running = true;
     error = '';
     // Before the run: a failed one must not leave old filtered rows on screen or exportable.
+    edits.reset();
     filtering.reset();
     const startedAt = Date.now();
     let ok = true;
@@ -250,23 +275,17 @@
     exporting = false;
     if (!lastRun) return;
     try {
-      // Exporting re-executes the statement, so refuse anything that would change data twice.
-      if ((await api.checkSql(lastRun.sql)).length > 0) {
-        throw t('q.exportRerun');
-      }
-      const path = await api.pickSavePath(defaultFileName(choice.kind, tab.title), choice.kind);
-      if (!path) return;
-      const id = await connect();
-      const summary = await api.exportQuery(
-        id,
-        lastRun.sql,
+      const summary = await exportRun(api, {
+        session: connect,
+        sql: lastRun.sql,
         prefix,
-        lastRun.values,
-        buildFormat(choice),
-        path,
-        isEmptyFilter(filtering.applied) ? undefined : filtering.applied,
-      );
-      exported = { rows: summary.rows, path: summary.path };
+        values: lastRun.values,
+        filter: filtering.applied,
+        title: tab.title,
+        choice,
+        rerunRefusal: t('q.exportRerun'),
+      });
+      if (summary) exported = { rows: summary.rows, path: summary.path };
     } catch (failure) {
       exported = null;
       error = String(failure);
@@ -356,6 +375,7 @@
           {shownSet}
           {filtering}
           actions={resultActions}
+          {edits}
           onshow={(index) => (shownSet = index)}
         />
       {/if}
@@ -364,6 +384,7 @@
 </section>
 
 {#snippet resultActions()}
+  <EditBar {edits} />
   <button class="compact" onclick={() => (exporting = true)} disabled={busy}>
     {t('q.export')}
   </button>

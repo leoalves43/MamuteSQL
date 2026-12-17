@@ -14,6 +14,8 @@ export class ResultFiltering {
   set = $state.raw<ResultSet | null>(null);
   error = $state('');
   busy = $state(false);
+  /** Set while cells have unsaved edits: other rows would hide them. */
+  locked = $state(false);
 
   constructor(private readonly run: (filter: ResultFilter) => Promise<QueryOutcome>) {}
 
@@ -27,7 +29,7 @@ export class ResultFiltering {
 
   /** On failure the previous rows and the typed text stay. */
   async apply(filter: ResultFilter): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || this.locked) return;
     this.busy = true;
     try {
       this.set = isEmptyFilter(filter) ? null : ((await this.run(filter)).sets[0] ?? null);

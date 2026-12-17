@@ -281,3 +281,77 @@ export interface PreparedTransaction {
   database: string;
   prepared_at: string;
 }
+
+export interface ImportTarget {
+  server_id: string;
+  database: string;
+  schema: string;
+  table: string;
+}
+
+export interface ImportRequest extends ImportTarget {
+  path: string;
+  sheet?: string;
+  delimiter?: string;
+  quote?: string;
+  encoding?: 'utf8' | 'windows1252';
+  has_header: boolean;
+  skip_lines: number;
+  format: { date_order: 'day_month_year' | 'iso'; decimal: string; null_text: string };
+  mapping: (string | null)[] | null;
+}
+
+export interface ImportPreview {
+  sheets: string[];
+  delimiter: string | null;
+  encoding: 'utf8' | 'windows1252' | null;
+  columns: { name: string; type_name: string; required: boolean }[];
+  headers: string[];
+  mapping: (string | null)[];
+  targets: string[];
+  rows: (string | null)[][];
+  total_rows: number;
+  problems: string[];
+}
+
+export interface EditInfo {
+  schema: string;
+  table: string;
+  columns: { name: string | null; editable: boolean; key: boolean }[];
+  indexed_key: boolean;
+  refusal: string | null;
+}
+
+export interface ColumnValue {
+  column: string;
+  value: string | null;
+}
+
+export interface RowEdit {
+  key: ColumnValue[];
+  changes: { column: string; old: string | null; new: string | null }[];
+}
+
+export interface TableEdits {
+  schema: string;
+  table: string;
+  indexed_key: boolean;
+  rows: RowEdit[];
+}
+
+export interface TableField {
+  name: string;
+  type_name: string;
+  nullable: boolean;
+  default: string | null;
+  /** 1-based position in the primary key. */
+  key_position: number | null;
+  comment: string | null;
+}
+
+export interface TableDataSql {
+  /** At most one row more than the screen shows. */
+  shown: string;
+  /** Every matching row. */
+  all: string;
+}

@@ -1,8 +1,12 @@
 //! Needs a live server. Run via `scripts/test-integration.sh` (Docker, PG 9.6 and 17).
 use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
+use mamutesql_core::import_plan::ImportPlan;
 use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
+use mamutesql_core::row_edit::{update_statement, CellChange, ColumnValue, RowEdit};
+use mamutesql_core::table_data::table_data;
 use mamutesql_pg::PgSession;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -896,4 +900,322 @@ async fn result_filter_runs_on_the_whole_result() {
         .run(&rows(typed, r#"{"condition":"nope = 1"}"#))
         .await
         .is_err());
+}
+
+/// Regression: two rows with one name broke the sidebar list (Svelte each_key_duplicate).
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn overloaded_functions_are_listed_and_found_once() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t29_overload cascade; create schema t29_overload; \
+             create function t29_overload.total_t29(a int) returns int language sql as 'select a'; \
+             create function t29_overload.total_t29(a text) returns text language sql as 'select a';",
+        )
+        .await
+        .unwrap();
+    let objects = session.list_objects("t29_overload").await.unwrap();
+    assert_eq!(objects.len(), 1, "{objects:?}");
+    let hits = session.search_metadata("total_t29", 10).await.unwrap();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    let ddl = session
+        .object_ddl("t29_overload", "total_t29", ObjectKind::Function)
+        .await
+        .unwrap();
+    assert_eq!(ddl.sql.matches("CREATE OR REPLACE FUNCTION").count(), 2);
+}
+
+fn plan_of(targets: &[&str], rows: &[&[Option<&str>]]) -> ImportPlan {
+    ImportPlan {
+        targets: targets.iter().map(|name| name.to_string()).collect(),
+        rows: rows
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let values = row.iter().map(|value| value.map(str::to_string));
+                (index as u64 + 2, values.collect())
+            })
+            .collect(),
+        ..ImportPlan::default()
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn import_is_all_or_nothing_and_names_the_file_line() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t30_import cascade; create schema t30_import; \
+             create table t30_import.t(id serial primary key, n int not null, note text, \
+             d date default '2000-01-01');",
+        )
+        .await
+        .unwrap();
+    let columns = session.import_columns("t30_import", "t").await.unwrap();
+    let required: Vec<&str> = columns
+        .iter()
+        .filter(|column| column.required)
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(required, ["n"]);
+    let go = AtomicBool::new(false);
+    let good = plan_of(
+        &["n", "note"],
+        &[&[Some("1"), Some("a\tb\\\nc ção")], &[Some("2"), None]],
+    );
+    assert_eq!(
+        session
+            .import_rows("t30_import", "t", &good, &go)
+            .await
+            .unwrap(),
+        2
+    );
+    let stored = session
+        .run("select note from t30_import.t order by n")
+        .await
+        .unwrap();
+    assert_eq!(stored[0].rows[0][0].as_deref(), Some("a\tb\\\nc ção"));
+    assert_eq!(stored[0].rows[1][0], None);
+
+    let bad = plan_of(&["n"], &[&[Some("3")], &[Some("x")]]);
+    let error = session
+        .import_rows("t30_import", "t", &bad, &go)
+        .await
+        .unwrap_err();
+    assert!(error.reason.starts_with("file line 3:"), "{}", error.reason);
+    assert!(
+        error.reason.contains("column n") && !error.reason.contains("line 2"),
+        "{}",
+        error.reason
+    );
+    let stop = AtomicBool::new(true);
+    let error = session
+        .import_rows("t30_import", "t", &good, &stop)
+        .await
+        .unwrap_err();
+    assert!(error.reason.contains("cancelled"), "{}", error.reason);
+    let count = session
+        .run("select count(*) from t30_import.t")
+        .await
+        .unwrap();
+    assert_eq!(count[0].rows[0][0].as_deref(), Some("2"));
+}
+
+fn value(column: &str, value: Option<&str>) -> ColumnValue {
+    ColumnValue {
+        column: column.into(),
+        value: value.map(str::to_string),
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn result_columns_are_traced_to_their_table_and_key() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t31_info cascade; create schema t31_info; set search_path = t31_info; \
+             create table t31_info.p(id int primary key, name text); \
+             create table t31_info.u(code text not null unique, note text); \
+             create table t31_info.k(a int, b text); create view t31_info.v as select * from t31_info.p;",
+        )
+        .await
+        .unwrap();
+    let info = session
+        .edit_info("select name as apelido, id, 1 + 1 as two from t31_info.p order by 1;")
+        .await
+        .unwrap();
+    assert_eq!((info.table.as_str(), info.indexed_key), ("p", true));
+    let names: Vec<Option<&str>> = info.columns.iter().map(|c| c.name.as_deref()).collect();
+    assert_eq!(names, [Some("name"), Some("id"), None]);
+    let editable: Vec<bool> = info.columns.iter().map(|c| c.editable).collect();
+    assert_eq!(editable, [true, false, false]);
+
+    let unique = session.edit_info("select * from t31_info.u").await.unwrap();
+    assert!(unique.indexed_key && unique.columns[0].key);
+    let none = session.edit_info("select * from t31_info.k").await.unwrap();
+    assert!(!none.indexed_key && none.refusal.is_none() && none.columns[0].editable);
+
+    for (sql, why) in [
+        ("select name from t31_info.p", "primary key (id)"),
+        (
+            "select p.id, u.note from t31_info.p, t31_info.u",
+            "exactly one table",
+        ),
+        (
+            "select a.id, b.name from t31_info.p a join t31_info.p b on a.id <> b.id",
+            "more than once",
+        ),
+        ("select * from t31_info.v", "is not a table"),
+        ("select 1", "exactly one table"),
+        ("show search_path", ""),
+    ] {
+        let info = session.edit_info(sql).await.unwrap();
+        let refusal = info.refusal.unwrap_or_default();
+        assert!(
+            !refusal.is_empty() && refusal.contains(why),
+            "{sql}: {refusal}"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn saving_edits_is_all_or_nothing_and_never_overwrites_a_changed_row() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t32_save cascade; create schema t32_save; \
+             create table t32_save.t(id int primary key, ok bool, c char(4), f float8, n numeric(8,2), \
+             ts timestamptz, note text); \
+             insert into t32_save.t values (1, true, 'ab', 0.1, 1.50, '2026-12-17 10:00+00', E'a\\\\b'), \
+             (2, false, null, null, null, null, '');",
+        )
+        .await
+        .unwrap();
+    let shown = session
+        .run("select * from t32_save.t order by id")
+        .await
+        .unwrap();
+    // Every old value exactly as the grid got it, whatever its type.
+    let change = |row: usize, column: &str, index: usize, new: Option<&str>| {
+        let old = shown[0].rows[row][index].clone();
+        RowEdit {
+            key: vec![value("id", shown[0].rows[row][0].as_deref())],
+            changes: vec![CellChange {
+                column: column.into(),
+                old,
+                new: new.map(str::to_string),
+            }],
+        }
+    };
+    let sql = |edit: &RowEdit| update_statement("t32_save", "t", edit, true).unwrap();
+    let edits = [
+        change(0, "ok", 1, Some("f")),
+        change(0, "c", 2, Some("cd")),
+        change(0, "f", 3, Some("0.2")),
+        change(0, "n", 4, Some("2.5")),
+        change(0, "ts", 5, None),
+        change(0, "note", 6, Some("o'k")),
+        change(1, "note", 6, None),
+    ];
+    let statements: Vec<String> = edits.iter().map(sql).collect();
+    session.apply_edits(&statements).await.unwrap();
+
+    // The first statement is fine, the second still expects the old text: nothing may stick.
+    let stale = [
+        sql(&RowEdit {
+            key: vec![value("id", Some("2"))],
+            changes: vec![CellChange {
+                column: "c".into(),
+                old: None,
+                new: Some("zz".into()),
+            }],
+        }),
+        sql(&change(0, "note", 6, Some("lost"))),
+    ];
+    let error = session.apply_edits(&stale).await.unwrap_err();
+    assert!(
+        error.reason.contains("edited row 2") && error.reason.contains("matched 0"),
+        "{error}"
+    );
+    let broken = ["update t32_save.t set f = 'x' where id = 1".to_string()];
+    assert!(session
+        .apply_edits(&broken)
+        .await
+        .unwrap_err()
+        .reason
+        .contains("Nothing was saved"));
+    let after = session
+        .run("select c, note from t32_save.t order by id")
+        .await
+        .unwrap();
+    assert_eq!(
+        after[0].rows[0],
+        [Some("cd  ".to_string()), Some("o'k".to_string())]
+    );
+    assert_eq!(after[0].rows[1], [None, None]);
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn a_big_import_loads_and_cancelling_midway_writes_nothing() {
+    let session = Arc::new(PgSession::connect(&docker_params()).await.unwrap());
+    session
+        .run(
+            "drop schema if exists t33_big cascade; create schema t33_big; \
+             create table t33_big.t(n int); create table t33_big.slow(n int); \
+             create function t33_big.nap() returns trigger language plpgsql as \
+             'begin perform pg_sleep(30); return new; end'; \
+             create trigger nap before insert on t33_big.slow for each row \
+             execute procedure t33_big.nap();",
+        )
+        .await
+        .unwrap();
+    let mut plan = plan_of(&["n"], &[]);
+    plan.rows = (0..100_000u64)
+        .map(|n| (n + 2, vec![Some(n.to_string())]))
+        .collect();
+    let go = AtomicBool::new(false);
+    assert_eq!(
+        session
+            .import_rows("t33_big", "t", &plan, &go)
+            .await
+            .unwrap(),
+        100_000
+    );
+
+    let worker = session.clone();
+    let task = tokio::spawn(async move {
+        let go = AtomicBool::new(false);
+        worker.import_rows("t33_big", "slow", &plan, &go).await
+    });
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    session.cancel().await.unwrap();
+    let error = task.await.unwrap().unwrap_err();
+    assert!(error.reason.contains("cancel"), "{}", error.reason);
+    let count = session
+        .run("select count(*) from t33_big.slow")
+        .await
+        .unwrap();
+    assert_eq!(count[0].rows[0][0].as_deref(), Some("0"));
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn table_fields_describe_columns_and_the_data_statement_reads_newest_first() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t40_win cascade; create schema t40_win; \
+             create table t40_win.\"T\"(a int, b serial, \"Nome\" text not null default 'x', \
+             primary key (b, a)); \
+             comment on column t40_win.\"T\".\"Nome\" is 'o nome'; \
+             insert into t40_win.\"T\"(a, \"Nome\") select 1, 'n' || g from generate_series(1, 1200) g;",
+        )
+        .await
+        .unwrap();
+    let fields = session.table_fields("t40_win", "T").await.unwrap();
+    let keys: Vec<Option<i32>> = fields.iter().map(|f| f.key_position).collect();
+    assert_eq!(keys, vec![Some(2), Some(1), None]);
+    assert_eq!(fields[2].comment.as_deref(), Some("o nome"));
+    assert!(!fields[2].nullable && fields[1].default.as_deref().unwrap().starts_with("nextval"));
+
+    let filter = ResultFilter {
+        condition: "b <= 1100".into(),
+        columns: vec![],
+    };
+    let data = table_data("t40_win", "T", &["b".into(), "a".into()], &filter).unwrap();
+    let rows = session.run(&data.shown).await.unwrap().remove(0).rows;
+    assert_eq!(rows.len(), 1001);
+    assert_eq!(rows[0][1].as_deref(), Some("1100"));
+    assert!(session
+        .edit_info(&data.shown)
+        .await
+        .unwrap()
+        .refusal
+        .is_none());
+    assert!(session.table_fields("t40_win", "missing").await.is_err());
 }

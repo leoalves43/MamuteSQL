@@ -188,6 +188,59 @@ export const mockApi: Api = {
     return { rows: BIG_ROWS, path };
   },
   async writeSettingsFile(): Promise<void> {},
+  async editInfo() {
+    return {
+      schema: 'geo',
+      table: 'lotes',
+      columns: [
+        { name: 'id', editable: false, key: true },
+        { name: 'name', editable: true, key: false },
+      ],
+      indexed_key: true,
+      refusal: null,
+    };
+  },
+  async previewEdits(edits) {
+    return edits.rows.map((row) => `update "geo"."lotes" set "name" = '${row.changes[0]?.new}'`);
+  },
+  async saveEdits() {},
+  async tableFields() {
+    const field = { nullable: true, default: null, key_position: null, comment: null };
+    return [
+      { ...field, name: 'id', type_name: 'integer', nullable: false, key_position: 1 },
+      { ...field, name: 'name', type_name: 'text', comment: 'demo' },
+    ];
+  },
+  async tableDataSql(schema, table) {
+    const all = `select * from ${schema}.${table}`;
+    return { shown: `${all} limit 1001`, all };
+  },
+  async pickImportPath() {
+    return '/tmp/pessoas.csv';
+  },
+  async importPreview(request) {
+    const columns = [
+      { name: 'id', type_name: 'integer', required: true },
+      { name: 'nome', type_name: 'text', required: false },
+    ];
+    const mapping = request.mapping ?? ['id', 'nome'];
+    return {
+      sheets: [],
+      delimiter: request.delimiter ?? ';',
+      encoding: request.encoding ?? 'utf8',
+      columns,
+      headers: ['id', 'nome'],
+      mapping,
+      targets: mapping.filter((name): name is string => name !== null),
+      rows: [['1', 'ana'].filter((_, i) => mapping[i]), ['2', 'joão'].filter((_, i) => mapping[i])],
+      total_rows: 2,
+      problems: mapping[0] === 'id' ? [] : ['required column id is not mapped'],
+    };
+  },
+  async importRun() {
+    return 2;
+  },
+  async importCancel() {},
   async pickSavePath(defaultName): Promise<string | null> {
     return `/tmp/${defaultName}`;
   },

@@ -12,6 +12,7 @@ import {
   setSql,
   type QueryTab,
   type TabsState,
+  findTableTab,
 } from './tabs';
 
 const tab = (id: string): QueryTab => ({ id, title: id, sql: '', serverId: 's', database: 'd' });
@@ -83,5 +84,18 @@ describe('findTabFor', () => {
     expect(findTabFor(state, 's1', 'geo')?.id).toBe('a');
     expect(findTabFor(state, 's2', 'geo')?.id).toBe('c');
     expect(findTabFor(state, 's1', 'other')).toBeUndefined();
+  });
+});
+
+describe('table windows', () => {
+  const query = { id: 'q', title: 'geo', sql: '', serverId: 's', database: 'd' };
+  const table = { ...query, id: 't', table: { schema: 'geo', name: 'lotes' } };
+  const state = addTab(addTab(emptyTabs, table), query);
+
+  it('are found by their table, never taken for the query tab, and not restored', () => {
+    expect(findTableTab(state, 's', 'd', 'geo', 'lotes')?.id).toBe('t');
+    expect(findTableTab(state, 's', 'd', 'geo', 'other')).toBeUndefined();
+    expect(findTabFor(state, 's', 'd')?.id).toBe('q');
+    expect(deserializeTabs(serializeTabs(state)).tabs).toEqual([query]);
   });
 });
