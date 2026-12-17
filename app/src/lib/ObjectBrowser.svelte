@@ -22,7 +22,7 @@
     touchRecent,
     type RecentObject,
   } from './recentObjects';
-  import { groupObjects, hasDdl } from './objects';
+  import { groupObjects, hasDdl, isFolderOpen } from './objects';
   import type {
     CatalogObject,
     DuplicateRequest,
@@ -44,6 +44,8 @@
   let schemas = $state<string[]>([]);
   let loaded = $state<Record<string, CatalogObject[]>>({});
   let open = $state<Record<string, boolean>>({});
+  /** Category folders the user expanded, by `schema/kind`. */
+  let folders = $state<Record<string, boolean>>({});
   let filter = $state('');
   let duplicating = $state<CatalogObject | null>(null);
   let editing = $state<TableDef | null>(null);
@@ -223,10 +225,20 @@
         </button>
         {#if open[schema]}
           {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
-            <div class="group">{group.label} ({group.objects.length})</div>
-            {#each group.objects as object (object.kind + object.name)}
-              <ObjectRow {object} readOnly={server.read_only} onaction={onObjectAction} />
-            {/each}
+            {@const expanded = isFolderOpen(folders, schema, group.kind, filter)}
+            <button
+              class="folder"
+              aria-expanded={expanded}
+              onclick={() => (folders[`${schema}/${group.kind}`] = !expanded)}
+            >
+              {expanded ? '▾' : '▸'}
+              {group.label} ({group.objects.length})
+            </button>
+            {#if expanded}
+              {#each group.objects as object (object.kind + object.name)}
+                <ObjectRow {object} readOnly={server.read_only} onaction={onObjectAction} />
+              {/each}
+            {/if}
           {/each}
         {/if}
       </li>
@@ -317,6 +329,19 @@
   }
   .schema:hover {
     background: var(--bg-hover);
+  }
+  .folder {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--size-small);
+    padding: var(--space-1) var(--space-4);
+  }
+  .folder:hover {
+    background: var(--bg-hover);
+    color: var(--cor-texto);
   }
   .group {
     color: var(--text-muted);

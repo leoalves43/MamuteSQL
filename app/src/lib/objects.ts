@@ -48,3 +48,18 @@ export function validateDuplicate(request: DuplicateRequest): string[] {
   }
   return [];
 }
+
+/**
+ * Whether a category folder of a schema shows its objects. A search opens every folder, so that
+ * matches are never hidden.
+ *
+ * `isFolderOpen({ 'geo/table': true }, 'geo', 'table', '') // true`
+ */
+export function isFolderOpen(
+  opened: Record<string, boolean>,
+  schema: string,
+  kind: ObjectKind,
+  filter: string,
+): boolean {
+  return filter.trim() !== '' || !!opened[`${schema}/${kind}`];
+}
