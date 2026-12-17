@@ -58,3 +58,4 @@
 2026-12-16 | Tagged v1.0.0; draft published by owner request 2026-12-16 | Windows installer untested on real hardware, unsigned | -
 2026-12-16 | Result filter runs on the server: statement wrapped in SELECT * FROM (...) WHERE; run_query/export_query take an optional filter, QueryOutcome carries filter_refusal | covers rows beyond the 50k cap (owner asked DBeaver-like box) | grid text search (AC9 filter part)
 2026-12-17 | Popups opened from the grid header render on body (floating.ts); Export lives in the result bar, not the query toolbar | WebKitGTK clips fixed elements inside the sticky header; owner request | -
+2026-12-17 | Data import (CSV/XLSX) and result cell editing enter the next release | owner request | v2 backlog: data import
