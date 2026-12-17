@@ -2181,6 +2181,8 @@ dependencies = [
 name = "mamutesql-pg"
 version = "1.0.0"
 dependencies = [
+ "bytes",
+ "futures-util",
  "mamutesql-core",
  "rustls",
  "serde_json",

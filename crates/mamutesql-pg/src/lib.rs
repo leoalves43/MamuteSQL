@@ -2,6 +2,7 @@
 mod catalog;
 mod definition;
 mod dependencies;
+mod import;
 mod instance;
 mod results;
 mod roles;

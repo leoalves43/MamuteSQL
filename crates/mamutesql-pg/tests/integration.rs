@@ -1,8 +1,10 @@
 //! Needs a live server. Run via `scripts/test-integration.sh` (Docker, PG 9.6 and 17).
 use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
+use mamutesql_core::import_plan::ImportPlan;
 use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
 use mamutesql_pg::PgSession;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -920,4 +922,76 @@ async fn overloaded_functions_are_listed_and_found_once() {
         .await
         .unwrap();
     assert_eq!(ddl.sql.matches("CREATE OR REPLACE FUNCTION").count(), 2);
+}
+
+fn plan_of(targets: &[&str], rows: &[&[Option<&str>]]) -> ImportPlan {
+    ImportPlan {
+        targets: targets.iter().map(|name| name.to_string()).collect(),
+        rows: rows
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let values = row.iter().map(|value| value.map(str::to_string));
+                (index as u64 + 2, values.collect())
+            })
+            .collect(),
+        ..ImportPlan::default()
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn import_is_all_or_nothing_and_names_the_file_line() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t30_import cascade; create schema t30_import; \
+             create table t30_import.t(id serial primary key, n int not null, note text, \
+             d date default '2000-01-01');",
+        )
+        .await
+        .unwrap();
+    let columns = session.import_columns("t30_import", "t").await.unwrap();
+    let required: Vec<&str> = columns
+        .iter()
+        .filter(|column| column.required)
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(required, ["n"]);
+    let go = AtomicBool::new(false);
+    let good = plan_of(
+        &["n", "note"],
+        &[&[Some("1"), Some("a\tb\\\nc ção")], &[Some("2"), None]],
+    );
+    assert_eq!(
+        session
+            .import_rows("t30_import", "t", &good, &go)
+            .await
+            .unwrap(),
+        2
+    );
+    let stored = session
+        .run("select note from t30_import.t order by n")
+        .await
+        .unwrap();
+    assert_eq!(stored[0].rows[0][0].as_deref(), Some("a\tb\\\nc ção"));
+    assert_eq!(stored[0].rows[1][0], None);
+
+    let bad = plan_of(&["n"], &[&[Some("3")], &[Some("x")]]);
+    let error = session
+        .import_rows("t30_import", "t", &bad, &go)
+        .await
+        .unwrap_err();
+    assert!(error.reason.starts_with("file line 3:"), "{}", error.reason);
+    let stop = AtomicBool::new(true);
+    let error = session
+        .import_rows("t30_import", "t", &good, &stop)
+        .await
+        .unwrap_err();
+    assert!(error.reason.contains("cancelled"), "{}", error.reason);
+    let count = session
+        .run("select count(*) from t30_import.t")
+        .await
+        .unwrap();
+    assert_eq!(count[0].rows[0][0].as_deref(), Some("2"));
 }
