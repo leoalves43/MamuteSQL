@@ -30,7 +30,7 @@ pub fn copy_view(body: &str, materialized: bool, old_name: &str, target: (&str, 
 }
 
 /// Every way `pg_get_functiondef` may spell `schema.name`: it quotes only when it has to.
-fn spellings(schema: &str, name: &str) -> Vec<String> {
+pub(crate) fn spellings(schema: &str, name: &str) -> Vec<String> {
     let both = |part: &str| [part.to_string(), quote_identifier(part)];
     let names = both(name);
     both(schema)

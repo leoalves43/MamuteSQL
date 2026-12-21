@@ -4,6 +4,7 @@ use crate::service::ConnectionService;
 use crate::sessions::SessionRegistry;
 use mamutesql_core::ddl::Script;
 use mamutesql_core::driver::ObjectKind;
+use mamutesql_core::trigger_sql::{trigger_change_sql, TriggerChange, TriggerInfo};
 use mamutesql_pg::{ObjectChange, ObjectRequest};
 use tauri::State;
 
@@ -88,6 +89,49 @@ pub async fn apply_object_change(
         };
         format!("{error}{hint}")
     })
+}
+
+#[tauri::command]
+pub async fn table_triggers(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    name: String,
+) -> Result<Vec<TriggerInfo>, String> {
+    sessions
+        .get(&session_id)?
+        .table_triggers(&schema, &name)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// The statements confirming would run.
+#[tauri::command]
+pub fn trigger_change_script(
+    schema: String,
+    table: String,
+    change: TriggerChange,
+) -> Result<String, String> {
+    trigger_change_sql(&schema, &table, &change)
+}
+
+#[tauri::command]
+pub async fn apply_trigger_change(
+    service: State<'_, ConnectionService>,
+    server_id: String,
+    database: String,
+    schema: String,
+    table: String,
+    change: TriggerChange,
+) -> Result<(), String> {
+    refuse_read_only(&service, &server_id)?;
+    let sql = trigger_change_sql(&schema, &table, &change)?;
+    let params = service.params_for_server(&server_id, &database)?;
+    let session = live::connect(params, service.ssh_for_server(&server_id)).await?;
+    session
+        .apply_script(&sql)
+        .await
+        .map_err(|error| format!("{error} Nothing was changed."))
 }
 
 #[cfg(test)]

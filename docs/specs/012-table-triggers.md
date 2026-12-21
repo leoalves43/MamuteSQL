@@ -1,4 +1,4 @@
-# Spec 012 — Table triggers. Status: draft, awaiting owner approval
+# Spec 012 — Table triggers. Status: approved by owner 2026-12-21
 
 ## Intent
 See and manage a table's triggers without writing the whole statement from memory.

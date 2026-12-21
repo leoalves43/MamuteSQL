@@ -7,6 +7,7 @@ use mamutesql_core::ddl::{
     IndexDef, Script, TableDef,
 };
 use mamutesql_core::driver::{DriverError, ObjectKind};
+use mamutesql_core::trigger_sql::trigger_statements;
 use tokio_postgres::Row;
 
 const TABLE_OID: &str =
@@ -115,7 +116,7 @@ impl PgSession {
         kind: ObjectKind,
     ) -> Result<Script, DriverError> {
         match kind {
-            ObjectKind::Table => Ok(table_ddl(&self.table_definition(schema, name).await?)),
+            ObjectKind::Table => self.table_script(schema, name).await,
             ObjectKind::View | ObjectKind::MaterializedView => self.view_ddl(schema, name).await,
             ObjectKind::Function | ObjectKind::Procedure => self.routine_ddl(schema, name).await,
             ObjectKind::ForeignTable => Err(DriverError {
@@ -124,6 +125,16 @@ impl PgSession {
             }),
             other => self.type_or_sequence_ddl(schema, name, other).await,
         }
+    }
+
+    /// The CREATE TABLE script followed by the table's triggers.
+    async fn table_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+        let mut script = table_ddl(&self.table_definition(schema, name).await?);
+        let triggers = self.table_triggers(schema, name).await?;
+        script
+            .sql
+            .push_str(&trigger_statements(schema, name, &triggers));
+        Ok(script)
     }
 
     /// The script that copies `schema.name` to `target_schema.new_name`. Nothing is executed.

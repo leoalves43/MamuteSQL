@@ -21,4 +21,5 @@ pub mod safety;
 pub mod script;
 pub mod secrets;
 pub mod table_data;
+pub mod trigger_sql;
 pub mod typedef;

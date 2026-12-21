@@ -14,6 +14,7 @@ mod search_path;
 mod session;
 mod table;
 mod tls;
+mod triggers;
 mod typedef;
 mod version;
 

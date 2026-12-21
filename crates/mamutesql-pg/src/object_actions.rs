@@ -4,6 +4,7 @@ use mamutesql_core::ddl::{DuplicateOptions, Script};
 use mamutesql_core::driver::{DriverError, ObjectKind};
 use mamutesql_core::duplicate_code::{copy_foreign_table, copy_routines, copy_view};
 use mamutesql_core::object_sql::{drop_script, is_routine, rename_script};
+use mamutesql_core::trigger_sql::{repoint_trigger, trigger_statements};
 use serde::Deserialize;
 use tokio_postgres::error::SqlState;
 
@@ -18,6 +19,7 @@ pub enum ObjectChange {
         new_name: String,
         include_data: bool,
         include_foreign_keys: bool,
+        include_triggers: bool,
     },
     Rename {
         new_name: String,
@@ -110,6 +112,7 @@ impl PgSession {
                 new_name,
                 include_data,
                 include_foreign_keys,
+                include_triggers,
             } => {
                 check_name(new_name)?;
                 if (schema, name) == (target_schema, new_name) {
@@ -122,7 +125,14 @@ impl PgSession {
                     include_foreign_keys: *include_foreign_keys,
                 };
                 let target = (target_schema.as_str(), new_name.as_str());
-                self.copy_script(schema, name, kind, target, options).await
+                let mut script = self
+                    .copy_script(schema, name, kind, target, options)
+                    .await?;
+                if *include_triggers && kind == ObjectKind::Table {
+                    self.copy_triggers(&mut script, (schema, name), target)
+                        .await?;
+                }
+                Ok(script)
             }
             ObjectChange::Rename {
                 new_name,
@@ -139,6 +149,24 @@ impl PgSession {
                 Ok(Script { sql, notes: vec![] })
             }
         }
+    }
+
+    /// Appended after any copied rows, so they do not fire while copying.
+    async fn copy_triggers(
+        &self,
+        script: &mut Script,
+        source: (&str, &str),
+        target: (&str, &str),
+    ) -> Result<(), DriverError> {
+        let mut copies = Vec::new();
+        for trigger in self.table_triggers(source.0, source.1).await? {
+            let copy = repoint_trigger(&trigger, source, target)
+                .ok_or_else(|| problem(format!("cannot copy trigger: {:?}", trigger.definition)))?;
+            copies.push(copy);
+        }
+        let statements = trigger_statements(target.0, target.1, &copies);
+        script.sql.push_str(&statements);
+        Ok(())
     }
 
     async fn chosen(
