@@ -22,6 +22,7 @@
 - docs/specs/012-table-triggers.md — read when working on triggers
 - docs/specs/013-coworker-suggestions.md — read when working on the sidebar, table details, new column or type to filter
 - docs/plans/013-coworker-suggestions.md — read when implementing spec 013
+- docs/specs/014-column-actions.md — read when changing or dropping columns from the table window
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
