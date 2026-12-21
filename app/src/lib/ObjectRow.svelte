@@ -57,6 +57,11 @@
   const canOpen = $derived(actions.some((action) => action.id === 'ddl'));
   const isTable = $derived(object.kind === 'table');
 
+  // The full name first: a narrow sidebar cuts it (spec 013, AC93).
+  const hint = $derived(
+    isTable && !onpick ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl'),
+  );
+
   // A table opens on double click; `detail` 0 is Enter or Space on the focused name.
   function onClick(event: MouseEvent) {
     if (!canOpen) return;
@@ -72,7 +77,7 @@
     aria-disabled={!canOpen}
     onclick={onClick}
     ondblclick={() => isTable && !onpick && onopen(object)}
-    title={isTable && !onpick ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
+    title={`${label ?? object.name}\n${hint}`}
   >
     {label ?? object.name}
     {#if detail}<span class="detail">· {detail}</span>{/if}

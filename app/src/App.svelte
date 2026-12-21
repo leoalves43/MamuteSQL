@@ -31,6 +31,8 @@
   import QueryTab from './lib/QueryTab.svelte';
   import ServerTree from './lib/ServerTree.svelte';
   import TransferHost from './lib/TransferHost.svelte';
+  import SidebarResizer from './lib/SidebarResizer.svelte';
+  import { loadWidth } from './lib/sidebarWidth';
   import TabBar from './lib/TabBar.svelte';
   import TableTab from './lib/TableTab.svelte';
   import ConfirmDialog from './lib/ConfirmDialog.svelte';
@@ -163,6 +165,8 @@
     if (selected?.server.id === server.id) selected = null;
     await refresh();
   }
+
+  let sidebarWidth = $state(loadWidth(localStorage, window.innerWidth));
 </script>
 
 <div class="window">
@@ -175,48 +179,51 @@
     {update}
     onupdate={showUpdate}
   />
-  <div class="shell">
-    <aside>
-      <header>
-        <strong class="brand">MamuteSQL</strong>
-        <span class="actions">
-          <button
-            class="ghost"
-            onclick={newServer}
-            aria-label={t('app.newServer')}
-            title={t('app.newServer')}
-          >
-            +
-          </button>
-        </span>
-      </header>
-      {#if loadError}<p class="error">{loadError}</p>{/if}
-      <ServerTree
-        {servers}
-        selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
-        onedit={(server) => (editing = { form: formFromServer(server), isSaved: true })}
-        ondelete={remove}
-        onselect={(server, database) => {
-          selected = { server, database };
-          const existing = findTabFor(tabsState, server.id, database.name);
-          if (existing) tabsState = activateTab(tabsState, existing.id);
-          else openTab(server, database);
-        }}
-      />
-      {#if selected}
-        <ObjectBrowser
-          server={selected.server}
-          database={selected.database.name}
-          onopenscript={(title, sql) =>
-            selected && openTab(selected.server, selected.database, title, sql)}
-          onopentable={(schema, name) =>
-            selected && openTable(selected.server, selected.database, schema, name)}
+  <div class="shell" style:grid-template-columns="{sidebarWidth}px minmax(0, 1fr)">
+    <div class="side">
+      <aside>
+        <header>
+          <strong class="brand">MamuteSQL</strong>
+          <span class="actions">
+            <button
+              class="ghost"
+              onclick={newServer}
+              aria-label={t('app.newServer')}
+              title={t('app.newServer')}
+            >
+              +
+            </button>
+          </span>
+        </header>
+        {#if loadError}<p class="error">{loadError}</p>{/if}
+        <ServerTree
+          {servers}
+          selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
+          onedit={(server) => (editing = { form: formFromServer(server), isSaved: true })}
+          ondelete={remove}
+          onselect={(server, database) => {
+            selected = { server, database };
+            const existing = findTabFor(tabsState, server.id, database.name);
+            if (existing) tabsState = activateTab(tabsState, existing.id);
+            else openTab(server, database);
+          }}
         />
-      {/if}
-      {#if servers.length === 0 && !loadError}
-        <p class="muted hint">{t('app.noServers')}</p>
-      {/if}
-    </aside>
+        {#if selected}
+          <ObjectBrowser
+            server={selected.server}
+            database={selected.database.name}
+            onopenscript={(title, sql) =>
+              selected && openTab(selected.server, selected.database, title, sql)}
+            onopentable={(schema, name) =>
+              selected && openTable(selected.server, selected.database, schema, name)}
+          />
+        {/if}
+        {#if servers.length === 0 && !loadError}
+          <p class="muted hint">{t('app.noServers')}</p>
+        {/if}
+      </aside>
+      <SidebarResizer bind:width={sidebarWidth} />
+    </div>
     <main>
       {#if tabsState.tabs.length === 0}
         <p class="muted empty">{t('app.pickDatabase')}</p>
@@ -317,11 +324,18 @@
   .shell {
     min-height: 0;
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
     /* A fixed row track bounds main to the window; an auto row would grow with a 100k-row grid. */
     grid-template-rows: minmax(0, 1fr);
   }
+  /* Holds the resize handle still while the sidebar scrolls. */
+  .side {
+    position: relative;
+    display: flex;
+    min-height: 0;
+  }
   aside {
+    flex: 1;
+    min-width: 0;
     background: var(--bg-raised);
     border-right: 1px solid var(--border-subtle);
     overflow: auto;

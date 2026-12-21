@@ -526,6 +526,7 @@ export const en = {
   'bk.tools': 'PostgreSQL {version} tools',
   'bk.otherTools': 'Use another folder…',
   'bk.bundledTools': 'Use the bundled ones',
+  'app.resizeSidebar': 'Drag to resize; double-click to restore',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -65,3 +65,4 @@ Table window: a header with the table name and flat sub-tabs; the selected one h
 
 Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.
 Backup and restore: opened from the database or schema menu (right-click or "⋯") and from Tools; one dialog shell with the program output in the code font, success in --cor-sucesso, the confirm button in --cor-erro when data can be destroyed.
+Sidebar: its right border is a 4px handle (--cor-destaque on hover and focus); 200px to half the window, 280px by default, double-click restores it.

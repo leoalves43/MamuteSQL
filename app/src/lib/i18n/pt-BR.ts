@@ -535,4 +535,5 @@ export const ptBR: Record<MessageKey, string> = {
   'bk.tools': 'Ferramentas do PostgreSQL {version}',
   'bk.otherTools': 'Usar outra pasta…',
   'bk.bundledTools': 'Usar as do MamuteSQL',
+  'app.resizeSidebar': 'Arraste para redimensionar; duplo clique para restaurar',
 };
