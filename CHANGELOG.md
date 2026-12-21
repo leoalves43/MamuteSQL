@@ -1,4 +1,6 @@
-# Ainda não lançado / Unreleased
+# MamuteSQL 1.2.0
+
+Inserir e excluir linhas na grade, aviso antes de perder alterações e atualização pelo próprio programa. / Insert and delete rows, a warning before losing changes, and updates from inside the app. Testado contra PostgreSQL 9.6 e 17.
 
 ## Novidades / New
 - **Atualização pelo próprio programa:** um aviso quando há versão nova (e **Ajuda → Verificar atualizações**); **Atualizar e reiniciar** baixa do GitHub, confere a assinatura e instala. A verificação ao abrir pode ser desligada. Em pacotes `deb`, `rpm` e Arch, o programa mostra o link.
@@ -7,6 +9,10 @@
   / **Insert and delete rows in the grid:** **New row**, **Duplicate row** and **Delete rows** (click a row number to select; Ctrl or Shift for more). Nothing reaches the database before **Save**, which shows the statements, runs them in one transaction and never deletes a row changed by someone else.
 - **Aviso antes de perder alterações:** rodar de novo, filtrar, atualizar, fechar a aba ou o programa com alterações não salvas agora pergunta antes. O filtro e o botão Atualizar não ficam mais travados.
   / **Asks before losing changes:** rerun, filter, refresh, closing the tab or the app with unsaved changes now ask first. The filter and Refresh are no longer locked.
+
+## Como atualizar da 1.1.0 / Upgrading from 1.1.0
+Instale por cima uma última vez, com o pacote **do mesmo tipo que você já usa**; a partir da 1.2.0 o próprio programa avisa e se atualiza. Conexões, senhas e preferências são mantidas.
+/ Install over it one last time with the **same package type you already use**; from 1.2.0 on the app tells you and updates itself. Connections, passwords and preferences are kept.
 
 # MamuteSQL 1.1.0
 
