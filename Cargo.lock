@@ -2218,6 +2218,7 @@ name = "mamutesql-backup"
 version = "1.4.0"
 dependencies = [
  "mamutesql-core",
+ "tokio",
 ]
 
 [[package]]
