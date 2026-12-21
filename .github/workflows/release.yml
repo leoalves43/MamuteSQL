@@ -18,7 +18,7 @@ jobs:
       - name: System libraries for Tauri
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev patchelf rpm
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev patchelf rpm bison flex zlib1g-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
@@ -28,11 +28,20 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
-      - run: npx tauri build --config ../packaging/updater.conf.json
+      - run: packaging/pgtools/build-linux.sh app/src-tauri/pgtools
+      - run: npx tauri build --config ../packaging/updater.conf.json --config ../packaging/pgtools.conf.json
         working-directory: app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # The packaged tools must start on distributions other than the one that built them.
+      - name: Check the bundled tools on Debian and Fedora
+        run: |
+          check='for t in pg_dump pg_restore psql; do /usr/lib/MamuteSQL/pgtools/$t --version || exit 1; done'
+          docker run --rm -v "$PWD/target/release/bundle:/b:ro" debian:stable bash -c \
+            "apt-get update -qq && apt-get install -y -qq /b/deb/*.deb >/dev/null && $check"
+          docker run --rm -v "$PWD/target/release/bundle:/b:ro" fedora:latest bash -c \
+            "dnf install -y -q /b/rpm/*.rpm >/dev/null && $check"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -56,7 +65,9 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
-      - run: npx tauri build --config ../packaging/updater.conf.json
+      - run: ./packaging/pgtools/fetch-windows.ps1 app/src-tauri/pgtools
+        shell: pwsh
+      - run: npx tauri build --config ../packaging/updater.conf.json --config ../packaging/pgtools.conf.json
         working-directory: app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -77,7 +88,7 @@ jobs:
     steps:
       - name: Toolchain and libraries
         run: |
-          pacman -Syu --noconfirm base-devel git rust nodejs npm webkit2gtk-4.1 gtk3 librsvg openssl
+          pacman -Syu --noconfirm base-devel git rust nodejs npm webkit2gtk-4.1 gtk3 librsvg openssl bison flex patchelf
       - uses: actions/checkout@v4
       - run: npm ci
         working-directory: app
@@ -85,11 +96,13 @@ jobs:
         working-directory: app
       - name: Package with makepkg
         run: |
-          mkdir pkg
+          packaging/pgtools/build-linux.sh pkg/pgtools
           cp target/release/mamutesql packaging/arch/PKGBUILD packaging/arch/mamutesql.desktop LICENSE pkg/
           cp app/src-tauri/icons/128x128.png pkg/mamutesql.png
           useradd -m builder && chown -R builder pkg
           cd pkg && su builder -c "PKGVER=$(node -p "require('../app/package.json').version") makepkg -f --nodeps"
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          for t in pg_dump pg_restore psql; do /usr/lib/MamuteSQL/pgtools/$t --version; done
       - uses: actions/upload-artifact@v4
         with:
           name: arch

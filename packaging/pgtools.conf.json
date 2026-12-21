@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "resources": { "pgtools/": "pgtools/" },
+    "linux": {
+      "deb": { "depends": ["libssl3", "zlib1g"] },
+      "rpm": { "depends": ["libssl.so.3()(64bit)", "libcrypto.so.3()(64bit)"] }
+    }
+  }
+}

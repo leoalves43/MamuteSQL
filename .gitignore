@@ -5,3 +5,5 @@ BD Embras
 target/
 node_modules/
 dist/
+# Filled by packaging/pgtools/ when packaging (spec 010).
+app/src-tauri/pgtools/
