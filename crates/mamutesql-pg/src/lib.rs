@@ -16,7 +16,7 @@ mod typedef;
 mod version;
 
 pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
-pub use edit::{EditColumn, EditInfo};
+pub use edit::{EditColumn, EditInfo, RowStatement};
 pub use session::PgSession;
 pub use table::TableField;
 pub use version::ServerVersion;

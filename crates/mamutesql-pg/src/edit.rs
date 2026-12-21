@@ -9,7 +9,8 @@ const RELATION: &str = "select n.nspname::text, c.relname::text, c.relkind::text
      join pg_namespace n on n.oid = c.relnamespace where c.oid = $1";
 // to_jsonb: attgenerated (12+) and indnkeyatts (11+) do not exist on 9.6.
 const ATTRIBUTES: &str = "select a.attnum, a.attname::text, a.attnotnull, \
-     coalesce(to_jsonb(a) ->> 'attgenerated', '') <> '' from pg_attribute a \
+     coalesce(to_jsonb(a) ->> 'attgenerated', '') <> '', \
+     coalesce(to_jsonb(a) ->> 'attidentity', '') = 'a' from pg_attribute a \
      where a.attrelid = $1 and a.attnum > 0 and not a.attisdropped";
 const UNIQUE_INDEXES: &str = "select i.indisprimary, \
      (string_to_array(i.indkey::text, ' ')::int2[]) \
@@ -23,6 +24,15 @@ pub struct EditColumn {
     pub name: Option<String>,
     pub editable: bool,
     pub key: bool,
+    /// A new row may carry a value: key columns too, generated ones never.
+    pub insertable: bool,
+}
+
+/// One change to run, with the words that point the user to its row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowStatement {
+    pub row: String,
+    pub sql: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -40,6 +50,8 @@ struct Attribute {
     name: String,
     not_null: bool,
     generated: bool,
+    /// `GENERATED ALWAYS AS IDENTITY`: the server numbers it and refuses a typed value.
+    numbered: bool,
 }
 
 struct UniqueIndex {
@@ -126,6 +138,7 @@ impl PgSession {
                 name: row.get(1),
                 not_null: row.get(2),
                 generated: row.get(3),
+                numbered: row.get(4),
             })
             .collect())
     }
@@ -166,25 +179,32 @@ impl PgSession {
         Ok(scanned.len() < total)
     }
 
-    /// Runs the UPDATEs in one transaction; each must change exactly one row. Use a session of its
+    /// Runs the changes in one transaction; each must change exactly one row. Use a session of its
     /// own: committing on the tab's session would commit whatever the user left open there.
-    pub async fn apply_edits(&self, statements: &[String]) -> Result<(), DriverError> {
+    pub async fn apply_edits(&self, statements: &[RowStatement]) -> Result<(), DriverError> {
         self.run("begin; set local lock_timeout = '10s'").await?;
-        for (index, statement) in statements.iter().enumerate() {
-            let problem = match self.run(statement).await {
+        for statement in statements {
+            let problem = match self.run(&statement.sql).await {
                 Ok(sets) => not_one_row(sets.first().map_or(0, |set| set.rows_affected)),
                 Err(error) => Some(error.reason),
             };
             if let Some(problem) = problem {
                 self.run("rollback").await?;
-                return Err(DriverError {
-                    operation: "save_edits",
-                    reason: format!("edited row {}: {problem}. Nothing was saved.", index + 1),
-                });
+                return Err(not_saved(&format!("{}: {problem}", statement.row)));
             }
         }
-        self.run("commit").await?;
+        // A deferred constraint only fails here; Postgres has then already rolled back.
+        self.run("commit")
+            .await
+            .map_err(|error| not_saved(&error.reason))?;
         Ok(())
+    }
+}
+
+fn not_saved(problem: &str) -> DriverError {
+    DriverError {
+        operation: "save_edits",
+        reason: format!("{problem}. Nothing was saved."),
     }
 }
 
@@ -264,6 +284,7 @@ fn edit_columns(attributes: &[Attribute], numbers: &[Option<i16>], key: &[i16]) 
                 name: attribute.map(|a| a.name.clone()),
                 editable: attribute.is_some_and(|a| !a.generated) && !is_key,
                 key: is_key,
+                insertable: attribute.is_some_and(|a| !a.generated && !a.numbered),
             }
         })
         .collect()

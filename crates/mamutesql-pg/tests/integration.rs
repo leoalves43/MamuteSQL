@@ -3,9 +3,12 @@ use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{CatalogObject, ConnectionParams, ObjectKind};
 use mamutesql_core::import_plan::ImportPlan;
 use mamutesql_core::result_filter::{filtered_sql, ResultFilter};
-use mamutesql_core::row_edit::{update_statement, CellChange, ColumnValue, RowEdit};
+use mamutesql_core::row_edit::{
+    delete_statement, insert_statement, update_statement, CellChange, ColumnValue, RowDelete,
+    RowEdit,
+};
 use mamutesql_core::table_data::table_data;
-use mamutesql_pg::PgSession;
+use mamutesql_pg::{PgSession, RowStatement};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Duration;
@@ -1101,27 +1104,29 @@ async fn saving_edits_is_all_or_nothing_and_never_overwrites_a_changed_row() {
         change(0, "note", 6, Some("o'k")),
         change(1, "note", 6, None),
     ];
-    let statements: Vec<String> = edits.iter().map(sql).collect();
+    let statements: Vec<RowStatement> = edits.iter().map(|edit| labelled(sql(edit))).collect();
     session.apply_edits(&statements).await.unwrap();
 
     // The first statement is fine, the second still expects the old text: nothing may stick.
     let stale = [
-        sql(&RowEdit {
+        labelled(sql(&RowEdit {
             key: vec![value("id", Some("2"))],
             changes: vec![CellChange {
                 column: "c".into(),
                 old: None,
                 new: Some("zz".into()),
             }],
-        }),
-        sql(&change(0, "note", 6, Some("lost"))),
+        })),
+        labelled(sql(&change(0, "note", 6, Some("lost")))),
     ];
     let error = session.apply_edits(&stale).await.unwrap_err();
     assert!(
-        error.reason.contains("edited row 2") && error.reason.contains("matched 0"),
+        error.reason.contains("row update") && error.reason.contains("matched 0"),
         "{error}"
     );
-    let broken = ["update t32_save.t set f = 'x' where id = 1".to_string()];
+    let broken = [labelled(
+        "update t32_save.t set f = 'x' where id = 1".into(),
+    )];
     assert!(session
         .apply_edits(&broken)
         .await
@@ -1218,4 +1223,77 @@ async fn table_fields_describe_columns_and_the_data_statement_reads_newest_first
         .refusal
         .is_none());
     assert!(session.table_fields("t40_win", "missing").await.is_err());
+}
+
+fn labelled(sql: String) -> RowStatement {
+    RowStatement {
+        row: format!("row {}", &sql[..6]),
+        sql,
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn rows_are_inserted_and_deleted_together_or_not_at_all() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t33_rows cascade; create schema t33_rows; \
+             create table t33_rows.p(id serial primary key, code text unique, born date default '2000-01-02'); \
+             create table t33_rows.c(p_id int references t33_rows.p deferrable initially deferred); \
+             insert into t33_rows.p(code) values ('a'), ('b'); insert into t33_rows.c values (2);",
+        )
+        .await
+        .unwrap();
+    let shown = |id: &str, code: &str| RowDelete {
+        key: vec![value("id", Some(id))],
+        olds: vec![value("id", Some(id)), value("code", Some(code))],
+    };
+    let delete = |row: RowDelete| labelled(delete_statement("t33_rows", "p", &row, true).unwrap());
+    let insert = |values: &[ColumnValue]| labelled(insert_statement("t33_rows", "p", values));
+    let count = "select string_agg(id || code || born, ',' order by id) from t33_rows.p";
+
+    // The freed code is reused, the untouched columns take their defaults.
+    session
+        .apply_edits(&[delete(shown("1", "a")), insert(&[value("code", Some("a"))])])
+        .await
+        .unwrap();
+    let after = session.run(count).await.unwrap()[0].rows[0][0].clone();
+    assert_eq!(after.as_deref(), Some("2b2000-01-02,3a2000-01-02"));
+
+    for (statements, why) in [
+        (vec![delete(shown("3", "changed"))], "matched 0"),
+        (
+            vec![insert(&[]), insert(&[value("code", Some("b"))])],
+            "row insert",
+        ),
+        // A deferred foreign key fails only at commit.
+        (vec![insert(&[]), delete(shown("2", "b"))], "foreign key"),
+    ] {
+        let error = session.apply_edits(&statements).await.unwrap_err();
+        assert!(error.reason.contains(why), "{error}");
+        assert!(error.reason.contains("Nothing was saved"), "{error}");
+        assert_eq!(session.run(count).await.unwrap()[0].rows[0][0], after);
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn server_numbered_columns_cannot_be_typed_in_a_new_row() {
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    let version = session.run("show server_version_num").await.unwrap()[0].rows[0][0].clone();
+    if version.unwrap().parse::<u32>().unwrap() < 120_000 {
+        return; // identity and generated columns do not exist there
+    }
+    session
+        .run(
+            "drop schema if exists t34_id cascade; create schema t34_id; \
+             create table t34_id.t(id int generated always as identity primary key, a int, \
+             twice int generated always as (a * 2) stored);",
+        )
+        .await
+        .unwrap();
+    let info = session.edit_info("select * from t34_id.t").await.unwrap();
+    let insertable: Vec<bool> = info.columns.iter().map(|c| c.insertable).collect();
+    assert_eq!(insertable, [false, true, false]);
 }
