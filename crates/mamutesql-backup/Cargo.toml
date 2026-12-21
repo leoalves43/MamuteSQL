@@ -1,0 +1,14 @@
+[package]
+name = "mamutesql-backup"
+description = "Backup and restore through the bundled PostgreSQL client tools."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mamutesql-core = { version = "1.0.0", path = "../mamutesql-core" }
+
+[lints]
+workspace = true

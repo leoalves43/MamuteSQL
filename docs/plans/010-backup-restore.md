@@ -13,7 +13,7 @@
 
 ## Tasks
 - [x] T1 Fetch/build the tools and bundle them. Files: packaging/pgtools/{version.env,fetch-windows.ps1,build-linux.sh}, packaging/pgtools.conf.json, .github/workflows/release.yml, packaging/arch/PKGBUILD, .gitignore. Done: manual Release run builds every package with `pgtools/`; each tool prints its version on a clean Debian, Fedora and Arch container; size increase recorded here. Unpacked: Windows 11.8 MB, Linux 1.7 MB; artifacts grew 12.4 MB (Windows, 3 installers), 3.8 MB (deb+rpm+AppImage), 0.6 MB (Arch). Manual run 50864612093 green.
-- [ ] T2 Core: tool location, version check (AC84), argument building, restore header filter (AC92; only the SET block at the top, never data). Files: crates/mamutesql-backup/*, Cargo.toml. Done: unit tests.
+- [x] T2 Core: tool location, version check (AC84), argument building, restore header filter (AC92; only the SET block at the top, never data). Files: crates/mamutesql-backup/*, Cargo.toml. Done: unit tests.
 - [ ] T3 Run, progress, cancel, remove partial file (AC78, AC83), restore into new or existing database, all-or-nothing and continue (AC79, AC81, AC82). Files: same crate, tests/. Done: integration on PG 9.6 and 17, including a failed and a cancelled run.
 - [ ] T4 Commands: tool status, backup, restore, cancel; read-only refuses restore (AC80). Files: app/src-tauri/{Cargo.toml,src/backup_commands.rs,src/lib.rs}. Done: tests, clippy clean.
 - [ ] T5 UI: "Backup…" and "Restore…" on the right-click menu of a database and of a schema, live output, typed confirmation, tool folder setting; pt-BR and en; DESIGN.md first if a new component appears. Files: app/src/lib/{backup.svelte.ts,BackupDialog.svelte,RestoreDialog.svelte,api.ts,types.ts,mock.ts,i18n/*}. Done: vitest, svelte-check, seen in ?demo.

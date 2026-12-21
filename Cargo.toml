@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/mamutesql-core", "crates/mamutesql-pg", "crates/mamutesql-export", "crates/mamutesql-import", "crates/mamutesql-ai", "crates/mamutesql-store", "crates/mamutesql-tunnel", "app/src-tauri"]
+members = ["crates/mamutesql-core", "crates/mamutesql-pg", "crates/mamutesql-export", "crates/mamutesql-import", "crates/mamutesql-ai", "crates/mamutesql-store", "crates/mamutesql-tunnel", "crates/mamutesql-backup", "app/src-tauri"]
 
 [workspace.package]
 version = "1.4.0"

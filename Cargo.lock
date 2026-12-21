@@ -2214,6 +2214,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mamutesql-backup"
+version = "1.4.0"
+dependencies = [
+ "mamutesql-core",
+]
+
+[[package]]
 name = "mamutesql-core"
 version = "1.4.0"
 dependencies = [
