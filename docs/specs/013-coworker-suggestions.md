@@ -1,10 +1,10 @@
-# Spec 013 — Sidebar, table details, new column, type to filter. Status: draft, awaiting owner approval
+# Spec 013 — Sidebar, table details, new column, type to filter. Status: approved by owner 2026-12-21
 
 ## Intent
 Suggestions from a coworker who uses the app daily.
 
 ## Acceptance criteria
-- AC93 (to confirm): the left sidebar's width can be dragged and is remembered; a cut name shows in full on hover.
+- AC93: the left sidebar's width can be dragged and is remembered; a cut name shows in full on hover.
 - AC94: the table window shows the table's constraints (primary key, unique, foreign key, check, exclusion) and indexes, each with its definition.
 - AC95: the table window shows the table's comment; a long column comment can be read in full. View only.
 - AC96: right-click in the Fields tab offers "New column…": name, type (with suggestions), default, allows NULL or not.
