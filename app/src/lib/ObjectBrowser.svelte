@@ -13,6 +13,7 @@
   import MetadataSearch from './MetadataSearch.svelte';
   import ObjectRow from './ObjectRow.svelte';
   import ContextRow from './ContextRow.svelte';
+  import { typedFilter } from './typeToFilter';
   import { transferEntries } from './transferMenu';
   import { askBackup } from './transferRequest.svelte';
   import type { MenuEntry } from './menu';
@@ -54,6 +55,7 @@
   /** Category folders the user expanded, by `schema/kind`. */
   let folders = $state<Record<string, boolean>>({});
   let filter = $state('');
+  let search: HTMLInputElement | undefined = $state();
   let changing = $state<ObjectChangeForm | null>(null);
   let editing = $state<TableDef | null>(null);
   let recent = $state<RecentObject[]>(loadRecent(localStorage));
@@ -242,18 +244,33 @@
     },
   ];
 
+  // Only from an object, schema or folder button: fields and open menus keep their keys.
+  function onListKey(event: KeyboardEvent) {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement) || target.closest('[role="menu"]')) return;
+    const next = typedFilter(filter, event);
+    if (next === null) return;
+    event.preventDefault();
+    filter = next;
+    // The focused item may be filtered away; the search box stays.
+    search?.focus();
+  }
+
   onDestroy(() => {
     if (sessionId) void api.closeSession(sessionId);
   });
 </script>
 
-<section class="browser" aria-label={t('ob.aria', { database })}>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section class="browser" aria-label={t('ob.aria', { database })} onkeydown={onListKey}>
   <div class="head">
     <input
       class="filter"
       type="search"
       placeholder={t('ob.filter')}
       bind:value={filter}
+      bind:this={search}
+      onkeydown={(event) => event.key === 'Escape' && (filter = '')}
       aria-label={t('ob.filterAria')}
     />
     <DropdownMenu entries={toolEntries} ariaLabel={t('ob.tools.aria')} align="end">

@@ -21,6 +21,12 @@
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
+  // A release can get lost (outside the window); no button held means the drag is over.
+  function onMove(event: PointerEvent) {
+    if (event.buttons === 0) dragging = false;
+    if (dragging) resize(event.clientX);
+  }
+
   function onKey(event: KeyboardEvent) {
     const steps: Record<string, number> = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP };
     const step = steps[event.key];
@@ -42,9 +48,9 @@
   title={t('app.resizeSidebar')}
   tabindex="0"
   onpointerdown={startDrag}
-  onpointermove={(event) => dragging && resize(event.clientX)}
+  onpointermove={onMove}
   onpointerup={() => (dragging = false)}
-  onpointercancel={() => (dragging = false)}
+  onlostpointercapture={() => (dragging = false)}
   ondblclick={() => resize(DEFAULT_WIDTH)}
   onkeydown={onKey}
 ></div>
