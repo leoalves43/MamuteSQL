@@ -569,4 +569,6 @@ export const ptBR: Record<MessageKey, string> = {
   'cc.goesNone': 'Nenhuma restrição ou índice usa esta coluna.',
   'cc.noChange': 'Nada foi alterado ainda.',
   'cc.generated': 'O banco gera o valor desta coluna; o padrão não pode ser alterado aqui.',
+  'ob.searching': 'Buscando em todos os schemas…',
+  'ob.searchNone': 'Nenhum resultado.',
 };

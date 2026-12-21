@@ -13,6 +13,7 @@
   import ObjectRow from './ObjectRow.svelte';
   import ContextRow from './ContextRow.svelte';
   import { typedFilter } from './typeToFilter';
+  import { matchingSchemas, searchesAllSchemas } from './schemaSearch';
   import { transferEntries } from './transferMenu';
   import { askBackup } from './transferRequest.svelte';
   import type { MenuEntry } from './menu';
@@ -56,6 +57,10 @@
   let managingRoles = $state(false);
   let showingInstance = $state(false);
   let error = $state('');
+  /** Searches still loading schemas. */
+  let pending = $state(0);
+  const searching = $derived(searchesAllSchemas(filter));
+  const listed = $derived(matchingSchemas(schemas, loaded, filter));
 
   async function connect(): Promise<string> {
     if (sessionId) return sessionId;
@@ -76,13 +81,33 @@
 
   async function toggle(schema: string) {
     open[schema] = !open[schema];
-    if (!open[schema] || loaded[schema]) return;
+    if (open[schema] && !loaded[schema]) await loadSchema(schema);
+  }
+
+  async function loadSchema(schema: string) {
     try {
-      loaded[schema] = await api.listObjects(await connect(), schema);
+      const id = await connect();
+      const objects = await api.listObjects(id, schema);
+      // An answer for a database that is no longer shown is dropped.
+      if (id === sessionId) loaded[schema] = objects;
     } catch (failure) {
       error = String(failure);
     }
   }
+
+  async function loadMissing(names: string[]) {
+    const missing = names.filter((schema) => !loaded[schema]);
+    if (missing.length === 0) return;
+    pending++;
+    await Promise.all(missing.map(loadSchema));
+    pending--;
+  }
+
+  $effect(() => {
+    if (!searching) return;
+    const names = schemas;
+    untrack(() => void loadMissing(names));
+  });
 
   async function showDdl(object: CatalogObject) {
     try {
@@ -253,16 +278,22 @@
     </DropdownMenu>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
+  {#if searching && pending > 0}
+    <p class="muted">{t('ob.searching')}</p>
+  {:else if searching && listed.length === 0}
+    <p class="muted">{t('ob.searchNone')}</p>
+  {/if}
   <ul>
-    {#each schemas as schema (schema)}
+    {#each listed as schema (schema)}
+      {@const shown = searching || !!open[schema]}
       <li>
         <ContextRow entries={schemaEntries(schema)} ariaLabel={t('bk.schemaActions', { schema })}>
-          <button class="schema" onclick={() => toggle(schema)} aria-expanded={!!open[schema]}>
-            {open[schema] ? '▾' : '▸'}
+          <button class="schema" onclick={() => toggle(schema)} aria-expanded={shown}>
+            {shown ? '▾' : '▸'}
             {schema}
           </button>
         </ContextRow>
-        {#if open[schema]}
+        {#if shown}
           {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
             {@const expanded = isFolderOpen(folders, schema, group.kind, filter)}
             <button
@@ -387,6 +418,10 @@
   .folder:hover {
     background: var(--bg-hover);
     color: var(--cor-texto);
+  }
+  .muted {
+    color: var(--text-muted);
+    margin: var(--space-2);
   }
   .error {
     color: var(--danger);

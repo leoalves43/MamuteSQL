@@ -7,8 +7,8 @@ Alterar e excluir colunas, e uma barra lateral mais limpa. / Change and drop col
   / **Change column** and **Drop column** from the right-click menu of the Fields tab (or the Column button), showing the SQL first. A drop lists the constraints and indexes that go with it and asks for the column name.
 
 ## Mudança / Change
-- Saíram da barra lateral as seções **Recentes** e **Resultados no servidor**. A busca filtra os schemas que estão abertos; a pesquisa por nome de coluna deixou de existir.
-  / The **Recent** and **Matches on the server** sections are gone. The search box filters the schemas that are open; searching by column name is no longer available.
+- Saíram da barra lateral as seções **Recentes** e **Resultados no servidor**. No lugar delas, a busca passa a procurar em todos os schemas (a partir de duas letras) e mostra na árvore os que têm resultado; a pesquisa por nome de coluna deixou de existir.
+  / The **Recent** and **Matches on the server** sections are gone. Instead, the search box now looks in every schema (from two letters) and lists in the tree those with a match; searching by column name is no longer available.
 
 ## Como atualizar / Upgrading
 A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.

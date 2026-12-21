@@ -560,6 +560,8 @@ export const en = {
   'cc.goesNone': 'No constraint or index uses this column.',
   'cc.noChange': 'Nothing was changed yet.',
   'cc.generated': 'The database generates this column; its default cannot be changed here.',
+  'ob.searching': 'Searching every schema…',
+  'ob.searchNone': 'No matches.',
 } as const;
 
 export type MessageKey = keyof typeof en;
