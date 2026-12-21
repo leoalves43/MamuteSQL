@@ -4,6 +4,7 @@ mod commands;
 mod edit_commands;
 mod import_commands;
 mod live;
+mod object_commands;
 mod service;
 mod sessions;
 mod settings_file;
@@ -53,7 +54,10 @@ pub fn run() {
             commands::export_query,
             commands::list_objects,
             commands::object_ddl,
-            commands::duplicate_script,
+            object_commands::object_signatures,
+            object_commands::object_change_script,
+            object_commands::drop_dependents,
+            object_commands::apply_object_change,
             commands::split_script,
             commands::table_definition,
             commands::search_metadata,

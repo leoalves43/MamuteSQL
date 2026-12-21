@@ -9,7 +9,7 @@ use crate::sessions::SessionRegistry;
 use mamutesql_ai::AiReply;
 use mamutesql_core::alter::{alter_script, TableEdit};
 use mamutesql_core::connection::ServerEntry;
-use mamutesql_core::ddl::{DuplicateOptions, Script, TableDef};
+use mamutesql_core::ddl::{Script, TableDef};
 use mamutesql_core::driver::{
     BackendActivity, CatalogObject, DependencyDirection, DependencyNode, MetadataHit, ObjectKind,
     PreparedTransaction, PrivilegeGrant, TableColumns,
@@ -24,7 +24,6 @@ use mamutesql_core::roles::{self, GrantRequest, RoleDef, RoleOperation};
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
 use mamutesql_export::Format;
-use serde::Deserialize;
 use std::collections::HashMap;
 use std::time::Instant;
 use tauri::State;
@@ -243,41 +242,6 @@ pub async fn object_ddl(
     sessions
         .get(&session_id)?
         .object_ddl(&schema, &name, kind)
-        .await
-        .map_err(|error| error.to_string())
-}
-
-/// What the "Duplicate…" dialog collects.
-#[derive(Debug, Deserialize)]
-pub struct DuplicateRequest {
-    schema: String,
-    name: String,
-    target_schema: String,
-    new_name: String,
-    include_data: bool,
-    include_foreign_keys: bool,
-}
-
-/// Builds the copy script only; the UI opens it in a tab so the user reviews it before running.
-#[tauri::command]
-pub async fn duplicate_script(
-    sessions: Sessions<'_>,
-    session_id: String,
-    request: DuplicateRequest,
-) -> Result<Script, String> {
-    let options = DuplicateOptions {
-        include_data: request.include_data,
-        include_foreign_keys: request.include_foreign_keys,
-    };
-    sessions
-        .get(&session_id)?
-        .duplicate_script(
-            &request.schema,
-            &request.name,
-            &request.target_schema,
-            &request.new_name,
-            options,
-        )
         .await
         .map_err(|error| error.to_string())
 }

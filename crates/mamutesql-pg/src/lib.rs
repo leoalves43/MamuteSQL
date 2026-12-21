@@ -3,8 +3,10 @@ mod catalog;
 mod definition;
 mod dependencies;
 mod edit;
+mod foreign;
 mod import;
 mod instance;
+mod object_actions;
 mod results;
 mod roles;
 mod search;
@@ -17,6 +19,7 @@ mod version;
 
 pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
 pub use edit::{EditColumn, EditInfo, RowStatement};
+pub use object_actions::{ObjectChange, ObjectRequest};
 pub use session::PgSession;
 pub use table::TableField;
 pub use version::ServerVersion;

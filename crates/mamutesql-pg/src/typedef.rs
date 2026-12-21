@@ -40,11 +40,23 @@ impl PgSession {
         name: &str,
         kind: ObjectKind,
     ) -> Result<Script, DriverError> {
+        self.type_or_sequence_ddl_as(schema, name, kind, (schema, name))
+            .await
+    }
+
+    /// The CREATE script of `schema.name`, written for `target` (spec 009 copies).
+    pub(crate) async fn type_or_sequence_ddl_as(
+        &self,
+        schema: &str,
+        name: &str,
+        kind: ObjectKind,
+        target: (&str, &str),
+    ) -> Result<Script, DriverError> {
         match kind {
-            ObjectKind::Sequence => self.sequence_script(schema, name).await,
-            ObjectKind::Domain => self.domain_script(schema, name).await,
-            ObjectKind::EnumType => self.enum_script(schema, name).await,
-            _ => self.composite_script(schema, name).await,
+            ObjectKind::Sequence => self.sequence_script(schema, name, target).await,
+            ObjectKind::Domain => self.domain_script(schema, name, target).await,
+            ObjectKind::EnumType => self.enum_script(schema, name, target).await,
+            _ => self.composite_script(schema, name, target).await,
         }
     }
 
@@ -55,12 +67,18 @@ impl PgSession {
             .map_err(|error| driver_error("object_ddl", &error))
     }
 
-    async fn sequence_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
-        let def = if self.version().has_sequence_catalog() {
+    async fn sequence_script(
+        &self,
+        schema: &str,
+        name: &str,
+        target: (&str, &str),
+    ) -> Result<Script, DriverError> {
+        let mut def = if self.version().has_sequence_catalog() {
             self.sequence_from_view(schema, name).await?
         } else {
             self.sequence_from_relation(schema, name).await?
         };
+        (def.schema, def.name) = (target.0.into(), target.1.into());
         Ok(sequence_ddl(&def))
     }
 
@@ -117,7 +135,12 @@ impl PgSession {
         })
     }
 
-    async fn domain_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+    async fn domain_script(
+        &self,
+        schema: &str,
+        name: &str,
+        target: (&str, &str),
+    ) -> Result<Script, DriverError> {
         let rows = self.rows(DOMAIN, schema, name).await?;
         let row = rows
             .first()
@@ -129,8 +152,8 @@ impl PgSession {
             .await
             .map_err(|error| driver_error("object_ddl", &error))?;
         Ok(domain_ddl(&DomainDef {
-            schema: schema.into(),
-            name: name.into(),
+            schema: target.0.into(),
+            name: target.1.into(),
             base_type: row.get(0),
             default: row.get(1),
             not_null: row.get(2),
@@ -138,16 +161,26 @@ impl PgSession {
         }))
     }
 
-    async fn enum_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+    async fn enum_script(
+        &self,
+        schema: &str,
+        name: &str,
+        target: (&str, &str),
+    ) -> Result<Script, DriverError> {
         let rows = self.rows(ENUM_LABELS, schema, name).await?;
         let labels: Vec<String> = rows.iter().map(|row| row.get(0)).collect();
-        Ok(enum_ddl(schema, name, &labels))
+        Ok(enum_ddl(target.0, target.1, &labels))
     }
 
-    async fn composite_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+    async fn composite_script(
+        &self,
+        schema: &str,
+        name: &str,
+        target: (&str, &str),
+    ) -> Result<Script, DriverError> {
         let rows = self.rows(COMPOSITE_ATTRIBUTES, schema, name).await?;
         let attributes: Vec<(String, String)> =
             rows.iter().map(|row| (row.get(0), row.get(1))).collect();
-        Ok(composite_ddl(schema, name, &attributes))
+        Ok(composite_ddl(target.0, target.1, &attributes))
     }
 }

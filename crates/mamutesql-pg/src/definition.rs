@@ -180,7 +180,12 @@ impl PgSession {
             .map_err(|error| driver_error(operation, &error))
     }
 
-    async fn view_ddl(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+    /// `(is materialized, body)` of a view.
+    pub(crate) async fn view_body(
+        &self,
+        schema: &str,
+        name: &str,
+    ) -> Result<(bool, String), DriverError> {
         let rows = self
             .client
             .query(VIEW_BODY, &[&schema, &name])
@@ -190,12 +195,16 @@ impl PgSession {
             operation: "object_ddl",
             reason: format!("view {schema}.{name} not found"),
         })?;
-        let head = if row.get::<_, String>(0) == "m" {
+        Ok((row.get::<_, String>(0) == "m", row.get(1)))
+    }
+
+    async fn view_ddl(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
+        let (materialized, body) = self.view_body(schema, name).await?;
+        let head = if materialized {
             "CREATE MATERIALIZED VIEW"
         } else {
             "CREATE OR REPLACE VIEW"
         };
-        let body: String = row.get(1);
         Ok(Script {
             sql: format!("{head} {} AS\n{body}\n", qualified(schema, name)),
             notes: Vec::new(),
