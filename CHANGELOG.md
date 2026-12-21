@@ -1,6 +1,8 @@
 # Ainda não lançado / Unreleased
 
 ## Novidades / New
+- **Atualização pelo próprio programa:** um aviso quando há versão nova (e **Ajuda → Verificar atualizações**); **Atualizar e reiniciar** baixa do GitHub, confere a assinatura e instala. A verificação ao abrir pode ser desligada. Em pacotes `deb`, `rpm` e Arch, o programa mostra o link.
+  / **Updates from inside the app:** a notice when there is a newer version (and **Help → Check for updates**); **Update and restart** downloads from GitHub, verifies the signature and installs. The check on start can be turned off. `deb`, `rpm` and Arch packages get the link.
 - **Inserir e excluir linhas na grade:** **Nova linha**, **Duplicar linha** e **Excluir linhas** (clique no número da linha para selecionar; Ctrl ou Shift para várias). Nada vai ao banco antes de **Salvar**, que mostra os comandos, roda tudo em uma transação só e não exclui uma linha alterada por outra pessoa.
   / **Insert and delete rows in the grid:** **New row**, **Duplicate row** and **Delete rows** (click a row number to select; Ctrl or Shift for more). Nothing reaches the database before **Save**, which shows the statements, runs them in one transaction and never deletes a row changed by someone else.
 - **Aviso antes de perder alterações:** rodar de novo, filtrar, atualizar, fechar a aba ou o programa com alterações não salvas agora pergunta antes. O filtro e o botão Atualizar não ficam mais travados.
