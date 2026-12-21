@@ -6,6 +6,9 @@
   import KeyColumnsDialog from './KeyColumnsDialog.svelte';
   import ColumnFunnel from './ColumnFunnel.svelte';
   import FilterBar from './FilterBar.svelte';
+  import RowActions from './RowActions.svelte';
+  import { t } from './i18n/index.svelte';
+  import { noSelection, selectRow } from './rowSelection';
   import { nextSort, sortRows, type Cell, type Row, type SortState } from './gridView';
   import type { ResultFiltering } from './resultFiltering.svelte';
   import type { ResultSet } from './types';
@@ -34,8 +37,17 @@
   let columns = $derived(result.columns);
   // Filtering happens on the server (filtering.set); sorting stays on the loaded rows.
   let ordered = $derived(sortRows((filtering?.set ?? result).rows, sort));
-  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, ordered.length));
-  let shown = $derived(ordered.slice(range.start, range.end));
+  // New rows stay on top, whatever the sort.
+  let added = $derived(edits?.added ?? []);
+  let displayed = $derived(added.length ? [...added, ...ordered] : ordered);
+  let range = $derived(visibleRange(scrollTop, viewportHeight, ROW_HEIGHT, displayed.length));
+  let shown = $derived(displayed.slice(range.start, range.end));
+  let selection = $state.raw(noSelection);
+  // Rows of an earlier result may linger in the selection: only shown ones count.
+  let selected = $derived(displayed.filter((row) => selection.rows.has(row)));
+  let grid = $state<HTMLDivElement>();
+  /** Rows waiting for the user to say which columns identify them. */
+  let deleting: Row[] = [];
   let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
   let editing = $state.raw<{ row: Row; column: number } | null>(null);
   let choosingKey = $state(false);
@@ -46,10 +58,32 @@
   }
 
   async function open(row: Row, column: number, number: number) {
-    const opening = (await edits?.open(column)) ?? 'view';
+    const opening = (await edits?.open(column, row)) ?? 'view';
     if (opening === 'edit') editing = { row, column };
     else if (opening === 'choose-key') choosingKey = true;
-    else view(number, column, row[column] ?? null);
+    else view(number, column, edits ? edits.valueOf(row, column) : (row[column] ?? null));
+  }
+
+  async function remove(rows: Row[]) {
+    deleting = rows;
+    if ((await edits?.remove(rows)) === 'choose-key') choosingKey = true;
+    else selection = noSelection;
+  }
+
+  function chooseKey(positions: number[]) {
+    edits?.chooseKey(positions);
+    choosingKey = false;
+    if (deleting.length) void remove(deleting);
+  }
+
+  function cancelKey() {
+    choosingKey = false;
+    deleting = [];
+  }
+
+  function select(row: Row, event: MouseEvent) {
+    const keys = { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey };
+    selection = selectRow(selection, displayed, row, keys);
   }
 
   function commit(row: Row, column: number, value: Cell) {
@@ -64,20 +98,26 @@
 {#if choosingKey && edits?.info}
   <KeyColumnsDialog
     columns={edits.info.columns.map((column) => column.name)}
-    onchoose={(positions) => {
-      edits.chooseKey(positions);
-      choosingKey = false;
-    }}
-    oncancel={() => (choosingKey = false)}
+    onchoose={chooseKey}
+    oncancel={cancelKey}
   />
 {/if}
-{#if filtering}<FilterBar {filtering} refusal={filterRefusal} {actions} />{/if}
+{#if filtering}
+  <FilterBar {filtering} refusal={filterRefusal} actions={edits ? editingActions : actions} />
+{/if}
+{#snippet editingActions()}
+  {#if edits}
+    <RowActions {edits} {selected} onadded={() => grid?.scrollTo({ top: 0 })} ondelete={remove} />
+  {/if}
+  {@render actions?.()}
+{/snippet}
 <div
   class="grid"
+  bind:this={grid}
   bind:clientHeight={viewportHeight}
   onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
   role="table"
-  aria-rowcount={ordered.length}
+  aria-rowcount={displayed.length}
 >
   <div class="head" style:width="{totalWidth}px">
     <span class="num" style:width="{NUMBER_WIDTH}px">#</span>
@@ -101,21 +141,44 @@
       </span>
     {/each}
   </div>
-  <div class="body" style:height="{ordered.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
+  <div class="body" style:height="{displayed.length * ROW_HEIGHT}px" style:width="{totalWidth}px">
     <div class="window" style:transform="translateY({range.start * ROW_HEIGHT}px)">
       {#each shown as row, offset (range.start + offset)}
-        <div class="row" role="row">
-          <span class="num" style:width="{NUMBER_WIDTH}px">{range.start + offset + 1}</span>
+        {@const fresh = edits?.isNew(row) ?? false}
+        {@const number = range.start + offset + 1 - added.length}
+        <div
+          class="row"
+          role="row"
+          class:fresh
+          class:removed={edits?.isRemoved(row)}
+          class:selected={selection.rows.has(row)}
+        >
+          {#if edits}
+            <button
+              class="num"
+              style:width="{NUMBER_WIDTH}px"
+              aria-pressed={selection.rows.has(row)}
+              title={t('row.selectHint')}
+              onclick={(event) => select(row, event)}
+            >
+              {fresh ? '+' : number}
+            </button>
+          {:else}
+            <span class="num" style:width="{NUMBER_WIDTH}px">{number}</span>
+          {/if}
           {#each row as value, columnIndex}
+            {@const dirty = edits?.isDirty(row, columnIndex) ?? false}
             <GridCell
               value={edits ? edits.valueOf(row, columnIndex) : value}
               width={COLUMN_WIDTH}
-              dirty={edits?.isDirty(row, columnIndex) ?? false}
+              {dirty}
+              placeholder={fresh && !dirty ? t('row.default') : null}
               editing={editing?.row === row && editing.column === columnIndex}
-              onopen={() => open(row, columnIndex, range.start + offset + 1)}
+              onopen={() => open(row, columnIndex, number)}
               oncommit={(next) => commit(row, columnIndex, next)}
               oncancel={() => (editing = null)}
-              onview={() => view(range.start + offset + 1, columnIndex, value)}
+              onview={() =>
+                view(number, columnIndex, edits ? edits.valueOf(row, columnIndex) : value)}
             />
           {/each}
         </div>
@@ -189,5 +252,29 @@
   .num {
     color: var(--text-muted);
     text-align: right;
+  }
+  button.num {
+    font: inherit;
+    line-height: inherit;
+    background: none;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .selected {
+    background: var(--cor-destaque-fundo);
+  }
+  .selected .num {
+    color: var(--cor-destaque);
+  }
+  .fresh .num {
+    color: var(--cor-sucesso);
+  }
+  .removed .num {
+    color: var(--cor-erro);
+  }
+  .removed :global(.cell) {
+    text-decoration: line-through;
+    color: var(--text-muted);
   }
 </style>

@@ -51,6 +51,8 @@ Compact button (`button.compact`: space 4/12, size.small): secondary actions in 
 
 Cell editing: an edited, unsaved cell takes --cor-destaque-fundo with a 1px --cor-acao inner border.
 
+Row changes: the row number selects the row (--cor-destaque-fundo on the row, number in --cor-destaque). A new row has "+" in --cor-sucesso as its number, and untouched cells read "default" in muted italic. A row marked for deletion has its number in --cor-erro and its cells struck through, muted. New row / Duplicate / Delete are compact buttons in the grid bar.
+
 Table window: a header with the table name and flat sub-tabs; the selected one has a 2px --accent-primary underline.
 
 Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.

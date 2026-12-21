@@ -12,12 +12,12 @@ The pending state of a result gains new rows and rows marked for deletion. `Tabl
 ## Risks
 - IRREVERSIBLE: a committed DELETE (and what the database cascades from it) cannot be undone. Mitigation: statements and row count shown, confirm, old-value guard, one row per statement. Cascaded rows are not counted; the confirmation says they may exist.
 - Asking before closing the app needs the `core:window:allow-destroy` permission; only checkable in the native window, not in `/?demo`.
-- `QueryTab.svelte` is at 500 lines: R4 extracts before adding.
+- `QueryTab.svelte` is at 500 lines: R5 extracts before adding.
 
 ## Tasks
 - [x] R1 INSERT and DELETE builders (AC56, AC61). Files: crates/mamutesql-core/src/row_edit.rs. Done: unit tests for omitted columns, NULL vs empty, `default values`, delete guard.
 - [x] R2 Insertable columns; apply names the failing row (AC57, AC60, AC61). Files: crates/mamutesql-pg/{src/edit.rs,tests/integration.rs}, app/src-tauri/src/edit_commands.rs. Done: integration green on PG 9.6 and 17 (conflict, FK failure, rollback); read-only refused.
 - [x] R3 Pending inserts and deletions (AC55, AC56, AC58, AC59, AC63). Files: app/src/lib/{cellEdits.svelte.ts,cellEdits.test.ts,types.ts,mock.ts}. Done: unit tests.
-- [ ] R4 Grid and bar: selection, New, Duplicate, Delete, highlights, confirm with count, inserted notice (AC55, AC58-AC62). Files: DESIGN.md first, app/src/lib/{VirtualGrid,GridCell,EditBar,QueryTab,TableData,OutcomeView}.svelte, new rowSelection.ts + test, one module extracted from QueryTab, i18n/{en,pt-BR}.ts. Done: seen working in `/?demo`; every file under 500 lines.
+- [x] R4 Grid and bar: selection, New, Duplicate, Delete, highlights, confirm with count, inserted notice (AC55, AC58-AC62). Files: DESIGN.md first, app/src/lib/{VirtualGrid,GridCell,EditBar,QueryTab,TableData,OutcomeView}.svelte, new rowSelection.ts + test, new RowActions.svelte, i18n/{en,pt-BR}.ts. Done: seen working in `/?demo`; every file under 500 lines.
 - [ ] R5 Ask before discarding (AC64): rerun, filter, refresh, close tab, close app. Files: new app/src/lib/unsavedChanges.svelte.ts + test, app/src/App.svelte, {QueryTab,TableTab,TableData}.svelte, resultFiltering.svelte.ts + test, app/src-tauri/capabilities/default.json, i18n. Done: unit tests; dialogs seen in `/?demo`; window close tried in the native app, or reported as not tried.
 - [ ] R6 Verify: tests, lint, integration, `/?demo`, CHANGELOG, Windows installer build and reinstall; every AC55-AC64 checked.

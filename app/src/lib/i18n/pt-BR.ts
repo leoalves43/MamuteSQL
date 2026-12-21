@@ -124,6 +124,16 @@ export const ptBR: Record<MessageKey, string> = {
   'im.done': '{count} linhas importadas',
   'im.import': 'Importar',
   'im.confirm': 'Importar em produção',
+  'row.new': 'Nova linha',
+  'row.duplicate': 'Duplicar linha',
+  'row.delete': 'Excluir linhas',
+  'row.restore': 'Manter linhas',
+  'row.selectHint': 'Clique no número da linha para selecionar (Ctrl ou Shift para várias)',
+  'row.default': 'padrão',
+  'row.deleteWarning':
+    'Linhas a excluir: {count}. Não dá para desfazer, e o banco pode excluir também linhas ligadas a elas.',
+  'row.inserted':
+    'Linhas inseridas: {count}. As que não atendem à consulta ou ao filtro não aparecem.',
   'edit.value': 'Valor da célula',
   'edit.view': 'Ver',
   'edit.count': 'Alterações não salvas: {count}',

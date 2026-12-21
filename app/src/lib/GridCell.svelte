@@ -6,13 +6,25 @@
     value: Cell;
     width: number;
     dirty: boolean;
+    /** Shown instead of the value: what an untouched cell of a new row will get. */
+    placeholder?: string | null;
     editing: boolean;
     onopen: () => void;
     oncommit: (value: Cell) => void;
     oncancel: () => void;
     onview: () => void;
   }
-  let { value, width, dirty, editing, onopen, oncommit, oncancel, onview }: Props = $props();
+  let {
+    value,
+    width,
+    dirty,
+    placeholder = null,
+    editing,
+    onopen,
+    oncommit,
+    oncancel,
+    onview,
+  }: Props = $props();
 
   let typed: string | null = null;
   // Removing the focused editor fires blur again: only the first way out may count.
@@ -77,12 +89,12 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <span
     class="cell"
-    class:null={value === null}
+    class:null={placeholder !== null || value === null}
     class:dirty
     style:width="{width}px"
     ondblclick={onopen}
   >
-    {value ?? 'NULL'}
+    {placeholder ?? value ?? 'NULL'}
   </span>
 {/if}
 

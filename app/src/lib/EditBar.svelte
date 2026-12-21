@@ -9,6 +9,11 @@
 </script>
 
 {#if edits.message}<span class="note" title={edits.message}>{edits.message}</span>{/if}
+{#if edits.inserted > 0}
+  <span class="note" title={t('row.inserted', { count: edits.inserted })}>
+    {t('row.inserted', { count: edits.inserted })}
+  </span>
+{/if}
 {#if edits.count > 0}
   <span class="muted">{t('edit.count', { count: edits.count })}</span>
   <button class="compact" onclick={() => edits.discard()} disabled={edits.saving}>
@@ -24,6 +29,9 @@
     <div class="dialog">
       <h2>{t('edit.title')}</h2>
       <p>{t('edit.note')}</p>
+      {#if edits.removed.size > 0}
+        <p class="warning">{t('row.deleteWarning', { count: edits.removed.size })}</p>
+      {/if}
       <pre>{edits.statements.map((statement) => `${statement};`).join('\n\n')}</pre>
       <div class="row">
         <button onclick={() => (edits.statements = null)}>{t('common.cancel')}</button>
@@ -68,6 +76,9 @@
   }
   p {
     margin: 0;
+  }
+  .warning {
+    color: var(--danger);
   }
   pre {
     margin: 0;
