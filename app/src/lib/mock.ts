@@ -1,5 +1,6 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
+import { mockTransfer } from './backupApi';
 import type {
   AiProviderInfo,
   AiReply,
@@ -139,6 +140,7 @@ function mockFiltered(outcome: QueryOutcome, filter: ResultFilter): QueryOutcome
 }
 
 export const mockApi: Api = {
+  transfer: mockTransfer,
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },

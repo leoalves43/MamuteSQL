@@ -7,6 +7,7 @@ import { check } from '@tauri-apps/plugin-updater';
 import type { UpdateBackend } from './appUpdate.svelte';
 import { tauriUpdate } from './tauriUpdate';
 import { mockApi } from './mock';
+import { tauriTransfer, type TransferBackend } from './backupApi';
 import type {
   AiProviderInfo,
   AiReply,
@@ -50,6 +51,7 @@ import type {
 
 export interface Api {
   update: UpdateBackend;
+  transfer: TransferBackend;
   /** Asked when the window is about to close; false keeps it open. */
   onCloseRequested(mayClose: () => Promise<boolean>): Promise<void>;
   listServers(): Promise<ServerEntry[]>;
@@ -164,6 +166,7 @@ export interface Api {
 
 const tauriApi: Api = {
   update: tauriUpdate({ check, relaunch, canSelfUpdate: () => invoke('can_self_update') }),
+  transfer: tauriTransfer,
   onCloseRequested: async (mayClose) => {
     await getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await mayClose())) event.preventDefault();

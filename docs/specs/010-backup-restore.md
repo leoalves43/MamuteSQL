@@ -1,4 +1,4 @@
-# Spec 010 — Backup and restore. Status: approved by owner 2026-12-21, with the tools bundled
+# Spec 010 — Backup and restore. Status: done 2026-12-21, not released; tools bundled
 
 ## Intent
 Save a database to a file and bring it back, without typing pg_dump commands.

@@ -1,3 +1,9 @@
+# Ainda não lançado / Unreleased
+
+## Novidades / New
+- **Backup e restauração** pelo botão direito no banco ou no schema (e em Ferramentas), em `.dump` ou `.sql`, com progresso na tela e cancelamento. `pg_dump`, `pg_restore` e `psql` 19 já vêm com o MamuteSQL.
+  / **Backup and restore** from the database or schema right-click menu (and Tools), as `.dump` or `.sql`, with live output and cancel. `pg_dump`, `pg_restore` and `psql` 19 ship with MamuteSQL.
+
 # MamuteSQL 1.4.0
 
 Triggers na janela da tabela, acompanhamento da execução e menu do botão direito na busca. / Table triggers, run feedback and a right-click menu on search results. Testado contra PostgreSQL 9.6 e 17.

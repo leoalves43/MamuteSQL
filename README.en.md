@@ -17,6 +17,7 @@ Português: [README.md](README.md)
 - Query plan (EXPLAIN / ANALYZE) as a readable tree.
 - Editors for tables, views, functions, procedures, sequences, types and domains: the script is always shown before it is applied.
 - Duplicate objects, maintenance, roles and grants, instance manager (sessions and locks).
+- Backup and restore (`.dump` and `.sql`) with nothing to install: `pg_dump`, `pg_restore` and `psql` are included.
 - Query history and favorites; light/dark theme; Portuguese and English UI.
 - Optional AI assistant through your own Claude Code or OpenAI Codex CLI (no API costs by default); only schema metadata is shared, never row data.
 
@@ -37,6 +38,6 @@ cd app && npm ci && npm test && npx tauri build
 Start at [docs/INDEX.md](docs/INDEX.md). Design tokens live in [DESIGN.md](DESIGN.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
-[Apache-2.0](LICENSE). Not affiliated with DBeaver, Beekeeper Studio, JetBrains DataGrip or EMS; product names belong to their owners.
+[Apache-2.0](LICENSE). Packages include the PostgreSQL client tools (PostgreSQL License) and, on Windows, the libraries they need; their licences are in `pgtools/`. Not affiliated with DBeaver, Beekeeper Studio, JetBrains DataGrip or EMS; product names belong to their owners.
 
 Developed by **LeoAlves43**.

@@ -12,6 +12,9 @@
   import DropdownMenu from './DropdownMenu.svelte';
   import MetadataSearch from './MetadataSearch.svelte';
   import ObjectRow from './ObjectRow.svelte';
+  import ContextRow from './ContextRow.svelte';
+  import { transferEntries } from './transferMenu';
+  import { askBackup } from './transferRequest.svelte';
   import type { MenuEntry } from './menu';
   import type { ObjectActionId } from './objectActions';
   import RoleManager from './RoleManager.svelte';
@@ -227,7 +230,17 @@
       onselect: () => (showingInstance = true),
     },
     { kind: 'item', id: 'roles', label: t('ob.roles'), onselect: () => (managingRoles = true) },
+    ...transferEntries(server, database),
   ]);
+
+  const schemaEntries = (schema: string): MenuEntry[] => [
+    {
+      kind: 'item',
+      id: 'backup-schema',
+      label: t('bk.backupSchema'),
+      onselect: () => askBackup(server, database, schema),
+    },
+  ];
 
   onDestroy(() => {
     if (sessionId) void api.closeSession(sessionId);
@@ -271,10 +284,12 @@
   <ul>
     {#each schemas as schema (schema)}
       <li>
-        <button class="schema" onclick={() => toggle(schema)} aria-expanded={!!open[schema]}>
-          {open[schema] ? '▾' : '▸'}
-          {schema}
-        </button>
+        <ContextRow entries={schemaEntries(schema)} ariaLabel={t('bk.schemaActions', { schema })}>
+          <button class="schema" onclick={() => toggle(schema)} aria-expanded={!!open[schema]}>
+            {open[schema] ? '▾' : '▸'}
+            {schema}
+          </button>
+        </ContextRow>
         {#if open[schema]}
           {#each groupObjects(loaded[schema] ?? [], filter) as group (group.kind)}
             {@const expanded = isFolderOpen(folders, schema, group.kind, filter)}

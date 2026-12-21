@@ -30,6 +30,7 @@
   import ObjectBrowser from './lib/ObjectBrowser.svelte';
   import QueryTab from './lib/QueryTab.svelte';
   import ServerTree from './lib/ServerTree.svelte';
+  import TransferHost from './lib/TransferHost.svelte';
   import TabBar from './lib/TabBar.svelte';
   import TableTab from './lib/TableTab.svelte';
   import ConfirmDialog from './lib/ConfirmDialog.svelte';
@@ -285,6 +286,7 @@
     onclose={() => (historyOpen = false)}
   />
 {/if}
+<TransferHost onchanged={() => void refresh()} />
 {#if aboutOpen}
   <AboutDialog onclose={() => (aboutOpen = false)} />
 {/if}

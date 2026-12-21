@@ -1,5 +1,7 @@
 <script lang="ts">
   import { t } from './i18n/index.svelte';
+  import ContextRow from './ContextRow.svelte';
+  import { transferEntries } from './transferMenu';
   import { databaseLabel, serverLabel } from './connectionForm';
   import type { DatabaseEntry, ServerEntry } from './types';
 
@@ -62,14 +64,19 @@
         <ul class="databases">
           {#each server.databases as db (db.name)}
             <li>
-              <button
-                class="db"
-                class:selected={selectedKey === keyOf(server, db)}
-                onclick={() => onselect(server, db)}
-                title={db.name}
+              <ContextRow
+                entries={transferEntries(server, db.name)}
+                ariaLabel={t('bk.databaseActions', { database: databaseLabel(db) })}
               >
-                {databaseLabel(db)}
-              </button>
+                <button
+                  class="db"
+                  class:selected={selectedKey === keyOf(server, db)}
+                  onclick={() => onselect(server, db)}
+                  title={db.name}
+                >
+                  {databaseLabel(db)}
+                </button>
+              </ContextRow>
             </li>
           {/each}
         </ul>

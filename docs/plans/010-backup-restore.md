@@ -16,8 +16,8 @@
 - [x] T2 Core: tool location, version check (AC84), argument building, restore header filter (AC92; only the SET block at the top, never data). Files: crates/mamutesql-backup/*, Cargo.toml. Done: unit tests.
 - [x] T3 Run, progress, cancel, remove partial file (AC78, AC83), restore into new or existing database, all-or-nothing and continue (AC79, AC81, AC82). Files: same crate, tests/. Done: integration on PG 9.6 and 17, including a failed and a cancelled run.
 - [x] T4 Commands: tool status, backup, restore, cancel; read-only refuses restore (AC80). Files: app/src-tauri/{Cargo.toml,src/backup_commands.rs,src/lib.rs}. Done: tests, clippy clean.
-- [ ] T5 UI: "Backup…" and "Restore…" on the right-click menu of a database and of a schema, live output, typed confirmation, tool folder setting; pt-BR and en; DESIGN.md first if a new component appears. Files: app/src/lib/{backup.svelte.ts,BackupDialog.svelte,RestoreDialog.svelte,api.ts,types.ts,mock.ts,i18n/*}. Done: vitest, svelte-check, seen in ?demo.
-- [ ] T6 CHANGELOG, README (bundled tools, licences), HANDOFF. Done: CI green. No release without the owner asking.
+- [x] T5 UI: "Backup…" and "Restore…" on the right-click menu of a database and of a schema, live output, typed confirmation, tool folder setting; pt-BR and en; DESIGN.md first if a new component appears. Files: app/src/lib/{backup.svelte.ts,BackupDialog.svelte,RestoreDialog.svelte,api.ts,types.ts,mock.ts,i18n/*}. Done: vitest, svelte-check, seen in ?demo.
+- [x] T6 CHANGELOG, README (bundled tools, licences), HANDOFF. Done: CI green. No release without the owner asking.
 
 ## Risks
 - Restore into an existing database is destructive and cannot be undone: typed confirmation.
