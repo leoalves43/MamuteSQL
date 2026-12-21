@@ -34,6 +34,7 @@ import type {
   MetadataHit,
   StatementSpan,
   TableDef,
+  ColumnDef,
   TableEdit,
   ExportFormat,
   ExportSummary,
@@ -143,6 +144,20 @@ export interface Api {
   pickSavePath(defaultName: string, extension: string): Promise<string | null>;
   writeSettingsFile(path: string, content: string): Promise<void>;
   pickImportPath(): Promise<string | null>;
+  tableComment(sessionId: string, schema: string, table: string): Promise<string | null>;
+  newColumnScript(
+    sessionId: string,
+    schema: string,
+    table: string,
+    column: ColumnDef,
+  ): Promise<Script>;
+  addColumn(
+    serverId: string,
+    database: string,
+    schema: string,
+    table: string,
+    column: ColumnDef,
+  ): Promise<void>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
   importCancel(importId: string): Promise<void>;
@@ -167,6 +182,11 @@ export interface Api {
 const tauriApi: Api = {
   update: tauriUpdate({ check, relaunch, canSelfUpdate: () => invoke('can_self_update') }),
   transfer: tauriTransfer,
+  tableComment: (sessionId, schema, table) => invoke('table_comment', { sessionId, schema, table }),
+  newColumnScript: (sessionId, schema, table, column) =>
+    invoke('new_column_script', { sessionId, schema, table, column }),
+  addColumn: (serverId, database, schema, table, column) =>
+    invoke('add_column', { serverId, database, schema, table, column }),
   onCloseRequested: async (mayClose) => {
     await getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await mayClose())) event.preventDefault();

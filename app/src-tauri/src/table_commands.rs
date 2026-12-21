@@ -19,6 +19,20 @@ pub async fn table_fields(
 }
 
 #[tauri::command]
+pub async fn table_comment(
+    sessions: Sessions<'_>,
+    session_id: String,
+    schema: String,
+    table: String,
+) -> Result<Option<String>, String> {
+    sessions
+        .get(&session_id)?
+        .table_comment(&schema, &table)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub fn table_data_sql(
     schema: String,
     table: String,

@@ -1297,3 +1297,51 @@ async fn server_numbered_columns_cannot_be_typed_in_a_new_row() {
     let insertable: Vec<bool> = info.columns.iter().map(|c| c.insertable).collect();
     assert_eq!(insertable, [false, true, false]);
 }
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn new_column_and_table_details_on_a_table_with_rows() {
+    use mamutesql_core::add_column::add_column_script;
+    use mamutesql_core::ddl::ColumnDef;
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t13 cascade; create schema t13; \
+             create table t13.\"P\"(id int primary key, code text unique check (code <> '')); \
+             comment on table t13.\"P\" is 'quem comprou'; \
+             create index p_code on t13.\"P\"(lower(code)); insert into t13.\"P\" values (1, 'a')",
+        )
+        .await
+        .unwrap();
+    let comment = session.table_comment("t13", "P").await.unwrap();
+    assert_eq!(comment.as_deref(), Some("quem comprou"));
+    let before = session.table_definition("t13", "P").await.unwrap();
+    let kinds: Vec<&str> = before
+        .constraints
+        .iter()
+        .map(|c| c.definition.as_str())
+        .collect();
+    for kind in ["PRIMARY KEY", "UNIQUE", "CHECK"] {
+        assert!(
+            kinds.iter().any(|d| d.starts_with(kind)),
+            "{kind} in {kinds:?}"
+        );
+    }
+    assert!(before.indexes.iter().any(|index| index.name == "p_code"));
+    let column = |not_null, default: Option<&str>| ColumnDef {
+        name: "Novo Campo".into(),
+        type_name: "integer".into(),
+        not_null,
+        default: default.map(String::from),
+        identity: None,
+        generated: None,
+    };
+    let strict = add_column_script(&before, column(true, None)).unwrap();
+    assert!(session.apply_script(&strict.sql).await.is_err());
+    assert_eq!(session.table_fields("t13", "P").await.unwrap().len(), 2);
+    let filled = add_column_script(&before, column(true, Some("7"))).unwrap();
+    session.apply_script(&filled.sql).await.unwrap();
+    let fields = session.table_fields("t13", "P").await.unwrap();
+    assert_eq!(fields[2].name, "Novo Campo");
+    assert!(!fields[2].nullable);
+}

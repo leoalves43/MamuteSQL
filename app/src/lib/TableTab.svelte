@@ -4,6 +4,8 @@
   import { t } from './i18n/index.svelte';
   import TableData from './TableData.svelte';
   import TableFields from './TableFields.svelte';
+  import TableConstraints from './TableConstraints.svelte';
+  import NewColumnDialog from './NewColumnDialog.svelte';
   import TableTriggers from './TableTriggers.svelte';
   import type { QueryTab } from './tabs';
   import type { UnsavedChanges } from './unsavedChanges.svelte';
@@ -20,10 +22,11 @@
   let { tab, table, environment, readOnly, active, unsaved }: Props = $props();
   const { schema, name } = untrack(() => table);
 
-  type View = 'fields' | 'ddl' | 'data' | 'triggers';
-  const VIEWS: View[] = ['fields', 'ddl', 'data', 'triggers'];
+  type View = 'fields' | 'constraints' | 'ddl' | 'data' | 'triggers';
+  const VIEWS: View[] = ['fields', 'constraints', 'ddl', 'data', 'triggers'];
   const LABELS: Record<View, () => string> = {
     fields: () => t('tw.fields'),
+    constraints: () => t('tw.constraints'),
     ddl: () => t('tw.ddl'),
     data: () => t('tw.data'),
     triggers: () => t('tw.triggers'),
@@ -37,6 +40,8 @@
   let ddl = $state<string | null>(null);
   let ddlError = $state('');
   let copied = $state(false);
+  let comment = $state('');
+  let addingColumn = $state(false);
 
   let sessionPromise: Promise<string> | undefined;
   let fieldsPromise: Promise<TableField[]> | undefined;
@@ -90,10 +95,28 @@
     copied = true;
   }
 
-  loadFields().then(
-    (loaded) => (fields = loaded),
-    (failure) => (fieldsError = String(failure)),
-  );
+  function readFields() {
+    loadFields().then(
+      (loaded) => (fields = loaded),
+      (failure) => (fieldsError = String(failure)),
+    );
+  }
+
+  function columnAdded() {
+    addingColumn = false;
+    fieldsPromise = undefined;
+    forgetDdl();
+    readFields();
+  }
+
+  readFields();
+  // The header shows it; a failure here must not hide the fields.
+  void session()
+    .then((id) => api.tableComment(id, schema, name))
+    .then(
+      (text) => (comment = text ?? ''),
+      () => {},
+    );
 
   onDestroy(() => {
     void sessionPromise?.then((id) => api.closeSession(id));
@@ -112,11 +135,15 @@
     </div>
     {#if readOnly}<span class="muted">{t('q.readOnly')}</span>{/if}
   </header>
+  {#if comment}<p class="comment muted">{comment}</p>{/if}
 
   {#if view === 'fields'}
     {#if fieldsError}<pre class="failure">{fieldsError}</pre>
-    {:else if fields}<TableFields {fields} />
+    {:else if fields}
+      <TableFields {fields} {readOnly} onnewcolumn={() => (addingColumn = true)} />
     {:else}<p class="muted">{t('tw.loading')}</p>{/if}
+  {:else if view === 'constraints'}
+    <TableConstraints {schema} table={name} {session} />
   {:else if view === 'ddl'}
     {#if ddlError}<pre class="failure">{ddlError}</pre>
     {:else if ddl !== null}
@@ -153,6 +180,19 @@
   {/if}
 </section>
 
+{#if addingColumn}
+  <NewColumnDialog
+    serverId={tab.serverId}
+    database={tab.database}
+    {schema}
+    table={name}
+    {session}
+    production={environment === 'prod'}
+    ondone={columnAdded}
+    oncancel={() => (addingColumn = false)}
+  />
+{/if}
+
 <style>
   .pane {
     display: flex;
@@ -179,6 +219,12 @@
   }
   [role='tab'][aria-selected='true'] {
     border-bottom-color: var(--accent-primary);
+  }
+  .comment {
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    white-space: pre-wrap;
+    user-select: text;
   }
   .data {
     display: flex;

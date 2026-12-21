@@ -1,6 +1,7 @@
 //! Tauri shell: wires the UI to the Rust core. Logic lives in `service`; `commands` is a thin adapter.
 mod ai;
 mod backup_commands;
+mod column_commands;
 mod commands;
 mod edit_commands;
 mod import_commands;
@@ -87,6 +88,9 @@ pub fn run() {
             edit_commands::preview_edits,
             edit_commands::save_edits,
             table_commands::table_fields,
+            table_commands::table_comment,
+            column_commands::new_column_script,
+            column_commands::add_column,
             table_commands::table_data_sql,
             update_commands::can_self_update,
             backup_commands::backup_tools,

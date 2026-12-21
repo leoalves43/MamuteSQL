@@ -37,7 +37,24 @@ const FIELDS: &str = "select a.attname::text, format_type(a.atttypid, a.atttypmo
     where n.nspname = $1 and c.relname = $2 and a.attnum > 0 and not a.attisdropped \
     order by a.attnum";
 
+const COMMENT: &str = "select obj_description(c.oid, 'pg_class') from pg_class c \
+    join pg_namespace n on n.oid = c.relnamespace where n.nspname = $1 and c.relname = $2";
+
 impl PgSession {
+    /// The table's own comment (spec 013, AC95).
+    pub async fn table_comment(
+        &self,
+        schema: &str,
+        table: &str,
+    ) -> Result<Option<String>, DriverError> {
+        let row = self
+            .client
+            .query_opt(COMMENT, &[&schema, &table])
+            .await
+            .map_err(|error| driver_error("table_comment", &error))?;
+        Ok(row.and_then(|row| row.get(0)))
+    }
+
     /// Columns in table order. A table without columns is reported like a missing one.
     pub async fn table_fields(
         &self,

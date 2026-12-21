@@ -141,6 +141,16 @@ function mockFiltered(outcome: QueryOutcome, filter: ResultFilter): QueryOutcome
 
 export const mockApi: Api = {
   transfer: mockTransfer,
+  async tableComment() {
+    return 'Demo table: one row per order.';
+  },
+  async newColumnScript(_sessionId, schema, table, column) {
+    const nulls = column.not_null ? ' NOT NULL' : '';
+    const fallback = column.default ? ` DEFAULT ${column.default}` : '';
+    const sql = `ALTER TABLE "${schema}"."${table}" ADD COLUMN "${column.name}" ${column.type_name}${fallback}${nulls};\n`;
+    return { sql, notes: [] };
+  },
+  async addColumn() {},
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },
