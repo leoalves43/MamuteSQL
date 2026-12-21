@@ -98,10 +98,16 @@ async fn run_process(spec: &CommandSpec, path: &OsString) -> Result<CommandOutpu
 mod tests {
     use super::*;
 
-    fn shell(script: &str, stdin: &str) -> CommandSpec {
+    /// The same checks run through `sh` or `cmd`, whichever the system has.
+    fn shell(unix: &str, windows: &str, stdin: &str) -> CommandSpec {
+        let (program, flag, script) = if cfg!(windows) {
+            ("cmd", "/C", windows)
+        } else {
+            ("sh", "-c", unix)
+        };
         CommandSpec {
-            program: "sh".into(),
-            args: vec!["-c".into(), script.into()],
+            program: program.into(),
+            args: vec![flag.into(), script.into()],
             stdin: stdin.into(),
         }
     }
@@ -109,16 +115,20 @@ mod tests {
     #[tokio::test]
     async fn stdin_reaches_the_program_and_stdout_comes_back() {
         let output = TokioRunner::default()
-            .run(&shell("cat", "hello"))
+            .run(&shell("cat", "findstr .*", "hello"))
             .await
             .unwrap();
-        assert_eq!((output.stdout.as_str(), output.success), ("hello", true));
+        assert_eq!((output.stdout.trim_end(), output.success), ("hello", true));
     }
 
     #[tokio::test]
     async fn failures_carry_stderr_and_a_missing_program_is_explained() {
         let failed = TokioRunner::default()
-            .run(&shell("echo boom >&2; exit 3", ""))
+            .run(&shell(
+                "echo boom >&2; exit 3",
+                "echo boom 1>&2& exit 3",
+                "",
+            ))
             .await
             .unwrap();
         assert!(!failed.success && failed.stderr.contains("boom"));
@@ -137,21 +147,31 @@ mod tests {
             timeout: Duration::from_millis(100),
             ..TokioRunner::default()
         };
-        let error = runner.run(&shell("sleep 5", "")).await.unwrap_err();
+        let error = runner
+            .run(&shell("sleep 5", "ping -n 6 127.0.0.1", ""))
+            .await
+            .unwrap_err();
         assert!(error.contains("did not answer"));
     }
 
     #[tokio::test]
     async fn runs_outside_the_project_directory() {
-        let output = TokioRunner::default().run(&shell("pwd", "")).await.unwrap();
+        let output = TokioRunner::default()
+            .run(&shell("pwd", "cd", ""))
+            .await
+            .unwrap();
         assert_eq!(
             output.stdout.trim(),
-            std::env::temp_dir().to_string_lossy().trim_end_matches('/')
+            std::env::temp_dir()
+                .to_string_lossy()
+                .trim_end_matches(['/', '\\'])
         );
     }
 
     /// Regression: a CLI that lives only in a user dir (like ~/.local/bin/claude) must be found even
     /// when the inherited PATH lacks it, which is the case for apps started from the desktop menu.
+    // Unix only: it relies on the executable bit and a shebang line.
+    #[cfg(unix)]
     #[tokio::test]
     async fn finds_a_program_that_is_only_in_the_extended_path() {
         use std::os::unix::fs::PermissionsExt;

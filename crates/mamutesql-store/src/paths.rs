@@ -9,7 +9,9 @@ const BOOK_FILE: &str = "connections.toml";
 /// ```
 /// use mamutesql_store::paths::book_path_from;
 /// let path = book_path_from(|key| (key == "HOME").then(|| "/home/leo".to_string()));
-/// assert_eq!(path.unwrap().to_str().unwrap(), "/home/leo/.config/mamutesql/connections.toml");
+/// // Compared as paths, not text: Windows joins with `\`.
+/// let expected = std::path::Path::new("/home/leo/.config/mamutesql/connections.toml");
+/// assert_eq!(path.unwrap(), expected);
 /// ```
 pub fn book_path_from(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let base = non_empty(&env, "XDG_CONFIG_HOME")

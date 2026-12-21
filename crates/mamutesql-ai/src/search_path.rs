@@ -20,9 +20,11 @@ const SYSTEM_DIRS: [&str; 2] = ["/usr/local/bin", "/opt/homebrew/bin"];
 ///
 /// ```
 /// use mamutesql_ai::extended_path;
-/// let path = extended_path(Some(std::path::Path::new("/home/ana")), Some("/usr/bin".as_ref()));
-/// assert!(path.to_string_lossy().starts_with("/usr/bin:"));
-/// assert!(path.to_string_lossy().contains("/home/ana/.local/bin"));
+/// use std::path::{Path, PathBuf};
+/// let path = extended_path(Some(Path::new("/home/ana")), Some("/usr/bin".as_ref()));
+/// let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
+/// assert_eq!(dirs[0], Path::new("/usr/bin"));
+/// assert!(dirs.contains(&PathBuf::from("/home/ana/.local/bin")));
 /// ```
 pub fn extended_path(home: Option<&Path>, current: Option<&OsStr>) -> OsString {
     let mut dirs: Vec<PathBuf> = current
@@ -58,48 +60,50 @@ fn nvm_bins(versions: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
 
-    fn dirs(path: &OsStr) -> Vec<String> {
-        std::env::split_paths(path)
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect()
+    // Compared as paths and joined by the system, so the separators of each OS do not matter.
+    fn dirs(path: &OsStr) -> Vec<PathBuf> {
+        std::env::split_paths(path).collect()
+    }
+
+    fn path_of(entries: &[&str]) -> OsString {
+        std::env::join_paths(entries).unwrap()
     }
 
     #[test]
     fn keeps_the_current_order_and_appends_the_missing_user_dirs() {
-        let path = extended_path(Some(Path::new("/h")), Some("/usr/bin:/bin".as_ref()));
-        let listed = dirs(&path);
-        assert_eq!(&listed[..2], ["/usr/bin", "/bin"]);
-        assert!(listed.contains(&"/h/.local/bin".to_string()));
-        assert!(listed.contains(&"/usr/local/bin".to_string()));
+        let current = path_of(&["/usr/bin", "/bin"]);
+        let listed = dirs(&extended_path(Some(Path::new("/h")), Some(&current)));
+        assert_eq!(&listed[..2], [Path::new("/usr/bin"), Path::new("/bin")]);
+        assert!(listed.contains(&PathBuf::from("/h/.local/bin")));
+        assert!(listed.contains(&PathBuf::from("/usr/local/bin")));
     }
 
     #[test]
     fn never_lists_a_directory_twice() {
-        let path = extended_path(
-            Some(Path::new("/h")),
-            Some("/h/.local/bin:/usr/local/bin".as_ref()),
-        );
-        let listed = dirs(&path);
-        let count = |d: &str| listed.iter().filter(|x| x.as_str() == d).count();
+        let current = path_of(&["/h/.local/bin", "/usr/local/bin"]);
+        let listed = dirs(&extended_path(Some(Path::new("/h")), Some(&current)));
+        let count = |d: &str| {
+            listed
+                .iter()
+                .filter(|x| x.as_path() == Path::new(d))
+                .count()
+        };
         assert_eq!((count("/h/.local/bin"), count("/usr/local/bin")), (1, 1));
     }
 
     #[test]
     fn works_without_a_home_or_a_path() {
         let listed = dirs(&extended_path(None, None));
-        assert_eq!(listed, ["/usr/local/bin", "/opt/homebrew/bin"]);
+        assert_eq!(listed, SYSTEM_DIRS.map(PathBuf::from));
     }
 
     #[test]
     fn includes_each_installed_nvm_node_bin() {
         let home = std::env::temp_dir().join(format!("mamutesql-nvm-{}", std::process::id()));
-        std::fs::create_dir_all(home.join(".nvm/versions/node/v20.1.0/bin")).unwrap();
+        let bin = home.join(".nvm/versions/node/v20.1.0/bin");
+        std::fs::create_dir_all(&bin).unwrap();
         let listed = dirs(&extended_path(Some(&home), None));
-        let wanted = home
-            .join(".nvm/versions/node/v20.1.0/bin")
-            .to_string_lossy()
-            .into_owned();
-        assert!(listed.contains(&wanted), "{listed:?}");
+        assert!(listed.contains(&bin), "{listed:?}");
         std::fs::remove_dir_all(home).unwrap();
     }
 }
