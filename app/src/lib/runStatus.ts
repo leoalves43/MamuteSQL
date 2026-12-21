@@ -11,9 +11,10 @@ export function formatElapsed(ms: number): string {
 
 /** Rows returned, or rows changed when the statement returns none. */
 export function describeCount(set: ResultSet): string {
-  return set.columns.length
-    ? t('q.rows', { count: set.rows.length })
-    : t('q.affected', { count: set.rows_affected });
+  const returns = set.columns.length > 0;
+  const count = returns ? set.rows.length : set.rows_affected;
+  if (count === 1) return t(returns ? 'q.oneRow' : 'q.oneAffected');
+  return t(returns ? 'q.rows' : 'q.affected', { count });
 }
 
 export interface FinishedRun {

@@ -1,10 +1,16 @@
-# Ainda não lançado / Unreleased
+# MamuteSQL 1.4.0
+
+Acompanhamento da execução e menu do botão direito na busca. / Run feedback and a right-click menu on search results.
 
 ## Novidades / New
 - **Indicador de execução** com o tempo correndo, e **linhas afetadas** por UPDATE e DELETE no painel de resultados. Tempo e contagem passaram para uma barra no rodapé.
   / **Running indicator** with a live timer, and **affected rows** for UPDATE and DELETE in the results area. Time and count moved to a bar at the bottom.
 - **Menu do botão direito** também nos resultados de busca; corrigido o menu que não abria em tabelas estrangeiras.
   / **Right-click menu** on search results too; fixed the menu not opening on foreign tables.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it.
 
 # MamuteSQL 1.3.0
 

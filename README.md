@@ -8,7 +8,7 @@ Cliente SQL open source, rápido e minimalista para PostgreSQL, feito em Rust. L
 
 English: [README.en.md](README.en.md)
 
-> **Versão 1.3.0.** Testado contra PostgreSQL 9.6 e 17. Pacotes para Debian/Ubuntu, Fedora, Arch Linux e instalador para Windows.
+> **Versão 1.4.0.** Testado contra PostgreSQL 9.6 e 17. Pacotes para Debian/Ubuntu, Fedora, Arch Linux e instalador para Windows.
 
 ## Recursos
 - Vários bancos de um mesmo servidor numa única tela, com **alias** para servidores e bancos; túnel SSH opcional.
@@ -23,7 +23,7 @@ English: [README.en.md](README.en.md)
 ## Instalação (Linux)
 Baixe o AppImage ou o `.deb` na página de [Releases](https://github.com/leoalves43/MamuteSQL/releases).
 ```sh
-chmod +x MamuteSQL_1.3.0_amd64.AppImage && ./MamuteSQL_1.3.0_amd64.AppImage
+chmod +x MamuteSQL_1.4.0_amd64.AppImage && ./MamuteSQL_1.4.0_amd64.AppImage
 ```
 
 ## Compilar

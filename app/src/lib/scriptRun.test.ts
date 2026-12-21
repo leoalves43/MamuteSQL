@@ -53,7 +53,7 @@ describe('runScript', () => {
 describe('describeStep', () => {
   it('summarises rows and timing, or shows the error', async () => {
     const steps = await runScript(initialSteps(spans), new FakeRunner().run, options(true));
-    expect(describeStep(steps[0]!)).toBe('1 rows · 4 ms');
+    expect(describeStep(steps[0]!)).toBe('1 row · 4 ms');
     expect(describeStep(steps[1]!)).toContain('syntax error');
     expect(describeStep(steps[2]!)).toBe('skipped');
   });

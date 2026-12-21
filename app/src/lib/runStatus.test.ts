@@ -13,6 +13,10 @@ describe('run status', () => {
     expect(describeCount(update)).toContain('3');
     expect(describeCount(update)).toContain('affected');
   });
+  it('uses the singular for one row', () => {
+    expect(describeCount({ ...update, rows_affected: 1 })).toBe('1 row affected');
+    expect(describeCount({ ...update, columns: ['a'], rows: [['1']] })).toBe('1 row');
+  });
   it('joins time, count and the export note', () => {
     const line = describeRun({ elapsedMs: 15, set: update, exported: { rows: 2, path: 'a.csv' } });
     expect(line.startsWith('15 ms · ')).toBe(true);

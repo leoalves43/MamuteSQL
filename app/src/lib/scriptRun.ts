@@ -30,9 +30,10 @@ export function describeStep(step: ScriptStep): string {
   }
   const set = step.set ?? { columns: [], rows: [], rows_affected: 0 };
   const ms = step.elapsedMs ?? 0;
-  return set.columns.length
-    ? t('sc.rows', { count: set.rows.length, ms })
-    : t('sc.affected', { count: set.rows_affected, ms });
+  const returns = set.columns.length > 0;
+  const count = returns ? set.rows.length : set.rows_affected;
+  if (count === 1) return t(returns ? 'sc.oneRow' : 'sc.oneAffected', { ms });
+  return t(returns ? 'sc.rows' : 'sc.affected', { count, ms });
 }
 
 async function runStep(step: ScriptStep, runOne: (text: string) => Promise<QueryOutcome>) {
