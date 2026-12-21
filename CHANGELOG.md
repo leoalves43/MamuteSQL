@@ -1,3 +1,25 @@
+# MamuteSQL 2.0.0
+
+Sugestões de quem usa no dia a dia. / Suggestions from daily use. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Barra lateral redimensionável**: arraste a borda; a largura fica guardada e o duplo clique restaura. O nome completo aparece ao passar o mouse.
+  / **Resizable sidebar**: drag its border; the width is remembered and a double click restores it. Full names show on hover.
+- **Digite para filtrar**: com um item da lista selecionado, o que você digita filtra a lista. `Esc` limpa.
+  / **Type to filter**: with an item of the sidebar focused, typing filters the list. `Esc` clears.
+- **Restrições e índices** na janela da tabela (chaves, unique, check, exclusão), e o comentário da tabela no topo.
+  / **Constraints and indexes** in the table window (keys, unique, check, exclusion), and the table comment at the top.
+- **Nova coluna** pelo botão direito na aba Campos, mostrando o SQL antes de executar.
+  / **New column** from the right-click menu of the Fields tab, showing the SQL before it runs.
+
+## Mudança / Change
+- O menu do botão direito do navegador (Voltar, Recarregar) não abre mais; nos campos de texto e no editor continua. Para copiar de um resultado, use `Ctrl+C`.
+  / The browser's right-click menu (Back, Reload) no longer opens; text fields and the editor keep it. Use `Ctrl+C` to copy from a result.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it.
+
 # MamuteSQL 1.5.0
 
 Backup e restauração sem instalar nada. / Backup and restore with nothing to install. Testado contra PostgreSQL 9.6 e 17.

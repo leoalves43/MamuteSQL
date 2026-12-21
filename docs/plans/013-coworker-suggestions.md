@@ -9,7 +9,7 @@ None new. Table details reuse `tableDefinition` (constraints, indexes) plus one 
 - [x] T3 Type to filter (AC98): letters, digits and `_` on a focused object go to the search box, Backspace and Esc edit it. Space and Enter keep opening the item. Files: app/src/lib/{typeToFilter.ts+test,ObjectBrowser.svelte}. Done: vitest, ?demo.
 - [x] T4 Table details (AC94, AC95): new "Restrições e índices" view and the table comment in the header; comment column wraps. Files: crates/mamutesql-pg/src/table.rs, tests/integration.rs, app/src-tauri/src/{table_commands.rs,lib.rs}, app/src/lib/{TableTab,TableFields,TableConstraints}.svelte, api.ts, types.ts, mock.ts, i18n/*. Done: integration on PG 9.6 and 17, ?demo.
 - [x] T5 New column (AC96, AC97). Files: crates/mamutesql-core (column script), app/src-tauri/src/{column_commands.rs,lib.rs}, app/src/lib/{newColumn.svelte.ts+test,NewColumnDialog,TableFields,TableTab}.svelte, api.ts, mock.ts, i18n/*. Done: unit and integration tests (NOT NULL without default changes nothing; read-only refused), ?demo.
-- [ ] T6 CHANGELOG, HANDOFF. Done: CI green. No release without the owner asking.
+- [x] T6 CHANGELOG, HANDOFF. Done: CI green. No release without the owner asking.
 
 ## Risks
 - AC99 also removes the webview's right-click "Copy" on result text; Ctrl+C still works.
