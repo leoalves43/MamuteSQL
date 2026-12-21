@@ -1,4 +1,4 @@
-# Spec 014 — Change and drop a column from the table window. Status: draft, awaiting owner approval
+# Spec 014 — Change and drop a column from the table window. Status: approved by owner 2026-12-21
 
 ## Intent
 Complete "New column" (spec 013): the same place changes and drops one.
