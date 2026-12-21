@@ -2,7 +2,15 @@ import type { ObjectKind } from './types';
 import { hasDdl } from './objects';
 
 export type ObjectActionId =
-  'ddl' | 'import' | 'edit' | 'duplicate' | 'dependencies' | 'privileges' | 'maintenance';
+  | 'ddl'
+  | 'import'
+  | 'edit'
+  | 'duplicate'
+  | 'rename'
+  | 'dependencies'
+  | 'privileges'
+  | 'maintenance'
+  | 'drop';
 
 export interface ObjectAction {
   id: ObjectActionId;
@@ -18,10 +26,12 @@ export function actionsFor(kind: ObjectKind, readOnly: boolean): ObjectAction[] 
     [hasDdl(kind), 'ddl', false],
     [kind === 'table', 'import', readOnly],
     [kind === 'table', 'edit', false],
-    [kind === 'table', 'duplicate', false],
+    [true, 'duplicate', readOnly],
+    [true, 'rename', readOnly],
     [RELATIONS.includes(kind), 'dependencies', false],
     [['table', 'view', 'sequence'].includes(kind), 'privileges', false],
     [['table', 'materialized_view'].includes(kind), 'maintenance', readOnly],
+    [true, 'drop', readOnly],
   ];
   return wanted
     .filter(([applies]) => applies)

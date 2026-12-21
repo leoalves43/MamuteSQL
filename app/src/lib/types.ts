@@ -174,13 +174,22 @@ export interface TableEdit {
   indexes: IndexDef[];
 }
 
-export interface DuplicateRequest {
+export type ObjectChange =
+  | {
+      action: 'duplicate';
+      target_schema: string;
+      new_name: string;
+      include_data: boolean;
+      include_foreign_keys: boolean;
+    }
+  | { action: 'rename'; new_name: string; signature: string | null }
+  | { action: 'drop'; cascade: boolean; signature: string | null };
+
+export interface ObjectRequest {
   schema: string;
   name: string;
-  target_schema: string;
-  new_name: string;
-  include_data: boolean;
-  include_foreign_keys: boolean;
+  kind: ObjectKind;
+  change: ObjectChange;
 }
 
 export interface AiProviderInfo {

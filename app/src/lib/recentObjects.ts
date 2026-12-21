@@ -23,6 +23,11 @@ export function touchRecent(list: RecentObject[], entry: RecentObject): RecentOb
   return [entry, ...list.filter((item) => !same(item, entry))].slice(0, MAX_RECENT);
 }
 
+/** Removes `entry`, after it was renamed or dropped. */
+export function forgetRecent(list: RecentObject[], entry: RecentObject): RecentObject[] {
+  return list.filter((item) => !same(item, entry));
+}
+
 export function recentFor(list: RecentObject[], serverId: string, database: string) {
   return list.filter((item) => item.serverId === serverId && item.database === database);
 }

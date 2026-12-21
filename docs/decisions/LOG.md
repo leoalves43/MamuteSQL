@@ -64,3 +64,4 @@
 2026-12-17 | Table window data is one statement with the filter inside and ORDER BY key DESC LIMIT 1001; export drops the limit; table tabs are not restored | filter must search the whole table; spec 006 | single click on a table opening its DDL
 2026-12-17 | Released 1.1.0 (specs 003-006) | owner asked | -
 2026-12-21 | Grid saves run DELETE, UPDATE, INSERT in one transaction; unsaved changes are asked about instead of locking filter and Refresh | spec 007 | filter locked while edits are pending
+2026-12-21 | object duplicate/rename/drop runs from a dialog: the backend rebuilds the SQL and applies it in one transaction; drop dependents are found by a rolled-back DROP | user sees the statement first and Postgres itself names dependents | spec 001 "script only" for duplicate

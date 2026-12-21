@@ -11,18 +11,33 @@ describe('actionsFor', () => {
       'import',
       'edit',
       'duplicate',
+      'rename',
       'dependencies',
       'privileges',
       'maintenance',
+      'drop',
     ]);
   });
-  it('trims the set per kind', () => {
-    expect(ids('view')).toEqual(['ddl', 'dependencies', 'privileges']);
-    expect(ids('materialized_view')).toEqual(['ddl', 'dependencies', 'maintenance']);
-    expect(ids('sequence')).toEqual(['ddl', 'privileges']);
+  it('lets every kind be duplicated, renamed and dropped', () => {
+    expect(ids('view')).toEqual([
+      'ddl',
+      'duplicate',
+      'rename',
+      'dependencies',
+      'privileges',
+      'drop',
+    ]);
+    expect(ids('sequence')).toEqual(['ddl', 'duplicate', 'rename', 'privileges', 'drop']);
+    expect(ids('foreign_table')).toEqual(['duplicate', 'rename', 'drop']);
   });
-  it('blocks import and maintenance, and only them, on read-only connections', () => {
+  it('blocks every change on read-only connections', () => {
     const blocked = actionsFor('table', true).filter((a) => a.blockedByReadOnly);
-    expect(blocked.map((a) => a.id)).toEqual(['import', 'maintenance']);
+    expect(blocked.map((a) => a.id)).toEqual([
+      'import',
+      'duplicate',
+      'rename',
+      'maintenance',
+      'drop',
+    ]);
   });
 });

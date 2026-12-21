@@ -1,4 +1,4 @@
-import type { CatalogObject, DuplicateRequest, ObjectKind } from './types';
+import type { CatalogObject, ObjectKind } from './types';
 import { t } from './i18n/index.svelte';
 
 export interface ObjectGroup {
@@ -36,17 +36,15 @@ export function hasDdl(kind: ObjectKind): boolean {
   return kind !== 'foreign_table';
 }
 
-/** Empty list means the request can be sent. */
-export function validateDuplicate(request: DuplicateRequest): string[] {
-  const newName = request.new_name.trim();
-  if (!newName) return [t('dup.nameEmpty')];
-  if (new TextEncoder().encode(newName).length > 63) {
-    return [t('dup.nameTooLong', { name: newName })];
+/** Why `newName` cannot name a copy or a renamed object; empty when it can. */
+export function validateNewName(source: CatalogObject, schema: string, newName: string): string {
+  const name = newName.trim();
+  if (!name) return t('obj.nameEmpty');
+  if (new TextEncoder().encode(name).length > 63) return t('obj.nameTooLong', { name });
+  if (source.schema === schema && source.name === name) {
+    return t('obj.sameAsSource', { schema, name });
   }
-  if (request.schema === request.target_schema && request.name === newName) {
-    return [t('dup.sameAsSource', { schema: request.schema, name: newName })];
-  }
-  return [];
+  return '';
 }
 
 /**

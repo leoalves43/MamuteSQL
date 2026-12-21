@@ -4,7 +4,7 @@ import type {
   AiProviderInfo,
   AiReply,
   CatalogObject,
-  DuplicateRequest,
+  ObjectRequest,
   DependencyNode,
   BackendActivity,
   PreparedTransaction,
@@ -276,12 +276,24 @@ export const mockApi: Api = {
   async objectDdl(_sessionId, schema, name): Promise<Script> {
     return { sql: `-- mock DDL\nCREATE TABLE "${schema}"."${name}" (id integer);\n`, notes: [] };
   },
-  async duplicateScript(_sessionId, request: DuplicateRequest): Promise<Script> {
-    return {
-      sql: `CREATE TABLE "${request.target_schema}"."${request.new_name}" (id integer);\n`,
-      notes: ['Mock script.'],
-    };
+  async objectSignatures() {
+    return ['a integer', 'a text'];
   },
+  async objectChangeScript(_sessionId, request: ObjectRequest): Promise<Script> {
+    const target = `"${request.schema}"."${request.name}"`;
+    const { change } = request;
+    if (change.action === 'rename') {
+      return { sql: `ALTER TABLE ${target} RENAME TO "${change.new_name}";\n`, notes: [] };
+    }
+    if (change.action === 'drop') {
+      return { sql: `DROP TABLE ${target}${change.cascade ? ' CASCADE' : ''};\n`, notes: [] };
+    }
+    return { sql: `CREATE TABLE "${change.new_name}" (LIKE ${target});\n`, notes: [] };
+  },
+  async dropDependents(_serverId, _database, request: ObjectRequest) {
+    return request.name === 'orders' ? 'view public.v_orders depends on table public.orders' : null;
+  },
+  async applyObjectChange() {},
   async listActivity(): Promise<BackendActivity[]> {
     const base = { user: 'app', database: 'geo', application: 'psql', client: '10.0.0.5' };
     return [

@@ -2,7 +2,8 @@
   import { t } from './i18n/index.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { api } from './api';
-  import DuplicateDialog from './DuplicateDialog.svelte';
+  import ObjectChangeDialog from './ObjectChangeDialog.svelte';
+  import { ObjectChangeForm, type ChangeAction } from './objectChange.svelte';
   import DependencyDialog from './DependencyDialog.svelte';
   import GrantDialog from './GrantDialog.svelte';
   import ImportDialog from './ImportDialog.svelte';
@@ -16,6 +17,7 @@
   import RoleManager from './RoleManager.svelte';
   import TableEditor from './TableEditor.svelte';
   import {
+    forgetRecent,
     loadRecent,
     recentFor,
     saveRecent,
@@ -25,7 +27,8 @@
   import { groupObjects, hasDdl, isFolderOpen } from './objects';
   import type {
     CatalogObject,
-    DuplicateRequest,
+    ObjectRequest,
+    Script,
     MaintenanceAction,
     ServerEntry,
     TableDef,
@@ -48,7 +51,7 @@
   /** Category folders the user expanded, by `schema/kind`. */
   let folders = $state<Record<string, boolean>>({});
   let filter = $state('');
-  let duplicating = $state<CatalogObject | null>(null);
+  let changing = $state<ObjectChangeForm | null>(null);
   let editing = $state<TableDef | null>(null);
   let recent = $state<RecentObject[]>(loadRecent(localStorage));
   let inspecting = $state<CatalogObject | null>(null);
@@ -101,14 +104,40 @@
     }
   }
 
-  async function duplicate(request: DuplicateRequest) {
-    duplicating = null;
-    try {
-      const script = await api.duplicateScript(await connect(), request);
-      const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
-      onopenscript(t('ob.tabCopy', { name: request.new_name }), notes + script.sql);
-    } catch (failure) {
-      error = String(failure);
+  function startChange(object: CatalogObject, action: ChangeAction) {
+    const backend = {
+      signatures: async (of: CatalogObject) =>
+        api.objectSignatures(await connect(), of.schema, of.name, of.kind),
+      script: async (request: ObjectRequest) => api.objectChangeScript(await connect(), request),
+      dependents: (request: ObjectRequest) => api.dropDependents(server.id, database, request),
+      apply: (request: ObjectRequest) => api.applyObjectChange(server.id, database, request),
+    };
+    changing = new ObjectChangeForm(backend, object, action, server.environment === 'prod');
+  }
+
+  function openChangeScript(script: Script) {
+    const name = changing?.object.name ?? '';
+    changing = null;
+    const notes = script.notes.map((note) => `-- NOTE: ${note}\n`).join('');
+    onopenscript(t('ob.tabChange', { name }), notes + script.sql);
+  }
+
+  /** Reloads the schemas the change touched and drops the old name from the recent list. */
+  async function finishChange() {
+    const form = changing;
+    changing = null;
+    if (!form) return;
+    if (form.action !== 'duplicate') {
+      recent = forgetRecent(recent, { ...form.object, serverId: server.id, database });
+      saveRecent(localStorage, recent);
+    }
+    for (const schema of new Set([form.object.schema, form.targetSchema])) {
+      if (!loaded[schema]) continue;
+      try {
+        loaded[schema] = await api.listObjects(await connect(), schema);
+      } catch (failure) {
+        error = String(failure);
+      }
     }
   }
 
@@ -178,7 +207,9 @@
       ddl: () => void showDdl(object),
       import: () => void startImport(object),
       edit: () => void startEdit(object),
-      duplicate: () => (duplicating = object),
+      duplicate: () => startChange(object, 'duplicate'),
+      rename: () => startChange(object, 'rename'),
+      drop: () => startChange(object, 'drop'),
       dependencies: () => (inspecting = object),
       privileges: () => (granting = object),
       maintenance: () => (maintaining = object),
@@ -219,12 +250,13 @@
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>
     {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
-      <button
-        class="schema"
-        onclick={() => (item.kind === 'table' ? openTable(item) : showDdl(item))}
-      >
-        {item.schema}.{item.name}
-      </button>
+      <ObjectRow
+        object={item}
+        label={`${item.schema}.${item.name}`}
+        readOnly={server.read_only}
+        onaction={onObjectAction}
+        onopen={openTable}
+      />
     {/each}
   {/if}
   <ul>
@@ -307,12 +339,13 @@
 {#if editing}
   <TableEditor table={editing} onsubmit={submitEdit} oncancel={() => (editing = null)} />
 {/if}
-{#if duplicating}
-  <DuplicateDialog
-    source={duplicating}
+{#if changing}
+  <ObjectChangeDialog
+    form={changing}
     {schemas}
-    onsubmit={duplicate}
-    oncancel={() => (duplicating = null)}
+    onscript={openChangeScript}
+    ondone={() => void finishChange()}
+    oncancel={() => (changing = null)}
   />
 {/if}
 

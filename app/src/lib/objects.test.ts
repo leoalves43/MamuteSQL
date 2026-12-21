@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { groupObjects, hasDdl, validateDuplicate, isFolderOpen } from './objects';
-import type { CatalogObject, DuplicateRequest } from './types';
+import { groupObjects, hasDdl, validateNewName, isFolderOpen } from './objects';
+import type { CatalogObject } from './types';
 
 const objects: CatalogObject[] = [
   { schema: 's', name: 'orders', kind: 'table' },
@@ -31,27 +31,18 @@ describe('hasDdl', () => {
   });
 });
 
-describe('validateDuplicate', () => {
-  const base: DuplicateRequest = {
-    schema: 'geo',
-    name: 'orders',
-    target_schema: 'geo',
-    new_name: 'orders_copy',
-    include_data: false,
-    include_foreign_keys: true,
-  };
+describe('validateNewName', () => {
+  const source: CatalogObject = { schema: 'geo', name: 'orders', kind: 'table' };
 
-  it('accepts a new name and a different schema with the same name', () => {
-    expect(validateDuplicate(base)).toEqual([]);
-    expect(validateDuplicate({ ...base, new_name: 'orders', target_schema: 'archive' })).toEqual(
-      [],
-    );
+  it('accepts a new name, or the same name in another schema', () => {
+    expect(validateNewName(source, 'geo', 'orders_copy')).toBe('');
+    expect(validateNewName(source, 'archive', 'orders')).toBe('');
   });
 
-  it('rejects empty, over-long and self-targeting names, quoting the value', () => {
-    expect(validateDuplicate({ ...base, new_name: '  ' })[0]).toContain('empty');
-    expect(validateDuplicate({ ...base, new_name: 'é'.repeat(32) })[0]).toContain('63 bytes');
-    expect(validateDuplicate({ ...base, new_name: 'orders' })[0]).toContain('geo.orders');
+  it('rejects empty, over-long and unchanged names, quoting the value', () => {
+    expect(validateNewName(source, 'geo', '  ')).toContain('empty');
+    expect(validateNewName(source, 'geo', 'é'.repeat(32))).toContain('63 bytes');
+    expect(validateNewName(source, 'geo', 'orders')).toContain('geo.orders');
   });
 });
 

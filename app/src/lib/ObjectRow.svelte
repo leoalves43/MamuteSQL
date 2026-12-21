@@ -11,14 +11,25 @@
     onaction: (id: ObjectActionId, object: CatalogObject) => void;
     /** Opens the table window; only tables have one. */
     onopen: (object: CatalogObject) => void;
+    /** Shown instead of the bare name, e.g. `schema.name` in the recent list. */
+    label?: string;
   }
-  let { object, readOnly, onaction, onopen }: Props = $props();
+  let { object, readOnly, onaction, onopen, label }: Props = $props();
+
+  let menu: DropdownMenu | undefined = $state();
+
+  function onContextMenu(event: MouseEvent) {
+    event.preventDefault();
+    menu?.showAt(event.clientX, event.clientY);
+  }
 
   const LABELS: Record<ObjectActionId, () => string> = {
     ddl: () => t('ob.openDdl'),
     import: () => t('ob.import'),
     edit: () => t('ob.edit'),
     duplicate: () => t('ob.duplicate'),
+    rename: () => t('ob.rename'),
+    drop: () => t('ob.drop'),
     dependencies: () => t('ob.deps'),
     privileges: () => t('ob.privileges'),
     maintenance: () => t('ob.maintain'),
@@ -26,14 +37,18 @@
 
   const actions = $derived(actionsFor(object.kind, readOnly));
   const entries = $derived<MenuEntry[]>(
-    actions.map((action) => ({
-      kind: 'item',
-      id: action.id,
-      label: LABELS[action.id](),
-      disabled: action.blockedByReadOnly,
-      hint: action.blockedByReadOnly ? t('mt.readOnly') : undefined,
-      onselect: () => onaction(action.id, object),
-    })),
+    actions.flatMap((action): MenuEntry[] => {
+      const item: MenuEntry = {
+        kind: 'item',
+        id: action.id,
+        label: LABELS[action.id](),
+        disabled: action.blockedByReadOnly,
+        hint: action.blockedByReadOnly ? t('ob.readOnly') : undefined,
+        danger: action.id === 'drop',
+        onselect: () => onaction(action.id, object),
+      };
+      return action.id === 'drop' ? [{ kind: 'separator' }, item] : [item];
+    }),
   );
   const canOpen = $derived(actions.some((action) => action.id === 'ddl'));
   const isTable = $derived(object.kind === 'table');
@@ -45,7 +60,7 @@
   }
 </script>
 
-<div class="object">
+<div class="object" role="presentation" oncontextmenu={onContextMenu}>
   <button
     class="name"
     disabled={!canOpen}
@@ -53,10 +68,11 @@
     ondblclick={() => isTable && onopen(object)}
     title={isTable ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
   >
-    {object.name}
+    {label ?? object.name}
   </button>
   {#if entries.length > 0}
     <DropdownMenu
+      bind:this={menu}
       {entries}
       ariaLabel={t('ob.actions', { name: object.name })}
       variant="ghost"

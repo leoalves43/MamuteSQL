@@ -25,12 +25,16 @@
   let panel: HTMLDivElement | undefined = $state();
   let position = $state({ left: 0, top: 0 });
   let focused = $state(-1);
+  /** Where a right-click opened the menu; null when the trigger did. */
+  let point: { x: number; y: number } | null = null;
 
   function reposition() {
     if (!trigger || !panel) return;
     const size = { width: panel.offsetWidth, height: panel.offsetHeight };
     const viewport = { width: window.innerWidth, height: window.innerHeight };
-    position = placeMenu(trigger.getBoundingClientRect(), size, viewport, align);
+    const at = point && { left: point.x, right: point.x, top: point.y, bottom: point.y };
+    const anchor = at ?? trigger.getBoundingClientRect();
+    position = placeMenu(anchor, size, viewport, point ? 'start' : align);
   }
 
   async function show() {
@@ -41,8 +45,15 @@
     panel?.focus();
   }
 
+  /** Opens the menu at the pointer, e.g. `menu.showAt(event.clientX, event.clientY)`. */
+  export function showAt(x: number, y: number) {
+    point = { x, y };
+    void show();
+  }
+
   function hide(returnFocus: boolean) {
     open = false;
+    point = null;
     if (returnFocus) trigger?.focus();
   }
 

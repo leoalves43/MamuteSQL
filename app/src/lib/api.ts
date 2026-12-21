@@ -18,7 +18,7 @@ import type {
   ImportRequest,
   AiRequest,
   CatalogObject,
-  DuplicateRequest,
+  ObjectRequest,
   DependencyDirection,
   DependencyNode,
   BackendActivity,
@@ -81,7 +81,19 @@ export interface Api {
   ): Promise<ExportSummary>;
   listObjects(sessionId: string, schema: string): Promise<CatalogObject[]>;
   objectDdl(sessionId: string, schema: string, name: string, kind: ObjectKind): Promise<Script>;
-  duplicateScript(sessionId: string, request: DuplicateRequest): Promise<Script>;
+  objectSignatures(
+    sessionId: string,
+    schema: string,
+    name: string,
+    kind: ObjectKind,
+  ): Promise<string[]>;
+  objectChangeScript(sessionId: string, request: ObjectRequest): Promise<Script>;
+  dropDependents(
+    serverId: string,
+    database: string,
+    request: ObjectRequest,
+  ): Promise<string | null>;
+  applyObjectChange(serverId: string, database: string, request: ObjectRequest): Promise<void>;
   splitScript(sql: string): Promise<StatementSpan[]>;
   searchMetadata(sessionId: string, text: string): Promise<MetadataHit[]>;
   listActivity(sessionId: string): Promise<BackendActivity[]>;
@@ -166,7 +178,14 @@ const tauriApi: Api = {
   listObjects: (sessionId, schema) => invoke('list_objects', { sessionId, schema }),
   objectDdl: (sessionId, schema, name, kind) =>
     invoke('object_ddl', { sessionId, schema, name, kind }),
-  duplicateScript: (sessionId, request) => invoke('duplicate_script', { sessionId, request }),
+  objectSignatures: (sessionId, schema, name, kind) =>
+    invoke('object_signatures', { sessionId, schema, name, kind }),
+  objectChangeScript: (sessionId, request) =>
+    invoke('object_change_script', { sessionId, request }),
+  dropDependents: (serverId, database, request) =>
+    invoke('drop_dependents', { serverId, database, request }),
+  applyObjectChange: (serverId, database, request) =>
+    invoke('apply_object_change', { serverId, database, request }),
   splitScript: (sql) => invoke('split_script', { sql }),
   searchMetadata: (sessionId, text) => invoke('search_metadata', { sessionId, text }),
   listActivity: (sessionId) => invoke('list_activity', { sessionId }),

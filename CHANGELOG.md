@@ -1,3 +1,9 @@
+# Ainda não lançado / Unreleased
+
+## Novidades / New
+- **Duplicar, renomear e excluir qualquer objeto do schema** pelo botão direito na árvore (tabelas, views, funções, procedures, sequences, tabelas estrangeiras, domínios e tipos). O SQL aparece antes de executar; a exclusão mostra o que depende do objeto e, em produção, pede o nome.
+  / **Duplicate, rename and drop any schema object** from the right-click menu in the tree. The SQL is shown before it runs; dropping lists what depends on the object and, on production, asks for its name.
+
 # MamuteSQL 1.2.0
 
 Inserir e excluir linhas na grade, aviso antes de perder alterações e atualização pelo próprio programa. / Insert and delete rows, a warning before losing changes, and updates from inside the app. Testado contra PostgreSQL 9.6 e 17.
