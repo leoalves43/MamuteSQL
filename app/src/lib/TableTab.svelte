@@ -5,11 +5,11 @@
   import TableData from './TableData.svelte';
   import TableFields from './TableFields.svelte';
   import TableConstraints from './TableConstraints.svelte';
-  import NewColumnDialog from './NewColumnDialog.svelte';
+  import ColumnActions from './ColumnActions.svelte';
   import TableTriggers from './TableTriggers.svelte';
   import type { QueryTab } from './tabs';
   import type { UnsavedChanges } from './unsavedChanges.svelte';
-  import type { Environment, TableField } from './types';
+  import type { ColumnRequest, Environment, TableField } from './types';
 
   interface Props {
     tab: QueryTab;
@@ -41,7 +41,7 @@
   let ddlError = $state('');
   let copied = $state(false);
   let comment = $state('');
-  let addingColumn = $state(false);
+  let columnRequest = $state<ColumnRequest | null>(null);
 
   let sessionPromise: Promise<string> | undefined;
   let fieldsPromise: Promise<TableField[]> | undefined;
@@ -102,8 +102,8 @@
     );
   }
 
-  function columnAdded() {
-    addingColumn = false;
+  function columnChanged() {
+    columnRequest = null;
     fieldsPromise = undefined;
     forgetDdl();
     readFields();
@@ -140,7 +140,7 @@
   {#if view === 'fields'}
     {#if fieldsError}<pre class="failure">{fieldsError}</pre>
     {:else if fields}
-      <TableFields {fields} {readOnly} onnewcolumn={() => (addingColumn = true)} />
+      <TableFields {fields} {readOnly} oncolumn={(request) => (columnRequest = request)} />
     {:else}<p class="muted">{t('tw.loading')}</p>{/if}
   {:else if view === 'constraints'}
     <TableConstraints {schema} table={name} {session} />
@@ -180,16 +180,21 @@
   {/if}
 </section>
 
-{#if addingColumn}
-  <NewColumnDialog
+{#if columnRequest}
+  <ColumnActions
+    request={columnRequest}
     serverId={tab.serverId}
     database={tab.database}
     {schema}
     table={name}
     {session}
     production={environment === 'prod'}
-    ondone={columnAdded}
-    oncancel={() => (addingColumn = false)}
+    ondone={columnChanged}
+    onclose={() => (columnRequest = null)}
+    onfailure={(message) => {
+      columnRequest = null;
+      fieldsError = message;
+    }}
   />
 {/if}
 

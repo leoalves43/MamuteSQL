@@ -1,3 +1,19 @@
+# MamuteSQL 2.1.0
+
+Alterar e excluir colunas, e uma barra lateral mais limpa. / Change and drop columns, and a cleaner sidebar. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Alterar coluna** e **Excluir coluna** pelo botão direito na aba Campos (ou no botão Coluna), mostrando o SQL antes. Ao excluir, aparecem as restrições e os índices que vão junto, e o nome da coluna precisa ser digitado.
+  / **Change column** and **Drop column** from the right-click menu of the Fields tab (or the Column button), showing the SQL first. A drop lists the constraints and indexes that go with it and asks for the column name.
+
+## Mudança / Change
+- Saíram da barra lateral as seções **Recentes** e **Resultados no servidor**. A busca filtra os schemas que estão abertos; a pesquisa por nome de coluna deixou de existir.
+  / The **Recent** and **Matches on the server** sections are gone. The search box filters the schemas that are open; searching by column name is no longer available.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it.
+
 # MamuteSQL 2.0.0
 
 Sugestões de quem usa no dia a dia. / Suggestions from daily use. Testado contra PostgreSQL 9.6 e 17.

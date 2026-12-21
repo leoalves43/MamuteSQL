@@ -1,30 +1,55 @@
 <script lang="ts">
   import { t } from './i18n/index.svelte';
-  import type { TableField } from './types';
+  import type { ColumnRequest, TableField } from './types';
 
   import DropdownMenu from './DropdownMenu.svelte';
 
   interface Props {
     fields: TableField[];
     readOnly: boolean;
-    onnewcolumn: () => void;
+    oncolumn: (request: ColumnRequest) => void;
   }
-  let { fields, readOnly, onnewcolumn }: Props = $props();
+  let { fields, readOnly, oncolumn }: Props = $props();
 
   let menu: DropdownMenu | undefined = $state();
+  let picked = $state<string | null>(null);
+  // A column that was dropped or renamed is no longer picked.
+  const selected = $derived(fields.some((field) => field.name === picked) ? picked : null);
+
+  function item(id: 'change' | 'drop', label: string) {
+    return {
+      kind: 'item' as const,
+      id,
+      label,
+      disabled: readOnly || selected === null,
+      danger: id === 'drop',
+      onselect: () => selected !== null && oncolumn({ kind: id, column: selected }),
+    };
+  }
   const entries = $derived([
     {
       kind: 'item' as const,
       id: 'new-column',
       label: t('nc.new'),
       disabled: readOnly,
-      onselect: onnewcolumn,
+      onselect: () => oncolumn({ kind: 'add' }),
     },
+    item('change', t('cc.change')),
+    item('drop', t('cc.drop')),
   ]);
 
+  // On a row the menu is about that column; elsewhere only "new" applies.
   function onContextMenu(event: MouseEvent) {
     event.preventDefault();
+    const row = (event.target as Element).closest('tr[data-column]');
+    picked = row?.getAttribute('data-column') ?? null;
     menu?.showAt(event.clientX, event.clientY);
+  }
+
+  function onRowKey(event: KeyboardEvent, name: string) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    picked = name;
   }
 </script>
 
@@ -47,7 +72,13 @@
     </thead>
     <tbody>
       {#each fields as field (field.name)}
-        <tr>
+        <tr
+          data-column={field.name}
+          tabindex="0"
+          aria-selected={selected === field.name}
+          onclick={() => (picked = field.name)}
+          onkeydown={(event) => onRowKey(event, field.name)}
+        >
           <td>{field.name}</td>
           <td>{field.type_name}</td>
           <td>{field.nullable ? t('tw.yes') : t('tw.no')}</td>
@@ -61,6 +92,10 @@
 </div>
 
 <style>
+  tbody tr[aria-selected='true'] {
+    background: var(--bg-hover);
+    box-shadow: inset 2px 0 0 var(--cor-destaque);
+  }
   .toolbar {
     padding: var(--space-1) var(--space-3);
   }

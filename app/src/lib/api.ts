@@ -34,7 +34,8 @@ import type {
   MetadataHit,
   StatementSpan,
   TableDef,
-  ColumnDef,
+  ColumnChange,
+  ColumnDependent,
   TableEdit,
   ExportFormat,
   ExportSummary,
@@ -145,18 +146,24 @@ export interface Api {
   writeSettingsFile(path: string, content: string): Promise<void>;
   pickImportPath(): Promise<string | null>;
   tableComment(sessionId: string, schema: string, table: string): Promise<string | null>;
-  newColumnScript(
+  columnChangeScript(
     sessionId: string,
     schema: string,
     table: string,
-    column: ColumnDef,
+    change: ColumnChange,
   ): Promise<Script>;
-  addColumn(
+  columnDependents(
+    sessionId: string,
+    schema: string,
+    table: string,
+    column: string,
+  ): Promise<ColumnDependent[]>;
+  applyColumnChange(
     serverId: string,
     database: string,
     schema: string,
     table: string,
-    column: ColumnDef,
+    change: ColumnChange,
   ): Promise<void>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
@@ -183,10 +190,12 @@ const tauriApi: Api = {
   update: tauriUpdate({ check, relaunch, canSelfUpdate: () => invoke('can_self_update') }),
   transfer: tauriTransfer,
   tableComment: (sessionId, schema, table) => invoke('table_comment', { sessionId, schema, table }),
-  newColumnScript: (sessionId, schema, table, column) =>
-    invoke('new_column_script', { sessionId, schema, table, column }),
-  addColumn: (serverId, database, schema, table, column) =>
-    invoke('add_column', { serverId, database, schema, table, column }),
+  columnChangeScript: (sessionId, schema, table, change) =>
+    invoke('column_change_script', { sessionId, schema, table, change }),
+  columnDependents: (sessionId, schema, table, column) =>
+    invoke('column_dependents', { sessionId, schema, table, column }),
+  applyColumnChange: (serverId, database, schema, table, change) =>
+    invoke('apply_column_change', { serverId, database, schema, table, change }),
   onCloseRequested: async (mayClose) => {
     await getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await mayClose())) event.preventDefault();

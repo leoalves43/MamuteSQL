@@ -554,6 +554,19 @@ export const ptBR: Record<MessageKey, string> = {
   'nc.defaultWarning':
     'Com valor padrão, servidores anteriores ao PostgreSQL 11 reescrevem a tabela inteira e a bloqueiam enquanto isso.',
   'nc.sql': 'SQL que será executado',
-  'nc.typeName': 'Digite "{table}" para confirmar',
   'nc.add': 'Adicionar coluna',
+  'cc.change': 'Alterar coluna…',
+  'cc.drop': 'Excluir coluna…',
+  'cc.changeTitle': 'Alterar a coluna {column}',
+  'cc.dropTitle': 'Excluir a coluna {column}',
+  'cc.apply': 'Alterar coluna',
+  'cc.dropRun': 'Excluir coluna',
+  'cc.confirm': 'Digite "{name}" para confirmar',
+  'cc.typeWarning':
+    'Mudar o tipo reescreve a tabela e a bloqueia. Se algum valor não converter, nada muda; algumas conversões perdem informação (decimais são arredondados, data e hora perde a hora).',
+  'cc.dataLost': 'Os dados desta coluna serão perdidos e não podem ser recuperados.',
+  'cc.goes': 'Também serão removidos:',
+  'cc.goesNone': 'Nenhuma restrição ou índice usa esta coluna.',
+  'cc.noChange': 'Nada foi alterado ainda.',
+  'cc.generated': 'O banco gera o valor desta coluna; o padrão não pode ser alterado aqui.',
 };

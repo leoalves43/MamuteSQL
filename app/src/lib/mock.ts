@@ -144,13 +144,24 @@ export const mockApi: Api = {
   async tableComment() {
     return 'Demo table: one row per order.';
   },
-  async newColumnScript(_sessionId, schema, table, column) {
-    const nulls = column.not_null ? ' NOT NULL' : '';
-    const fallback = column.default ? ` DEFAULT ${column.default}` : '';
-    const sql = `ALTER TABLE "${schema}"."${table}" ADD COLUMN "${column.name}" ${column.type_name}${fallback}${nulls};\n`;
+  async columnChangeScript(_sessionId, schema, table, change) {
+    const target = `ALTER TABLE "${schema}"."${table}"`;
+    if (change.action === 'drop') {
+      return { sql: `${target} DROP COLUMN "${change.original}";\n`, notes: [] };
+    }
+    const { name, type_name } = change.column;
+    const sql =
+      change.action === 'add'
+        ? `${target} ADD COLUMN "${name}" ${type_name};\n`
+        : name === change.original
+          ? ''
+          : `${target} RENAME COLUMN "${change.original}" TO "${name}";\n`;
     return { sql, notes: [] };
   },
-  async addColumn() {},
+  async columnDependents(_sessionId, _schema, table, column) {
+    return column === 'id' ? [{ name: `${table}_pkey`, definition: 'PRIMARY KEY (id)' }] : [];
+  },
+  async applyColumnChange() {},
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },

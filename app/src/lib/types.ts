@@ -161,6 +161,21 @@ export interface TableDef {
   indexes: IndexDef[];
 }
 
+/** What the table window asks of a column; the backend writes the SQL (spec 014). */
+export type ColumnChange =
+  | { action: 'add'; column: ColumnDef }
+  | { action: 'change'; original: string; column: ColumnDef }
+  | { action: 'drop'; original: string };
+
+/** A constraint or index that goes with a dropped column. */
+export interface ColumnDependent {
+  name: string;
+  definition: string;
+}
+
+/** What was picked in the Fields tab. */
+export type ColumnRequest = { kind: 'add' } | { kind: 'change' | 'drop'; column: string };
+
 /** `original` is the column's current name; null marks a new column. */
 export interface ColumnEdit {
   original: string | null;

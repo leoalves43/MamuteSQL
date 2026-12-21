@@ -545,8 +545,21 @@ export const en = {
   'nc.defaultWarning':
     'With a default, servers older than PostgreSQL 11 rewrite the whole table and lock it meanwhile.',
   'nc.sql': 'SQL that will run',
-  'nc.typeName': 'Type "{table}" to confirm',
   'nc.add': 'Add column',
+  'cc.change': 'Change column…',
+  'cc.drop': 'Drop column…',
+  'cc.changeTitle': 'Change column {column}',
+  'cc.dropTitle': 'Drop column {column}',
+  'cc.apply': 'Change column',
+  'cc.dropRun': 'Drop column',
+  'cc.confirm': 'Type "{name}" to confirm',
+  'cc.typeWarning':
+    'Changing the type rewrites the table and locks it. If a value does not convert, nothing changes; some conversions lose precision (decimals are rounded, a timestamp loses the time).',
+  'cc.dataLost': 'The data of this column is lost and cannot be recovered.',
+  'cc.goes': 'Also removed:',
+  'cc.goesNone': 'No constraint or index uses this column.',
+  'cc.noChange': 'Nothing was changed yet.',
+  'cc.generated': 'The database generates this column; its default cannot be changed here.',
 } as const;
 
 export type MessageKey = keyof typeof en;
