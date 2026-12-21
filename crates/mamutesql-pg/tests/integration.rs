@@ -1301,7 +1301,7 @@ async fn server_numbered_columns_cannot_be_typed_in_a_new_row() {
 #[tokio::test]
 #[ignore = "needs a Postgres server"]
 async fn new_column_and_table_details_on_a_table_with_rows() {
-    use mamutesql_core::add_column::add_column_script;
+    use mamutesql_core::column_change::{column_script, ColumnChange};
     use mamutesql_core::ddl::ColumnDef;
     let session = PgSession::connect(&docker_params()).await.unwrap();
     session
@@ -1336,12 +1336,81 @@ async fn new_column_and_table_details_on_a_table_with_rows() {
         identity: None,
         generated: None,
     };
-    let strict = add_column_script(&before, column(true, None)).unwrap();
+    let strict = column_script(
+        &before,
+        ColumnChange::Add {
+            column: column(true, None),
+        },
+    )
+    .unwrap();
     assert!(session.apply_script(&strict.sql).await.is_err());
     assert_eq!(session.table_fields("t13", "P").await.unwrap().len(), 2);
-    let filled = add_column_script(&before, column(true, Some("7"))).unwrap();
+    let filled = column_script(
+        &before,
+        ColumnChange::Add {
+            column: column(true, Some("7")),
+        },
+    )
+    .unwrap();
     session.apply_script(&filled.sql).await.unwrap();
     let fields = session.table_fields("t13", "P").await.unwrap();
     assert_eq!(fields[2].name, "Novo Campo");
     assert!(!fields[2].nullable);
+}
+
+/// Name of every constraint and index of t14.t, to compare before and after a drop.
+async fn t14_objects(session: &PgSession) -> std::collections::BTreeSet<String> {
+    let table = session.table_definition("t14", "t").await.unwrap();
+    let constraints = table.constraints.into_iter().map(|c| c.name);
+    constraints
+        .chain(table.indexes.into_iter().map(|i| i.name))
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs a Postgres server"]
+async fn dropping_a_column_takes_what_was_listed_and_a_view_blocks_it() {
+    use mamutesql_core::column_change::{column_script, ColumnChange};
+    let session = PgSession::connect(&docker_params()).await.unwrap();
+    session
+        .run(
+            "drop schema if exists t14 cascade; create schema t14; \
+             create table t14.t(id int primary key, a int, b int, c text, d int, \
+               constraint ab_unique unique (a, b), constraint a_positive check (a > 0)); \
+             create index by_lower_c on t14.t(lower(c)); create index by_a_c on t14.t(a, c); \
+             create index some_b on t14.t(b) where a > 1; \
+             create view t14.v as select d from t14.t",
+        )
+        .await
+        .unwrap();
+    for column in ["a", "c"] {
+        let listed: std::collections::BTreeSet<String> = session
+            .column_dependents("t14", "t", column)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|dependent| dependent.name)
+            .collect();
+        let before = t14_objects(&session).await;
+        let table = session.table_definition("t14", "t").await.unwrap();
+        let drop = ColumnChange::Drop {
+            original: column.into(),
+        };
+        let script = column_script(&table, drop).unwrap();
+        session.apply_script(&script.sql).await.unwrap();
+        let after = t14_objects(&session).await;
+        let gone: std::collections::BTreeSet<String> = before.difference(&after).cloned().collect();
+        assert_eq!(gone, listed, "dropping {column}");
+    }
+    let table = session.table_definition("t14", "t").await.unwrap();
+    let blocked = column_script(
+        &table,
+        ColumnChange::Drop {
+            original: "d".into(),
+        },
+    )
+    .unwrap();
+    assert!(session.apply_script(&blocked.sql).await.is_err());
+    let fields = session.table_fields("t14", "t").await.unwrap();
+    assert!(fields.iter().any(|field| field.name == "d"));
 }

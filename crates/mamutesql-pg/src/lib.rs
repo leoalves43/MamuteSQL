@@ -22,5 +22,5 @@ pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
 pub use edit::{EditColumn, EditInfo, RowStatement};
 pub use object_actions::{ObjectChange, ObjectRequest};
 pub use session::PgSession;
-pub use table::TableField;
+pub use table::{ColumnDependent, TableField};
 pub use version::ServerVersion;

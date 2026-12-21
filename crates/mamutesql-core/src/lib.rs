@@ -1,7 +1,7 @@
 //! Domain types and pure logic (no I/O): connections, aliases, parameter parsing.
-pub mod add_column;
 pub mod alter;
 pub mod book;
+pub mod column_change;
 pub mod column_filter;
 pub mod connection;
 pub mod ddl;

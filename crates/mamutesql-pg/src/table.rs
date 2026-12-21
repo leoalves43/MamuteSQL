@@ -15,6 +15,30 @@ pub struct TableField {
     pub comment: Option<String>,
 }
 
+/// A constraint or index that goes when its column is dropped.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ColumnDependent {
+    pub name: String,
+    pub definition: String,
+}
+
+// pg_depend also covers check expressions and expression or partial indexes. Foreign keys of
+// other tables are left out: the server refuses the drop because of them.
+const DEPENDENTS: &str = "with col as ( \
+      select a.attrelid, a.attnum::int4 as attnum from pg_attribute a \
+      join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace \
+      where n.nspname = $1 and c.relname = $2 and a.attname = $3 and not a.attisdropped) \
+    select k.conname::text, pg_get_constraintdef(k.oid) from col \
+      join pg_depend d on d.refclassid = 'pg_class'::regclass and d.refobjid = col.attrelid \
+        and d.refobjsubid = col.attnum and d.classid = 'pg_constraint'::regclass \
+      join pg_constraint k on k.oid = d.objid and k.conrelid = col.attrelid \
+    union \
+    select i.relname::text, pg_get_indexdef(i.oid) from col \
+      join pg_depend d on d.refclassid = 'pg_class'::regclass and d.refobjid = col.attrelid \
+        and d.refobjsubid = col.attnum and d.classid = 'pg_class'::regclass \
+      join pg_class i on i.oid = d.objid and i.relkind in ('i', 'I') \
+    order by 1";
+
 // to_jsonb reads catalog columns that old servers lack (identity 10, INCLUDE 11, generated 12).
 const FIELDS: &str = "select a.attname::text, format_type(a.atttypid, a.atttypmod), \
     not a.attnotnull, \
@@ -53,6 +77,27 @@ impl PgSession {
             .await
             .map_err(|error| driver_error("table_comment", &error))?;
         Ok(row.and_then(|row| row.get(0)))
+    }
+
+    /// What a drop of `column` takes along (spec 014, AC102). Reads the catalog, locks nothing.
+    pub async fn column_dependents(
+        &self,
+        schema: &str,
+        table: &str,
+        column: &str,
+    ) -> Result<Vec<ColumnDependent>, DriverError> {
+        let rows = self
+            .client
+            .query(DEPENDENTS, &[&schema, &table, &column])
+            .await
+            .map_err(|error| driver_error("column_dependents", &error))?;
+        Ok(rows
+            .iter()
+            .map(|row| ColumnDependent {
+                name: row.get(0),
+                definition: row.get(1),
+            })
+            .collect())
     }
 
     /// Columns in table order. A table without columns is reported like a missing one.
