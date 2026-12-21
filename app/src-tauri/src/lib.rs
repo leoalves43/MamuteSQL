@@ -8,6 +8,7 @@ mod service;
 mod sessions;
 mod settings_file;
 mod table_commands;
+mod update_commands;
 
 use ai::AiService;
 use live::LiveSession;
@@ -22,6 +23,8 @@ const KEYRING_SERVICE: &str = "mamutesql";
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(SessionRegistry::<LiveSession>::default())
         .manage(AiService::cli_default())
         .manage(import_commands::ImportRegistry::default())
@@ -75,7 +78,8 @@ pub fn run() {
             edit_commands::preview_edits,
             edit_commands::save_edits,
             table_commands::table_fields,
-            table_commands::table_data_sql
+            table_commands::table_data_sql,
+            update_commands::can_self_update
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run MamuteSQL: {error}"));

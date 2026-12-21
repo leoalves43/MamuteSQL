@@ -189,6 +189,18 @@ export const mockApi: Api = {
   },
   async writeSettingsFile(): Promise<void> {},
   async onCloseRequested() {},
+  update: {
+    check: async () => ({
+      version: '9.0.0',
+      notes: 'Demo release notes.',
+      canInstall: true,
+      url: 'https://github.com/leoalves43/MamuteSQL/releases',
+    }),
+    install: async (onProgress) => {
+      onProgress(0.4);
+      throw new Error('demo mode installs nothing');
+    },
+  },
   async editInfo() {
     return {
       schema: 'geo',

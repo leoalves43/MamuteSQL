@@ -66,5 +66,12 @@
       }
     }
   },
-  "mainBinaryName": "mamutesql"
+  "mainBinaryName": "mamutesql",
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/leoalves43/MamuteSQL/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
 }

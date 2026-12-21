@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: core defaults and the native save dialog; app commands are our own.",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-destroy", "dialog:allow-save", "dialog:allow-open"]
+  "permissions": ["core:default", "core:window:allow-destroy", "dialog:allow-save", "dialog:allow-open", "updater:default", "process:allow-restart"]
 }
