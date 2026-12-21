@@ -1,8 +1,14 @@
-# Ainda não lançado / Unreleased
+# MamuteSQL 1.3.0
+
+Duplicar, renomear e excluir objetos pelo botão direito. / Duplicate, rename and drop objects from the right-click menu. Testado contra PostgreSQL 9.6 e 17.
 
 ## Novidades / New
 - **Duplicar, renomear e excluir qualquer objeto do schema** pelo botão direito na árvore (tabelas, views, funções, procedures, sequences, tabelas estrangeiras, domínios e tipos). O SQL aparece antes de executar; a exclusão mostra o que depende do objeto e, em produção, pede o nome.
   / **Duplicate, rename and drop any schema object** from the right-click menu in the tree. The SQL is shown before it runs; dropping lists what depends on the object and, on production, asks for its name.
+
+## Como atualizar / Upgrading
+Na 1.2.0, o próprio programa avisa (ou use **Ajuda → Verificar atualizações**). Em `deb`, `rpm` e Arch, e em versões anteriores à 1.2.0, instale o pacote do mesmo tipo por cima. Conexões, senhas e preferências são mantidas.
+/ From 1.2.0 the app tells you (or use **Help → Check for updates**). On `deb`, `rpm` and Arch, and from versions before 1.2.0, install the same package type over it. Connections, passwords and preferences are kept.
 
 # MamuteSQL 1.2.0
 
