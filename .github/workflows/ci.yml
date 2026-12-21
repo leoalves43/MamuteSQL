@@ -26,6 +26,7 @@ jobs:
         working-directory: app
       - run: npm run build
         working-directory: app
+      - run: node --test packaging/latest-json.test.mjs
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
