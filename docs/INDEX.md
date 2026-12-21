@@ -20,6 +20,7 @@
 - docs/plans/010-backup-restore.md — read when implementing spec 010
 - docs/specs/011-run-feedback.md — read when touching the query status bar or running indicator
 - docs/specs/012-table-triggers.md — read when working on triggers
+- docs/specs/013-coworker-suggestions.md — read when working on the sidebar, table details, new column or type to filter
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
