@@ -1,3 +1,11 @@
+# Ainda não lançado / Unreleased
+
+## Novidades / New
+- **Inserir e excluir linhas na grade:** **Nova linha**, **Duplicar linha** e **Excluir linhas** (clique no número da linha para selecionar; Ctrl ou Shift para várias). Nada vai ao banco antes de **Salvar**, que mostra os comandos, roda tudo em uma transação só e não exclui uma linha alterada por outra pessoa.
+  / **Insert and delete rows in the grid:** **New row**, **Duplicate row** and **Delete rows** (click a row number to select; Ctrl or Shift for more). Nothing reaches the database before **Save**, which shows the statements, runs them in one transaction and never deletes a row changed by someone else.
+- **Aviso antes de perder alterações:** rodar de novo, filtrar, atualizar, fechar a aba ou o programa com alterações não salvas agora pergunta antes. O filtro e o botão Atualizar não ficam mais travados.
+  / **Asks before losing changes:** rerun, filter, refresh, closing the tab or the app with unsaved changes now ask first. The filter and Refresh are no longer locked.
+
 # MamuteSQL 1.1.0
 
 Importar dados, editar células e abrir a tabela com duplo clique. / Import data, edit cells and open a table with a double click. Testado contra PostgreSQL 9.6 e 17.
