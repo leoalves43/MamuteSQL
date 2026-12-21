@@ -18,6 +18,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 mamutesql-core = { path = "../../crates/mamutesql-core" }
+mamutesql-backup = { path = "../../crates/mamutesql-backup" }
 mamutesql-pg = { path = "../../crates/mamutesql-pg" }
 mamutesql-store = { path = "../../crates/mamutesql-store" }
 mamutesql-tunnel = { path = "../../crates/mamutesql-tunnel" }
@@ -30,6 +31,7 @@ mamutesql-ai = { version = "1.4.0", path = "../../crates/mamutesql-ai" }
 mamutesql-import = { version = "1.4.0", path = "../../crates/mamutesql-import" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tokio = { version = "1.54.2", features = ["sync"] }
 
 [dev-dependencies]
 tempfile = "3"

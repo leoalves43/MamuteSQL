@@ -4,13 +4,14 @@
 
 use crate::process::{command, io_error, start, Progress, RunError, Running};
 use crate::{psql_args, script_args, ClientTools, Connection, HeaderFilter, RestoreOptions, Tool};
+use serde::{Deserialize, Serialize};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::ChildStdin;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct RestoreRequest {
     pub file: PathBuf,
     pub options: RestoreOptions,
@@ -18,7 +19,7 @@ pub struct RestoreRequest {
     pub create_database: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct RestoreReport {
     /// Errors passed over; always 0 for an all-or-nothing restore.
     pub errors: usize,

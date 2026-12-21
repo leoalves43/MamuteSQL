@@ -1,5 +1,6 @@
 //! Tauri shell: wires the UI to the Rust core. Logic lives in `service`; `commands` is a thin adapter.
 mod ai;
+mod backup_commands;
 mod commands;
 mod edit_commands;
 mod import_commands;
@@ -29,6 +30,7 @@ pub fn run() {
         .manage(SessionRegistry::<LiveSession>::default())
         .manage(AiService::cli_default())
         .manage(import_commands::ImportRegistry::default())
+        .manage(backup_commands::Jobs::default())
         .setup(|app| {
             let path = default_book_path()
                 .ok_or("cannot locate a config directory: set HOME or XDG_CONFIG_HOME")?;
@@ -86,7 +88,11 @@ pub fn run() {
             edit_commands::save_edits,
             table_commands::table_fields,
             table_commands::table_data_sql,
-            update_commands::can_self_update
+            update_commands::can_self_update,
+            backup_commands::backup_tools,
+            backup_commands::run_backup,
+            backup_commands::run_restore,
+            backup_commands::cancel_job
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("failed to run MamuteSQL: {error}"));

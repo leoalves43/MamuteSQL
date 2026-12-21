@@ -2,6 +2,7 @@
 //! the password is never on a command line and a database name is never read as options.
 
 use mamutesql_core::connection::SslMode;
+use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,7 +16,8 @@ pub struct Connection {
     pub ssl_mode: SslMode,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum DumpFormat {
     /// Compressed `.dump`, read by `pg_restore`.
     Custom,
@@ -23,14 +25,15 @@ pub enum DumpFormat {
     Plain,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Content {
     Everything,
     StructureOnly,
     DataOnly,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct DumpRequest {
     pub file: PathBuf,
     pub format: DumpFormat,
@@ -39,7 +42,7 @@ pub struct DumpRequest {
     pub schemas: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct RestoreOptions {
     /// Drop existing objects first (`.dump` only, AC81).
     pub clean: bool,

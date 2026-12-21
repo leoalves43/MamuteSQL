@@ -2196,6 +2196,7 @@ name = "mamutesql-app"
 version = "1.4.0"
 dependencies = [
  "mamutesql-ai",
+ "mamutesql-backup",
  "mamutesql-core",
  "mamutesql-export",
  "mamutesql-import",
@@ -2218,6 +2219,7 @@ name = "mamutesql-backup"
 version = "1.4.0"
 dependencies = [
  "mamutesql-core",
+ "serde",
  "tokio",
 ]
 

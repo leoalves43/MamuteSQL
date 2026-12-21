@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 mamutesql-core = { version = "1.0.0", path = "../mamutesql-core" }
+serde = { version = "1", features = ["derive"] }
 tokio = { version = "1.54.2", features = ["rt", "process", "io-util", "fs", "macros", "time"] }
 
 [dev-dependencies]
