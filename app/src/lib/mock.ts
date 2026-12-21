@@ -5,6 +5,7 @@ import type {
   AiReply,
   CatalogObject,
   ObjectRequest,
+  TriggerChange,
   DependencyNode,
   BackendActivity,
   PreparedTransaction,
@@ -282,6 +283,25 @@ export const mockApi: Api = {
   async objectDdl(_sessionId, schema, name): Promise<Script> {
     return { sql: `-- mock DDL\nCREATE TABLE "${schema}"."${name}" (id integer);\n`, notes: [] };
   },
+  async tableTriggers(_sessionId, schema, name) {
+    const definition = `CREATE TRIGGER audit AFTER UPDATE ON ${schema}.${name} FOR EACH ROW EXECUTE PROCEDURE public.audit()`;
+    const timing = 'AFTER (row)';
+    return [
+      {
+        name: 'audit',
+        definition,
+        timing,
+        events: 'UPDATE',
+        function: 'public.audit',
+        enabled: true,
+      },
+    ];
+  },
+  async triggerChangeScript(schema, table, change: TriggerChange) {
+    if (change.action === 'create' || change.action === 'replace') return `${change.sql}\n`;
+    return `-- ${change.action} ${change.name} on ${schema}.${table}\n`;
+  },
+  async applyTriggerChange() {},
   async objectSignatures() {
     return ['a integer', 'a text'];
   },

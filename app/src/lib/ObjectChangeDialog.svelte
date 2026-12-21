@@ -71,6 +71,10 @@
         <input type="checkbox" bind:checked={form.includeForeignKeys} />
         {t('obj.keepFks')}
       </label>
+      <label class="check">
+        <input type="checkbox" bind:checked={form.includeTriggers} />
+        {t('obj.copyTriggers')}
+      </label>
     {/if}
     {#if form.action === 'rename'}<p class="muted">{t('obj.renameNote')}</p>{/if}
     {#if form.action === 'drop'}

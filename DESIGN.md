@@ -59,6 +59,8 @@ Object menu: right-click (or "⋯") on a sidebar object; Drop sits last, after a
 
 Updates: a newer version shows as a compact --cor-destaque button at the right of the menu bar; the dialog has the release notes and a progress bar in --cor-acao.
 
+Triggers sub-tab: compact buttons above the list; the selected row in --cor-destaque-fundo, its statement below in the code font; every change confirms in a dialog that shows the SQL.
+
 Table window: a header with the table name and flat sub-tabs; the selected one has a 2px --accent-primary underline.
 
 Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.

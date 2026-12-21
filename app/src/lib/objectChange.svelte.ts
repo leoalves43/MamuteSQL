@@ -20,6 +20,7 @@ export class ObjectChangeForm {
   newName = $state('');
   includeData = $state(false);
   includeForeignKeys = $state(true);
+  includeTriggers = $state(true);
   cascade = $state(false);
   /** `null` means every signature of the routine. */
   signature = $state<string | null>(null);
@@ -76,6 +77,7 @@ export class ObjectChangeForm {
       new_name: this.newName,
       include_data: this.includeData,
       include_foreign_keys: this.includeForeignKeys,
+      include_triggers: this.includeTriggers,
     };
   }
 

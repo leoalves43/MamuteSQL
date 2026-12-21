@@ -181,9 +181,24 @@ export type ObjectChange =
       new_name: string;
       include_data: boolean;
       include_foreign_keys: boolean;
+      include_triggers: boolean;
     }
   | { action: 'rename'; new_name: string; signature: string | null }
   | { action: 'drop'; cascade: boolean; signature: string | null };
+
+export interface TriggerInfo {
+  name: string;
+  definition: string;
+  timing: string;
+  events: string;
+  function: string;
+  enabled: boolean;
+}
+
+export type TriggerChange =
+  | { action: 'enable' | 'disable' | 'drop'; name: string }
+  | { action: 'create'; sql: string }
+  | { action: 'replace'; name: string; sql: string };
 
 export interface ObjectRequest {
   schema: string;

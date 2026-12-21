@@ -19,6 +19,8 @@ import type {
   AiRequest,
   CatalogObject,
   ObjectRequest,
+  TriggerChange,
+  TriggerInfo,
   DependencyDirection,
   DependencyNode,
   BackendActivity,
@@ -88,6 +90,15 @@ export interface Api {
     kind: ObjectKind,
   ): Promise<string[]>;
   objectChangeScript(sessionId: string, request: ObjectRequest): Promise<Script>;
+  tableTriggers(sessionId: string, schema: string, name: string): Promise<TriggerInfo[]>;
+  triggerChangeScript(schema: string, table: string, change: TriggerChange): Promise<string>;
+  applyTriggerChange(
+    serverId: string,
+    database: string,
+    schema: string,
+    table: string,
+    change: TriggerChange,
+  ): Promise<void>;
   dropDependents(
     serverId: string,
     database: string,
@@ -182,6 +193,11 @@ const tauriApi: Api = {
     invoke('object_signatures', { sessionId, schema, name, kind }),
   objectChangeScript: (sessionId, request) =>
     invoke('object_change_script', { sessionId, request }),
+  tableTriggers: (sessionId, schema, name) => invoke('table_triggers', { sessionId, schema, name }),
+  triggerChangeScript: (schema, table, change) =>
+    invoke('trigger_change_script', { schema, table, change }),
+  applyTriggerChange: (serverId, database, schema, table, change) =>
+    invoke('apply_trigger_change', { serverId, database, schema, table, change }),
   dropDependents: (serverId, database, request) =>
     invoke('drop_dependents', { serverId, database, request }),
   applyObjectChange: (serverId, database, request) =>

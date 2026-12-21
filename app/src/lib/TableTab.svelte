@@ -4,6 +4,7 @@
   import { t } from './i18n/index.svelte';
   import TableData from './TableData.svelte';
   import TableFields from './TableFields.svelte';
+  import TableTriggers from './TableTriggers.svelte';
   import type { QueryTab } from './tabs';
   import type { UnsavedChanges } from './unsavedChanges.svelte';
   import type { Environment, TableField } from './types';
@@ -19,12 +20,13 @@
   let { tab, table, environment, readOnly, active, unsaved }: Props = $props();
   const { schema, name } = untrack(() => table);
 
-  type View = 'fields' | 'ddl' | 'data';
-  const VIEWS: View[] = ['fields', 'ddl', 'data'];
+  type View = 'fields' | 'ddl' | 'data' | 'triggers';
+  const VIEWS: View[] = ['fields', 'ddl', 'data', 'triggers'];
   const LABELS: Record<View, () => string> = {
     fields: () => t('tw.fields'),
     ddl: () => t('tw.ddl'),
     data: () => t('tw.data'),
+    triggers: () => t('tw.triggers'),
   };
 
   let view = $state<View>('fields');
@@ -77,6 +79,12 @@
     }
   }
 
+  /** The DDL lists the triggers, so it is read again next time. */
+  function forgetDdl() {
+    ddl = null;
+    copied = false;
+  }
+
   async function copy() {
     await navigator.clipboard.writeText(ddl ?? '');
     copied = true;
@@ -117,6 +125,17 @@
       </div>
       <pre class="ddl">{ddl}</pre>
     {:else}<p class="muted">{t('tw.loading')}</p>{/if}
+  {:else if view === 'triggers'}
+    <TableTriggers
+      serverId={tab.serverId}
+      database={tab.database}
+      {schema}
+      table={name}
+      {session}
+      {readOnly}
+      production={environment === 'prod'}
+      onchanged={forgetDdl}
+    />
   {/if}
   {#if dataOpened}
     <div class="data" hidden={view !== 'data'}>
