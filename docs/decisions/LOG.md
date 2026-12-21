@@ -65,3 +65,4 @@
 2026-12-17 | Released 1.1.0 (specs 003-006) | owner asked | -
 2026-12-21 | Grid saves run DELETE, UPDATE, INSERT in one transaction; unsaved changes are asked about instead of locking filter and Refresh | spec 007 | filter locked while edits are pending
 2026-12-21 | object duplicate/rename/drop runs from a dialog: the backend rebuilds the SQL and applies it in one transaction; drop dependents are found by a rolled-back DROP | user sees the statement first and Postgres itself names dependents | spec 001 "script only" for duplicate
+2026-12-21 | Ship pg_dump/pg_restore/psql inside every package; restore goes pg_restore -f - | header filter | psql | owner wants nothing else to install; newer tools emit SET transaction_timeout, which 9.6 rejects (tested) | spec 010 draft (use installed tools)

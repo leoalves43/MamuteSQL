@@ -16,7 +16,8 @@
 - docs/specs/008-updater.md — read when working on in-app updates or releases
 - docs/plans/008-updater.md — read when implementing spec 008
 - docs/specs/009-object-actions.md — read when working on duplicating, renaming or dropping objects
-- docs/specs/010-backup-restore.md — read when working on backup or restore (postponed)
+- docs/specs/010-backup-restore.md — read when working on backup or restore
+- docs/plans/010-backup-restore.md — read when implementing spec 010
 - docs/specs/011-run-feedback.md — read when touching the query status bar or running indicator
 - docs/specs/012-table-triggers.md — read when working on triggers
 - docs/plans/012-table-triggers.md — read when implementing spec 012
