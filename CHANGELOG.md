@@ -1,8 +1,14 @@
-# Ainda não lançado / Unreleased
+# MamuteSQL 1.5.0
+
+Backup e restauração sem instalar nada. / Backup and restore with nothing to install. Testado contra PostgreSQL 9.6 e 17.
 
 ## Novidades / New
 - **Backup e restauração** pelo botão direito no banco ou no schema (e em Ferramentas), em `.dump` ou `.sql`, com progresso na tela e cancelamento. `pg_dump`, `pg_restore` e `psql` 19 já vêm com o MamuteSQL.
   / **Backup and restore** from the database or schema right-click menu (and Tools), as `.dump` or `.sql`, with live output and cancel. `pg_dump`, `pg_restore` and `psql` 19 ship with MamuteSQL.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima. No Fedora 45 ou mais novo, o `rpm` instala também o `openssl3-libs`.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it. On Fedora 45 or newer, the `rpm` also pulls in `openssl3-libs`.
 
 # MamuteSQL 1.4.0
 

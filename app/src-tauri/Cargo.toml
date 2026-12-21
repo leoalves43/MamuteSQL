@@ -26,9 +26,9 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 tauri-plugin-dialog = "2"
-mamutesql-export = { version = "1.4.0", path = "../../crates/mamutesql-export" }
-mamutesql-ai = { version = "1.4.0", path = "../../crates/mamutesql-ai" }
-mamutesql-import = { version = "1.4.0", path = "../../crates/mamutesql-import" }
+mamutesql-export = { version = "1.5.0", path = "../../crates/mamutesql-export" }
+mamutesql-ai = { version = "1.5.0", path = "../../crates/mamutesql-ai" }
+mamutesql-import = { version = "1.5.0", path = "../../crates/mamutesql-import" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tokio = { version = "1.54.2", features = ["sync"] }
