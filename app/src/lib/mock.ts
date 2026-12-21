@@ -162,6 +162,12 @@ export const mockApi: Api = {
     return mockParams(sql);
   },
   async runQuery(_sessionId, sql, _prefix, values, filter): Promise<QueryOutcome> {
+    // Stand-ins for a slow query and for a statement that returns no rows.
+    if (/pg_sleep/i.test(sql)) await new Promise((done) => setTimeout(done, 8000));
+    if (/^\s*update\b/i.test(sql)) {
+      const set = { columns: [], rows: [], rows_affected: 3, truncated: false };
+      return { sets: [set], elapsed_ms: 4 };
+    }
     const outcome = mockOutcome(sql, values);
     return filter ? mockFiltered(outcome, filter) : outcome;
   },

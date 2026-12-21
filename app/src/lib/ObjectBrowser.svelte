@@ -61,6 +61,7 @@
   let managingRoles = $state(false);
   let showingInstance = $state(false);
   let error = $state('');
+  let revision = $state(0);
 
   function remember(object: CatalogObject) {
     recent = touchRecent(recent, { ...object, serverId: server.id, database });
@@ -127,6 +128,7 @@
     const form = changing;
     changing = null;
     if (!form) return;
+    revision++;
     if (form.action !== 'duplicate') {
       recent = forgetRecent(recent, { ...form.object, serverId: server.id, database });
       saveRecent(localStorage, recent);
@@ -245,7 +247,14 @@
       {t('ob.tools')} ▾
     </DropdownMenu>
   </div>
-  <MetadataSearch {connect} query={filter} onopen={showDdl} />
+  <MetadataSearch
+    {connect}
+    query={filter}
+    onopen={showDdl}
+    readOnly={server.read_only}
+    onaction={onObjectAction}
+    {revision}
+  />
   {#if error}<p class="error">{error}</p>{/if}
   {#if recentFor(recent, server.id, database).length > 0}
     <div class="group">{t('ob.recent')}</div>

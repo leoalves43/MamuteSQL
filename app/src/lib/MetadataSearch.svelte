@@ -1,15 +1,20 @@
 <script lang="ts">
   import { api } from './api';
   import { t } from './i18n/index.svelte';
-  import { hasDdl } from './objects';
+  import ObjectRow from './ObjectRow.svelte';
+  import type { ObjectActionId } from './objectActions';
   import type { CatalogObject, MetadataHit } from './types';
 
   interface Props {
     connect: () => Promise<string>;
     query: string;
     onopen: (object: CatalogObject) => void;
+    readOnly: boolean;
+    onaction: (id: ObjectActionId, object: CatalogObject) => void;
+    /** Bumped after an object changes, to search again. */
+    revision: number;
   }
-  let { connect, query, onopen }: Props = $props();
+  let { connect, query, onopen, readOnly, onaction, revision }: Props = $props();
 
   const MIN_CHARS = 2;
   const DEBOUNCE_MS = 250;
@@ -34,6 +39,7 @@
 
   $effect(() => {
     const text = query.trim();
+    void revision;
     const ticket = ++latest;
     if (text.length < MIN_CHARS) {
       hits = [];
@@ -52,15 +58,15 @@
   <ul>
     {#each hits as hit (`${hit.schema}.${hit.name}.${hit.kind}.${hit.column ?? ''}`)}
       <li>
-        <button
-          disabled={!hasDdl(hit.kind)}
-          onclick={() => onopen({ schema: hit.schema, name: hit.name, kind: hit.kind })}
-        >
-          {hit.schema}.{hit.name}
-          {#if hit.column}<span class="muted">
-              · {t('ob.searchColumn', { column: hit.column })}
-            </span>{/if}
-        </button>
+        <ObjectRow
+          object={{ schema: hit.schema, name: hit.name, kind: hit.kind }}
+          label={`${hit.schema}.${hit.name}`}
+          detail={hit.column ? t('ob.searchColumn', { column: hit.column }) : undefined}
+          {readOnly}
+          {onaction}
+          {onopen}
+          onpick={onopen}
+        />
       </li>
     {/each}
   </ul>
@@ -81,16 +87,6 @@
     padding: 0;
     max-height: 30vh;
     overflow: auto;
-  }
-  button {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    background: none;
-    padding: var(--space-1) var(--space-2);
-  }
-  button:hover:not(:disabled) {
-    background: var(--bg-hover);
   }
   .muted {
     color: var(--text-muted);

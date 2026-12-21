@@ -17,6 +17,7 @@
 - docs/plans/008-updater.md — read when implementing spec 008
 - docs/specs/009-object-actions.md — read when working on duplicating, renaming or dropping objects
 - docs/specs/010-backup-restore.md — read when working on backup or restore (postponed)
+- docs/specs/011-run-feedback.md — read when touching the query status bar or running indicator
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
 - docs/plans/005-cell-editing.md — read when implementing spec 005

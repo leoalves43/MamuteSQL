@@ -1,3 +1,11 @@
+# Ainda não lançado / Unreleased
+
+## Novidades / New
+- **Indicador de execução** com o tempo correndo, e **linhas afetadas** por UPDATE e DELETE no painel de resultados. Tempo e contagem passaram para uma barra no rodapé.
+  / **Running indicator** with a live timer, and **affected rows** for UPDATE and DELETE in the results area. Time and count moved to a bar at the bottom.
+- **Menu do botão direito** também nos resultados de busca; corrigido o menu que não abria em tabelas estrangeiras.
+  / **Right-click menu** on search results too; fixed the menu not opening on foreign tables.
+
 # MamuteSQL 1.3.0
 
 Duplicar, renomear e excluir objetos pelo botão direito. / Duplicate, rename and drop objects from the right-click menu. Testado contra PostgreSQL 9.6 e 17.

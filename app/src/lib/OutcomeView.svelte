@@ -23,7 +23,7 @@
   let current = $derived(outcome.sets[shownSet]);
 </script>
 
-<div class="outcome">
+<div class="outcome" class:empty={!plan && !current?.columns.length}>
   {#if outcome.sets.length > 1}
     <div class="sets">
       {#each outcome.sets as _set, index}
@@ -52,6 +52,9 @@
     flex-direction: column;
     flex: 1 1 0;
     min-height: 0;
+  }
+  .outcome.empty {
+    flex: 0 0 auto;
   }
   .sets {
     display: flex;

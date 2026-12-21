@@ -270,6 +270,7 @@ export const en = {
   'q.affected': '{count} rows affected',
   'q.truncated': 'showing the first {count}',
   'q.hint': '{key} runs the selection, or everything',
+  'q.scriptDone': 'Script finished in {ms} ms',
   'q.running': 'Running…',
   'q.analyzeTitle': 'Analyze executes the statement',
   'q.analyzeLine1': 'EXPLAIN ANALYZE really runs the query to time it.',

@@ -53,6 +53,8 @@ Cell editing: an edited, unsaved cell takes --cor-destaque-fundo with a 1px --co
 
 Row changes: the row number selects the row (--cor-destaque-fundo on the row, number in --cor-destaque). A new row has "+" in --cor-sucesso as its number, and untouched cells read "default" in muted italic. A row marked for deletion has its number in --cor-erro and its cells struck through, muted. New row / Duplicate / Delete are compact buttons in the grid bar.
 
+Query status bar: bottom of the query tab, size.small muted, 1px top border. Running: a 1em spinner ring (--cor-destaque) with the elapsed time, repeated centred in the results area; with reduced motion the ring stays still. Statements without rows show the affected count centred there.
+
 Object menu: right-click (or "⋯") on a sidebar object; Drop sits last, after a separator, in --cor-erro. The change dialog previews the SQL in the code font before its confirm button.
 
 Updates: a newer version shows as a compact --cor-destaque button at the right of the menu bar; the dialog has the release notes and a progress bar in --cor-acao.

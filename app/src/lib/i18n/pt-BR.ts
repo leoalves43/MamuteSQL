@@ -275,6 +275,7 @@ export const ptBR: Record<MessageKey, string> = {
   'q.affected': '{count} linhas afetadas',
   'q.truncated': 'exibindo as primeiras {count}',
   'q.hint': '{key} executa a seleção, ou tudo',
+  'q.scriptDone': 'Script concluído em {ms} ms',
   'q.running': 'Executando…',
   'q.analyzeTitle': 'Analisar executa a instrução',
   'q.analyzeLine1': 'EXPLAIN ANALYZE realmente executa a consulta para medir o tempo.',

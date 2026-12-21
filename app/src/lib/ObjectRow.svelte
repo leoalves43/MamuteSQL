@@ -13,8 +13,12 @@
     onopen: (object: CatalogObject) => void;
     /** Shown instead of the bare name, e.g. `schema.name` in the recent list. */
     label?: string;
+    /** Muted text after the name, e.g. the column a search matched. */
+    detail?: string;
+    /** Replaces the click behaviour of the tree: one click does this. */
+    onpick?: (object: CatalogObject) => void;
   }
-  let { object, readOnly, onaction, onopen, label }: Props = $props();
+  let { object, readOnly, onaction, onopen, label, detail, onpick }: Props = $props();
 
   let menu: DropdownMenu | undefined = $state();
 
@@ -55,7 +59,9 @@
 
   // A table opens on double click; `detail` 0 is Enter or Space on the focused name.
   function onClick(event: MouseEvent) {
-    if (!isTable) onaction('ddl', object);
+    if (!canOpen) return;
+    if (onpick) onpick(object);
+    else if (!isTable) onaction('ddl', object);
     else if (event.detail === 0) onopen(object);
   }
 </script>
@@ -63,12 +69,13 @@
 <div class="object" role="presentation" oncontextmenu={onContextMenu}>
   <button
     class="name"
-    disabled={!canOpen}
+    aria-disabled={!canOpen}
     onclick={onClick}
-    ondblclick={() => isTable && onopen(object)}
-    title={isTable ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
+    ondblclick={() => isTable && !onpick && onopen(object)}
+    title={isTable && !onpick ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl')}
   >
     {label ?? object.name}
+    {#if detail}<span class="detail">· {detail}</span>{/if}
   </button>
   {#if entries.length > 0}
     <DropdownMenu
@@ -101,10 +108,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .name:hover:not(:disabled) {
+  .name:hover:not([aria-disabled='true']) {
     background: var(--bg-hover);
   }
-  .name:disabled {
+  .name[aria-disabled='true'],
+  .detail {
     color: var(--text-muted);
   }
 </style>

@@ -11,6 +11,9 @@
   import ExportDialog from './ExportDialog.svelte';
   import type { ExportChoice } from './exportFormat';
   import { exportRun } from './exportRun';
+  import RunningIndicator from './RunningIndicator.svelte';
+  import RunStatusBar from './RunStatusBar.svelte';
+  import { describeCount } from './runStatus';
   import ParamsDialog from './ParamsDialog.svelte';
   import { describeFinding } from './risks';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -63,6 +66,8 @@
 
   type Run = { sql: string; values: Record<string, ParamValue> };
   let running = $state(false);
+  let runningSince = $state(0);
+  let scriptMs = $state<number | null>(null);
   let error = $state('');
   let outcome = $state<QueryOutcome | null>(null);
   let shownSet = $state(0);
@@ -101,6 +106,10 @@
   );
   let current = $derived(filtering.set ?? outcome?.sets[shownSet]);
   let busy = $derived(running || filtering.busy);
+
+  $effect.pre(() => {
+    if (busy) runningSince = Date.now();
+  });
 
   function lastRunOrFail() {
     if (!lastRun) throw new Error('expected a previous run, got none');
@@ -215,15 +224,9 @@
     }
   }
 
-  async function confirmedAnalyze() {
-    const pending = analyzing;
-    analyzing = null;
-    if (pending) await execute(pending.sql, pending.values);
-  }
-
-  async function confirmedRun() {
-    const pending = confirming;
-    confirming = null;
+  /** Runs what a confirmation dialog was holding. */
+  async function confirmedRun(pending: Run | null) {
+    analyzing = confirming = null;
     if (pending) await execute(pending.sql, pending.values);
   }
 
@@ -235,9 +238,12 @@
     scriptActive = true;
     edits.reset();
     filtering.reset();
+    scriptMs = null;
     await tick();
+    const startedAt = Date.now();
     try {
       await scriptPane?.run(sql, values);
+      scriptMs = Date.now() - startedAt;
     } catch (failure) {
       scriptActive = false;
       error = String(failure);
@@ -351,20 +357,9 @@
     <TabBadges {environment} {readOnly} />
     <span class="spacer"></span>
     <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
-    <span class="muted status">
-      {#if running}{t('q.running')}{:else if current}
-        {outcome?.elapsed_ms} ms · {current.columns.length
-          ? t('q.rows', { count: current.rows.length })
-          : t('q.affected', { count: current.rows_affected })}
-        {#if current.truncated}
-          · {t('q.truncated', { count: current.rows.length })}{/if}
-        {#if exported}
-          · {t('q.exported', exported)}{/if}
-      {/if}
-    </span>
   </div>
   <div class="editor" bind:this={host}></div>
-  {#if scriptActive || error || outcome}
+  {#if running || scriptActive || error || outcome}
     <div class="results">
       {#if scriptActive}
         <ScriptPane
@@ -374,6 +369,8 @@
           onfocusstatement={(from, to) => editor?.select(from, to)}
           {onlogged}
         />
+      {:else if running}
+        <div class="centred"><RunningIndicator since={runningSince} /></div>
       {:else if error}
         <pre class="error">{error}</pre>
       {:else if outcome}
@@ -386,9 +383,17 @@
           {edits}
           onshow={(index) => (shownSet = index)}
         />
+        {#if !plan && current && current.columns.length === 0}
+          <div class="centred">{describeCount(current)}</div>
+        {/if}
       {/if}
     </div>
   {/if}
+  <RunStatusBar
+    since={busy ? runningSince : null}
+    scriptMs={scriptActive ? scriptMs : null}
+    finished={current && outcome ? { elapsedMs: outcome.elapsed_ms, set: current, exported } : null}
+  />
 </section>
 
 {#snippet resultActions()}
@@ -403,7 +408,7 @@
     title={t('q.analyzeTitle')}
     lines={[t('q.analyzeLine1'), t('q.analyzeLine2')]}
     confirmLabel={t('q.analyzeConfirm')}
-    onconfirm={confirmedAnalyze}
+    onconfirm={() => confirmedRun(analyzing)}
     oncancel={() => (analyzing = null)}
   />
 {/if}
@@ -416,7 +421,7 @@
     title={t('q.runAnywayTitle')}
     lines={confirming.findings.map(describeFinding)}
     confirmLabel={t('q.runAnyway')}
-    onconfirm={confirmedRun}
+    onconfirm={() => confirmedRun(confirming)}
     oncancel={() => (confirming = null)}
   />
 {/if}
@@ -460,8 +465,11 @@
   .spacer {
     flex: 1;
   }
-  .status {
-    font-size: var(--size-small);
+  .centred {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
   }
   .editor {
     flex: 1;
