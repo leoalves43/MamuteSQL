@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AppUpdate } from './appUpdate.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
   import { LOCALES, language, t } from './i18n/index.svelte';
   import type { MenuEntry } from './menu';
@@ -11,8 +12,11 @@
     onkeys: () => void;
     onhistory: () => void;
     onabout: () => void;
+    update: AppUpdate;
+    /** Opens the update dialog; `ask` requests the latest release first. */
+    onupdate: (ask: boolean) => void;
   }
-  let { onnewserver, ontransfer, onkeys, onhistory, onabout }: Props = $props();
+  let { onnewserver, ontransfer, onkeys, onhistory, onabout, update, onupdate }: Props = $props();
 
   const action = (id: string, label: string, onselect: () => void): MenuEntry => ({
     kind: 'item',
@@ -29,7 +33,18 @@
 
   const editMenu = $derived<MenuEntry[]>([action('keys', t('app.keyMapping'), onkeys)]);
 
-  const helpMenu = $derived<MenuEntry[]>([action('about', t('menu.about'), onabout)]);
+  const helpMenu = $derived<MenuEntry[]>([
+    action('update', t('update.check'), () => onupdate(true)),
+    {
+      kind: 'item',
+      id: 'update-auto',
+      label: t('update.auto'),
+      checked: update.auto,
+      onselect: () => update.setAuto(!update.auto),
+    },
+    { kind: 'separator' },
+    action('about', t('menu.about'), onabout),
+  ]);
 
   const viewMenu = $derived<MenuEntry[]>([
     action('history', t('app.history'), onhistory),
@@ -67,6 +82,11 @@
   <DropdownMenu entries={helpMenu} ariaLabel={t('menu.help')} variant="ghost">
     {t('menu.help')}
   </DropdownMenu>
+  {#if update.info}
+    <button class="compact notice" onclick={() => onupdate(false)}>
+      {t('update.notice', { version: update.info.version })}
+    </button>
+  {/if}
 </nav>
 
 <style>
@@ -76,5 +96,10 @@
     padding: var(--space-1) var(--space-2);
     background: var(--bg-raised);
     border-bottom: 1px solid var(--border-subtle);
+  }
+  .notice {
+    margin-left: auto;
+    color: var(--cor-destaque);
+    border-color: var(--cor-destaque);
   }
 </style>

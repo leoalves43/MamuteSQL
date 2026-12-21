@@ -33,6 +33,9 @@
   import TabBar from './lib/TabBar.svelte';
   import TableTab from './lib/TableTab.svelte';
   import ConfirmDialog from './lib/ConfirmDialog.svelte';
+  import UpdateDialog from './lib/UpdateDialog.svelte';
+  import { ABOUT_INFO } from './lib/aboutInfo';
+  import { AppUpdate } from './lib/appUpdate.svelte';
   import { UnsavedChanges } from './lib/unsavedChanges.svelte';
   import {
     activateTab,
@@ -62,6 +65,18 @@
   let tabsState = $state<TabsState>(emptyTabs);
   let tabsLoaded = false;
   const unsaved = new UnsavedChanges();
+  const update = new AppUpdate(api.update, {
+    storage: localStorage,
+    now: Date.now,
+    currentVersion: ABOUT_INFO.version,
+    mayClose: () => unsaved.confirm(),
+  });
+  let updateOpen = $state(false);
+
+  function showUpdate(ask: boolean) {
+    updateOpen = true;
+    if (ask) void update.checkNow();
+  }
 
   const TABS_KEY = 'mamutesql.tabs';
   // Fixed for now; becomes a preference (default ':') in a later task.
@@ -130,6 +145,7 @@
 
   onMount(() => {
     void api.onCloseRequested(() => unsaved.confirm());
+    void update.checkOnStart();
     tabsState = deserializeTabs(localStorage.getItem(TABS_KEY));
     tabsLoaded = true;
     refresh().catch((error) => (loadError = t('app.loadError', { error: String(error) })));
@@ -155,6 +171,8 @@
     onkeys={() => (editingKeys = true)}
     onhistory={() => (historyOpen = true)}
     onabout={() => (aboutOpen = true)}
+    {update}
+    onupdate={showUpdate}
   />
   <div class="shell">
     <aside>
@@ -241,6 +259,9 @@
   </div>
 </div>
 
+{#if updateOpen}
+  <UpdateDialog {update} onclose={() => (updateOpen = false)} />
+{/if}
 {#if unsaved.question}
   <ConfirmDialog
     title={t('unsaved.title')}

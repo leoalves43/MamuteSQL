@@ -11,8 +11,8 @@ Tauri's updater plugin, called from the webview through `Api` (`checkUpdate`, `i
 - Updater artifacts are enabled only in the release build (`--config`), so local builds need no key.
 
 ## Tasks
-- [ ] U1 Plugin, public key, capability, `Api` wrapper, self-update detection (AC69, AC70). Files: app/{package.json,package-lock.json}, app/src-tauri/{Cargo.toml,tauri.conf.json,capabilities/default.json,src/{lib.rs,update_commands.rs}}, Cargo.lock, app/src/lib/{api,mock,types}.ts. Done: compiles; detection unit-tested.
+- [x] U1 Plugin, public key, capability, `Api` wrapper, self-update detection (AC69, AC70). Files: app/{package.json,package-lock.json}, app/src-tauri/{Cargo.toml,tauri.conf.json,capabilities/default.json,src/{lib.rs,update_commands.rs}}, Cargo.lock, app/src/lib/{api,mock}.ts, new tauriUpdate.ts + test. Done: compiles; detection unit-tested.
 - [x] U2 Update state: check, once a day, off switch, progress, errors (AC65-AC67, AC69). Files: new app/src/lib/appUpdate.svelte.ts + test. Done: unit tests with a fake backend.
-- [ ] U3 Help menu, notice, dialog with changes and progress, unsaved check (AC65-AC68, AC70). Files: DESIGN.md first, app/src/lib/{MenuBar,UpdateDialog}.svelte, app/src/App.svelte, i18n/{en,pt-BR}.ts. Done: seen in `/?demo`.
+- [x] U3 Help menu, notice, dialog with changes and progress, unsaved check (AC65-AC68, AC70). Files: DESIGN.md first, app/src/lib/{MenuBar,UpdateDialog}.svelte, app/src/App.svelte, i18n/{en,pt-BR}.ts. Done: seen in `/?demo`.
 - [ ] U4 Release builds sign and publish `latest.json`. Files: .github/workflows/release.yml, new packaging/{latest-json.mjs,latest-json.test.mjs}, CONTRIBUTING.md (how to release). Done: script tested; a manual workflow run produces the signed files and `latest.json`.
 - [ ] U5 End to end on this Windows: install a build, update it to a higher one from a local `latest.json`; tampered file refused. Files: CHANGELOG.md, docs. Done: AC65-AC69 checked; AC70 reported as not tried on Linux.

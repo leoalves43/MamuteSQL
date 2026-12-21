@@ -53,6 +53,8 @@ Cell editing: an edited, unsaved cell takes --cor-destaque-fundo with a 1px --co
 
 Row changes: the row number selects the row (--cor-destaque-fundo on the row, number in --cor-destaque). A new row has "+" in --cor-sucesso as its number, and untouched cells read "default" in muted italic. A row marked for deletion has its number in --cor-erro and its cells struck through, muted. New row / Duplicate / Delete are compact buttons in the grid bar.
 
+Updates: a newer version shows as a compact --cor-destaque button at the right of the menu bar; the dialog has the release notes and a progress bar in --cor-acao.
+
 Table window: a header with the table name and flat sub-tabs; the selected one has a 2px --accent-primary underline.
 
 Grid filtering: condition box above the grid (code font); funnel icon on each header, filled with --cor-acao when that column is filtered; funnel list is a floating menu. Editor caret is --cor-texto.
