@@ -10,7 +10,6 @@
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
-  import MetadataSearch from './MetadataSearch.svelte';
   import ObjectRow from './ObjectRow.svelte';
   import ContextRow from './ContextRow.svelte';
   import { typedFilter } from './typeToFilter';
@@ -20,14 +19,6 @@
   import type { ObjectActionId } from './objectActions';
   import RoleManager from './RoleManager.svelte';
   import TableEditor from './TableEditor.svelte';
-  import {
-    forgetRecent,
-    loadRecent,
-    recentFor,
-    saveRecent,
-    touchRecent,
-    type RecentObject,
-  } from './recentObjects';
   import { groupObjects, hasDdl, isFolderOpen } from './objects';
   import type {
     CatalogObject,
@@ -58,7 +49,6 @@
   let search: HTMLInputElement | undefined = $state();
   let changing = $state<ObjectChangeForm | null>(null);
   let editing = $state<TableDef | null>(null);
-  let recent = $state<RecentObject[]>(loadRecent(localStorage));
   let inspecting = $state<CatalogObject | null>(null);
   let maintaining = $state<CatalogObject | null>(null);
   let granting = $state<CatalogObject | null>(null);
@@ -66,12 +56,6 @@
   let managingRoles = $state(false);
   let showingInstance = $state(false);
   let error = $state('');
-  let revision = $state(0);
-
-  function remember(object: CatalogObject) {
-    recent = touchRecent(recent, { ...object, serverId: server.id, database });
-    saveRecent(localStorage, recent);
-  }
 
   async function connect(): Promise<string> {
     if (sessionId) return sessionId;
@@ -101,7 +85,6 @@
   }
 
   async function showDdl(object: CatalogObject) {
-    remember(object);
     try {
       const script = await api.objectDdl(await connect(), object.schema, object.name, object.kind);
       onopenscript(t('ob.tabDdl', { name: object.name }), script.sql);
@@ -128,16 +111,11 @@
     onopenscript(t('ob.tabChange', { name }), notes + script.sql);
   }
 
-  /** Reloads the schemas the change touched and drops the old name from the recent list. */
+  /** Reloads the schemas the change touched. */
   async function finishChange() {
     const form = changing;
     changing = null;
     if (!form) return;
-    revision++;
-    if (form.action !== 'duplicate') {
-      recent = forgetRecent(recent, { ...form.object, serverId: server.id, database });
-      saveRecent(localStorage, recent);
-    }
     for (const schema of new Set([form.object.schema, form.targetSchema])) {
       if (!loaded[schema]) continue;
       try {
@@ -161,7 +139,6 @@
   }
 
   async function startEdit(object: CatalogObject) {
-    remember(object);
     try {
       editing = await api.tableDefinition(await connect(), object.schema, object.name);
     } catch (failure) {
@@ -195,7 +172,6 @@
   });
 
   async function startImport(object: CatalogObject) {
-    remember(object);
     try {
       const path = await api.pickImportPath();
       if (path) importing = { object, path };
@@ -205,7 +181,6 @@
   }
 
   function openTable(object: CatalogObject) {
-    remember(object);
     onopentable(object.schema, object.name);
   }
 
@@ -277,27 +252,7 @@
       {t('ob.tools')} ▾
     </DropdownMenu>
   </div>
-  <MetadataSearch
-    {connect}
-    query={filter}
-    onopen={showDdl}
-    readOnly={server.read_only}
-    onaction={onObjectAction}
-    {revision}
-  />
   {#if error}<p class="error">{error}</p>{/if}
-  {#if recentFor(recent, server.id, database).length > 0}
-    <div class="group">{t('ob.recent')}</div>
-    {#each recentFor(recent, server.id, database) as item (`${item.schema}.${item.name}.${item.kind}`)}
-      <ObjectRow
-        object={item}
-        label={`${item.schema}.${item.name}`}
-        readOnly={server.read_only}
-        onaction={onObjectAction}
-        onopen={openTable}
-      />
-    {/each}
-  {/if}
   <ul>
     {#each schemas as schema (schema)}
       <li>
@@ -432,11 +387,6 @@
   .folder:hover {
     background: var(--bg-hover);
     color: var(--cor-texto);
-  }
-  .group {
-    color: var(--text-muted);
-    font-size: var(--size-small);
-    padding: var(--space-1) var(--space-4);
   }
   .error {
     color: var(--danger);

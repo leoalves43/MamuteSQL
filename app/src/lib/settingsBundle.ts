@@ -6,7 +6,6 @@ export const TRANSFERABLE_KEYS = [
   'mamutesql.theme',
   'mamutesql.keybindings',
   'mamutesql.queryBook',
-  'mamutesql.recentObjects',
   'mamutesql.aiProvider',
 ] as const;
 

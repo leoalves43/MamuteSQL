@@ -352,10 +352,6 @@ export const ptBR: Record<MessageKey, string> = {
   'plan.execution': 'Execução {ms} ms',
   'plan.notAPlan':
     'Não é um resultado de EXPLAIN (FORMAT JSON); esperado [{"Plan": ...}], recebido {got}',
-  'ob.recent': 'Recentes',
-  'ob.searchNone': 'Nenhum resultado.',
-  'ob.searchColumn': 'coluna {column}',
-  'ob.searchLimit': 'Exibindo os primeiros {count} resultados.',
   'dep.aria': 'Dependências',
   'dep.title': 'Dependências de {name}',
   'dep.usedBy': 'Usado por',
@@ -472,7 +468,6 @@ export const ptBR: Record<MessageKey, string> = {
   'ob.tools.aria': 'Ferramentas de instância e roles',
   'ob.actions': 'Ações de {name}',
   'ob.openDdl': 'Abrir DDL',
-  'ob.searchServer': 'Resultados no servidor',
   'q.plan': 'Plano',
   'q.planAria': 'Opções do plano de consulta',
   'sp.title': 'Search path',

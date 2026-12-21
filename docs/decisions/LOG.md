@@ -67,3 +67,4 @@
 2026-12-21 | object duplicate/rename/drop runs from a dialog: the backend rebuilds the SQL and applies it in one transaction; drop dependents are found by a rolled-back DROP | user sees the statement first and Postgres itself names dependents | spec 001 "script only" for duplicate
 2026-12-21 | Ship pg_dump/pg_restore/psql inside every package; restore goes pg_restore -f - | header filter | psql | owner wants nothing else to install; newer tools emit SET transaction_timeout, which 9.6 rejects (tested) | spec 010 draft (use installed tools)
 2026-12-21 | New column from the table window: UI sends a ColumnDef, backend builds it with the ALTER diff and applies it; the webview context menu is off outside text fields | one SQL builder; Reload lost unsaved work | -
+2026-12-21 | Sidebar: "Recent" and "Matches on the server" removed; the tree filter is the only search (backend search_metadata kept, unused) | owner request | spec 002 "recent objects + metadata search"

@@ -11,14 +11,8 @@
     onaction: (id: ObjectActionId, object: CatalogObject) => void;
     /** Opens the table window; only tables have one. */
     onopen: (object: CatalogObject) => void;
-    /** Shown instead of the bare name, e.g. `schema.name` in the recent list. */
-    label?: string;
-    /** Muted text after the name, e.g. the column a search matched. */
-    detail?: string;
-    /** Replaces the click behaviour of the tree: one click does this. */
-    onpick?: (object: CatalogObject) => void;
   }
-  let { object, readOnly, onaction, onopen, label, detail, onpick }: Props = $props();
+  let { object, readOnly, onaction, onopen }: Props = $props();
 
   let menu: DropdownMenu | undefined = $state();
 
@@ -58,15 +52,12 @@
   const isTable = $derived(object.kind === 'table');
 
   // The full name first: a narrow sidebar cuts it (spec 013, AC93).
-  const hint = $derived(
-    isTable && !onpick ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl'),
-  );
+  const hint = $derived(isTable ? t('ob.tableTitle') : canOpen ? t('ob.ddlTitle') : t('ob.noDdl'));
 
   // A table opens on double click; `detail` 0 is Enter or Space on the focused name.
   function onClick(event: MouseEvent) {
     if (!canOpen) return;
-    if (onpick) onpick(object);
-    else if (!isTable) onaction('ddl', object);
+    if (!isTable) onaction('ddl', object);
     else if (event.detail === 0) onopen(object);
   }
 </script>
@@ -76,11 +67,10 @@
     class="name"
     aria-disabled={!canOpen}
     onclick={onClick}
-    ondblclick={() => isTable && !onpick && onopen(object)}
-    title={`${label ?? object.name}\n${hint}`}
+    ondblclick={() => isTable && onopen(object)}
+    title={`${object.name}\n${hint}`}
   >
-    {label ?? object.name}
-    {#if detail}<span class="detail">· {detail}</span>{/if}
+    {object.name}
   </button>
   {#if entries.length > 0}
     <DropdownMenu
@@ -116,8 +106,7 @@
   .name:hover:not([aria-disabled='true']) {
     background: var(--bg-hover);
   }
-  .name[aria-disabled='true'],
-  .detail {
+  .name[aria-disabled='true'] {
     color: var(--text-muted);
   }
 </style>
