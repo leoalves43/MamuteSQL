@@ -1,4 +1,4 @@
-# 012 — Plan: table triggers. Status: done 2026-12-21, not released
+# 012 — Plan: table triggers. Status: done 2026-12-21, in 1.4.0
 
 ## Architecture delta
 `mamutesql-pg` reads triggers (`pg_trigger`, not internal); `mamutesql-core` builds the statements; the existing preview-then-apply flow runs them. The table window gets a fourth sub-tab.

@@ -1,14 +1,10 @@
-# Ainda não lançado / Unreleased
+# MamuteSQL 1.4.0
+
+Triggers na janela da tabela, acompanhamento da execução e menu do botão direito na busca. / Table triggers, run feedback and a right-click menu on search results. Testado contra PostgreSQL 9.6 e 17.
 
 ## Novidades / New
 - **Triggers na janela da tabela**: listar, ver, criar, editar, ativar, desativar e excluir, sempre mostrando o SQL antes. **Abrir DDL** e **Duplicar tabela** passam a incluí-los.
   / **Triggers in the table window**: list, view, create, edit, enable, disable and drop, always showing the SQL first. **Open DDL** and **Duplicate table** now include them.
-
-# MamuteSQL 1.4.0
-
-Acompanhamento da execução e menu do botão direito na busca. / Run feedback and a right-click menu on search results.
-
-## Novidades / New
 - **Indicador de execução** com o tempo correndo, e **linhas afetadas** por UPDATE e DELETE no painel de resultados. Tempo e contagem passaram para uma barra no rodapé.
   / **Running indicator** with a live timer, and **affected rows** for UPDATE and DELETE in the results area. Time and count moved to a bar at the bottom.
 - **Menu do botão direito** também nos resultados de busca; corrigido o menu que não abria em tabelas estrangeiras.
