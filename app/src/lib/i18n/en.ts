@@ -131,6 +131,9 @@ export const en = {
   'row.deleteWarning':
     'Rows to delete: {count}. This cannot be undone, and the database may delete related rows too.',
   'row.inserted': 'Rows inserted: {count}. Those outside the query or filter are not shown.',
+  'unsaved.title': 'Discard unsaved changes?',
+  'unsaved.line': 'Unsaved changes: {count}. They will be lost.',
+  'unsaved.discard': 'Discard changes',
   'edit.value': 'Cell value',
   'edit.view': 'View',
   'edit.count': 'Unsaved changes: {count}',

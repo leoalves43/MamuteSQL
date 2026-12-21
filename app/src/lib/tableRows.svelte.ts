@@ -30,11 +30,14 @@ export class TableData {
   sql = '';
   readonly filtering: ResultFiltering;
 
-  constructor(private readonly backend: TableDataBackend) {
+  constructor(
+    private readonly backend: TableDataBackend,
+    release?: () => Promise<boolean>,
+  ) {
     this.filtering = new ResultFiltering(async (filter) => {
       const set = page(await this.read(filter));
       return { sets: [set], elapsed_ms: 0 };
-    });
+    }, release);
   }
 
   /** Reads again under the applied filter. */

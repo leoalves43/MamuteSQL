@@ -14,6 +14,14 @@ class FakeRunner {
 }
 
 describe('ResultFiltering', () => {
+  it('runs nothing while the user keeps the unsaved changes', async () => {
+    const runner = new FakeRunner();
+    const filtering = new ResultFiltering(runner.run, async () => false);
+    filtering.draft = 'id = 1';
+    await filtering.submitCondition();
+    expect([runner.received.length, filtering.draft]).toEqual([0, 'id = 1']);
+  });
+
   it('runs the typed condition and returns to the full result when cleared', async () => {
     const runner = new FakeRunner();
     const filtering = new ResultFiltering(runner.run);

@@ -1,5 +1,6 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { mockApi } from './mock';
 import type {
@@ -42,6 +43,8 @@ import type {
 } from './types';
 
 export interface Api {
+  /** Asked when the window is about to close; false keeps it open. */
+  onCloseRequested(mayClose: () => Promise<boolean>): Promise<void>;
   listServers(): Promise<ServerEntry[]>;
   saveServer(server: ServerEntry, password?: string): Promise<void>;
   deleteServer(id: string): Promise<void>;
@@ -132,6 +135,11 @@ export interface Api {
 }
 
 const tauriApi: Api = {
+  onCloseRequested: async (mayClose) => {
+    await getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await mayClose())) event.preventDefault();
+    });
+  },
   listServers: () => invoke('list_servers'),
   saveServer: (server, password) => invoke('save_server', { server, password }),
   deleteServer: (id) => invoke('delete_server', { id }),

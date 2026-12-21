@@ -32,6 +32,8 @@
   import ServerTree from './lib/ServerTree.svelte';
   import TabBar from './lib/TabBar.svelte';
   import TableTab from './lib/TableTab.svelte';
+  import ConfirmDialog from './lib/ConfirmDialog.svelte';
+  import { UnsavedChanges } from './lib/unsavedChanges.svelte';
   import {
     activateTab,
     findTabFor,
@@ -59,6 +61,7 @@
   let loadError = $state('');
   let tabsState = $state<TabsState>(emptyTabs);
   let tabsLoaded = false;
+  const unsaved = new UnsavedChanges();
 
   const TABS_KEY = 'mamutesql.tabs';
   // Fixed for now; becomes a preference (default ':') in a later task.
@@ -121,7 +124,12 @@
 
   const refresh = async () => (servers = await api.listServers());
 
+  async function close(id: string) {
+    if (await unsaved.confirm([id])) tabsState = closeTab(tabsState, id);
+  }
+
   onMount(() => {
+    void api.onCloseRequested(() => unsaved.confirm());
     tabsState = deserializeTabs(localStorage.getItem(TABS_KEY));
     tabsLoaded = true;
     refresh().catch((error) => (loadError = t('app.loadError', { error: String(error) })));
@@ -199,7 +207,7 @@
           activeId={tabsState.activeId}
           environmentOf={(tab) => serverOfTab(tab)?.environment}
           onactivate={(id) => (tabsState = activateTab(tabsState, id))}
-          onclose={(id) => (tabsState = closeTab(tabsState, id))}
+          onclose={close}
           onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
         />
         <div class="panes">
@@ -211,6 +219,7 @@
                 environment={serverOfTab(tab)?.environment}
                 readOnly={serverOfTab(tab)?.read_only ?? false}
                 active={tab.id === tabsState.activeId}
+                {unsaved}
               />
             {:else}
               <QueryTab
@@ -220,6 +229,7 @@
                 active={tab.id === tabsState.activeId}
                 prefix={PARAM_PREFIX}
                 {keys}
+                {unsaved}
                 onlogged={logRun}
                 onsql={(sql) => (tabsState = setSql(tabsState, tab.id, sql))}
               />
@@ -231,6 +241,15 @@
   </div>
 </div>
 
+{#if unsaved.question}
+  <ConfirmDialog
+    title={t('unsaved.title')}
+    lines={[t('unsaved.line', { count: unsaved.question.count })]}
+    confirmLabel={t('unsaved.discard')}
+    onconfirm={() => unsaved.question?.answer(true)}
+    oncancel={() => unsaved.question?.answer(false)}
+  />
+{/if}
 {#if historyOpen}
   <HistoryDialog
     {book}

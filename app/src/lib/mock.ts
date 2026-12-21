@@ -188,6 +188,7 @@ export const mockApi: Api = {
     return { rows: BIG_ROWS, path };
   },
   async writeSettingsFile(): Promise<void> {},
+  async onCloseRequested() {},
   async editInfo() {
     return {
       schema: 'geo',

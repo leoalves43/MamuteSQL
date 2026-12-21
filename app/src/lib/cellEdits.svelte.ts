@@ -35,10 +35,7 @@ export class CellEdits {
   message = $state('');
   saving = $state(false);
 
-  constructor(
-    private readonly backend: EditBackend,
-    private readonly onpending: (waiting: boolean) => void = () => {},
-  ) {}
+  constructor(private readonly backend: EditBackend) {}
 
   get count(): number {
     const cells = [...this.pending]
@@ -250,6 +247,5 @@ export class CellEdits {
     this.statements = null;
     this.inserted = 0;
     this.pending = pending;
-    this.onpending(this.count > 0);
   }
 }

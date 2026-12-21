@@ -134,6 +134,9 @@ export const ptBR: Record<MessageKey, string> = {
     'Linhas a excluir: {count}. Não dá para desfazer, e o banco pode excluir também linhas ligadas a elas.',
   'row.inserted':
     'Linhas inseridas: {count}. As que não atendem à consulta ou ao filtro não aparecem.',
+  'unsaved.title': 'Descartar alterações não salvas?',
+  'unsaved.line': 'Alterações não salvas: {count}. Elas serão perdidas.',
+  'unsaved.discard': 'Descartar alterações',
   'edit.value': 'Valor da célula',
   'edit.view': 'Ver',
   'edit.count': 'Alterações não salvas: {count}',

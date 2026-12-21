@@ -181,13 +181,4 @@ describe('CellEdits', () => {
     await edits.confirm();
     expect([edits.inserted, edits.count]).toEqual([1, 0]);
   });
-
-  it('tells the owner when edits start and stop waiting', async () => {
-    const seen: boolean[] = [];
-    const edits = new CellEdits(new FakeEditBackend(), (waiting) => seen.push(waiting));
-    const [ana] = rows() as [Row];
-    edits.set(ana, 1, 'x');
-    edits.discard();
-    expect(seen).toEqual([true, false]);
-  });
 });

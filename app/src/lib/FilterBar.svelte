@@ -26,7 +26,7 @@
     title={refusal}
     aria-label={t('filter.aria')}
     disabled={refusal !== null}
-    readonly={filtering.busy || filtering.locked}
+    readonly={filtering.busy}
     bind:value={filtering.draft}
     onkeydown={onKey}
   />
@@ -36,11 +36,7 @@
     <span class="muted">{t('filter.count', { count: filtering.set.rows.length })}</span>
   {/if}
   {#if !isEmptyFilter(filtering.applied)}
-    <button
-      class="compact"
-      onclick={() => filtering.clear()}
-      disabled={filtering.busy || filtering.locked}
-    >
+    <button class="compact" onclick={() => filtering.clear()} disabled={filtering.busy}>
       {t('filter.clear')}
     </button>
   {/if}

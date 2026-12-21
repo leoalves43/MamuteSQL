@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { api } from './api';
   import { CellEdits } from './cellEdits.svelte';
   import EditBar from './EditBar.svelte';
@@ -10,6 +10,7 @@
   import { emptyFilter } from './resultFilter';
   import { tabEditBackend } from './tabEditBackend';
   import { TableData } from './tableRows.svelte';
+  import type { UnsavedChanges } from './unsavedChanges.svelte';
   import VirtualGrid from './VirtualGrid.svelte';
 
   interface Props {
@@ -20,16 +21,22 @@
     session: () => Promise<string>;
     /** Primary key columns, in key order. */
     key: () => Promise<string[]>;
+    tabId: string;
+    unsaved: UnsavedChanges;
   }
   let props: Props = $props();
   // A table tab never changes its table, so the first values are the only ones.
-  const { serverId, database, schema, table, session, key } = untrack(() => props);
+  const { serverId, database, schema, table, session, key, tabId, unsaved } = untrack(() => props);
+  const releaseEdits = () => unsaved.confirm([tabId]);
 
   const PREFIX = ':';
-  const data = new TableData({
-    statement: async (filter) => api.tableDataSql(schema, table, await key(), filter),
-    run: async (sql) => api.runQuery(await session(), sql, PREFIX, {}),
-  });
+  const data = new TableData(
+    {
+      statement: async (filter) => api.tableDataSql(schema, table, await key(), filter),
+      run: async (sql) => api.runQuery(await session(), sql, PREFIX, {}),
+    },
+    releaseEdits,
+  );
   const edits = new CellEdits(
     tabEditBackend(api, {
       serverId,
@@ -39,8 +46,8 @@
       lastRun: () => ({ sql: data.sql, values: {} }),
       reload: () => data.load(),
     }),
-    (waiting) => (data.filtering.locked = waiting),
   );
+  onDestroy(unsaved.register(tabId, edits));
 
   let keyed = $state(true);
   let exporting = $state(false);
@@ -54,7 +61,8 @@
     );
   });
 
-  function refresh() {
+  async function refresh() {
+    if (!(await releaseEdits())) return;
     edits.reset();
     void data.load();
   }
@@ -95,7 +103,7 @@
 
 {#snippet actions()}
   <EditBar {edits} />
-  <button class="compact" onclick={refresh} disabled={data.loading || edits.count > 0}>
+  <button class="compact" onclick={refresh} disabled={data.loading}>
     {t('tw.refresh')}
   </button>
   <button class="compact" onclick={() => (exporting = true)} disabled={data.loading}>

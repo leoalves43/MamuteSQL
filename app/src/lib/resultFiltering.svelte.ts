@@ -14,10 +14,11 @@ export class ResultFiltering {
   set = $state.raw<ResultSet | null>(null);
   error = $state('');
   busy = $state(false);
-  /** Set while cells have unsaved edits: other rows would hide them. */
-  locked = $state(false);
-
-  constructor(private readonly run: (filter: ResultFilter) => Promise<QueryOutcome>) {}
+  constructor(
+    private readonly run: (filter: ResultFilter) => Promise<QueryOutcome>,
+    /** Asked first: other rows would drop unsaved changes. False keeps what is on screen. */
+    private readonly release: () => Promise<boolean> = async () => true,
+  ) {}
 
   /** A new run of the editor text starts unfiltered. */
   reset(): void {
@@ -29,7 +30,7 @@ export class ResultFiltering {
 
   /** On failure the previous rows and the typed text stay. */
   async apply(filter: ResultFilter): Promise<void> {
-    if (this.busy || this.locked) return;
+    if (this.busy || !(await this.release()) || this.busy) return;
     this.busy = true;
     try {
       this.set = isEmptyFilter(filter) ? null : ((await this.run(filter)).sets[0] ?? null);

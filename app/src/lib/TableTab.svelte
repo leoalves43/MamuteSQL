@@ -5,6 +5,7 @@
   import TableData from './TableData.svelte';
   import TableFields from './TableFields.svelte';
   import type { QueryTab } from './tabs';
+  import type { UnsavedChanges } from './unsavedChanges.svelte';
   import type { Environment, TableField } from './types';
 
   interface Props {
@@ -13,8 +14,9 @@
     environment: Environment | undefined;
     readOnly: boolean;
     active: boolean;
+    unsaved: UnsavedChanges;
   }
-  let { tab, table, environment, readOnly, active }: Props = $props();
+  let { tab, table, environment, readOnly, active, unsaved }: Props = $props();
   const { schema, name } = untrack(() => table);
 
   type View = 'fields' | 'ddl' | 'data';
@@ -125,6 +127,8 @@
         table={name}
         {session}
         key={keyColumns}
+        tabId={tab.id}
+        {unsaved}
       />
     </div>
   {/if}

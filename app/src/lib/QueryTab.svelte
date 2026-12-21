@@ -27,6 +27,8 @@
   import { AiAssistant } from './aiAssistant.svelte';
   import { ResultFiltering } from './resultFiltering.svelte';
   import ScriptPane from './ScriptPane.svelte';
+  import TabBadges from './TabBadges.svelte';
+  import type { UnsavedChanges } from './unsavedChanges.svelte';
   import { explainSql, parsePlan, type Plan, type PlanMode } from './planTree';
 
   interface Props {
@@ -36,6 +38,7 @@
     keys: Keybindings;
     environment?: Environment;
     readOnly?: boolean;
+    unsaved: UnsavedChanges;
     onsql: (sql: string) => void;
     onlogged: (entry: LogEntry) => void;
   }
@@ -46,6 +49,7 @@
     keys,
     environment,
     readOnly = false,
+    unsaved,
     onsql,
     onlogged,
   }: Props = $props();
@@ -76,7 +80,8 @@
   let exported = $state<{ rows: number; path: string } | null>(null);
   let confirming = $state<(Run & { findings: Finding[] }) | null>(null);
 
-  const filtering = new ResultFiltering(runFiltered);
+  const releaseEdits = () => unsaved.confirm([tab.id]);
+  const filtering = new ResultFiltering(runFiltered, releaseEdits);
   const ai = new AiAssistant();
   const edits = new CellEdits(
     tabEditBackend(api, {
@@ -87,7 +92,12 @@
       lastRun: lastRunOrFail,
       reload: () => reloadResult(),
     }),
-    (waiting) => (filtering.locked = waiting),
+  );
+  onDestroy(
+    untrack(() => unsaved).register(
+      untrack(() => tab.id),
+      edits,
+    ),
   );
   let current = $derived(filtering.set ?? outcome?.sets[shownSet]);
   let busy = $derived(running || filtering.busy);
@@ -237,6 +247,7 @@
   }
 
   async function execute(sql: string, values: Record<string, ParamValue>) {
+    if (!(await releaseEdits())) return;
     if (scriptMode) return executeScript(sql, values);
     scriptActive = false;
     running = true;
@@ -337,10 +348,7 @@
       {t('q.plan')} ▾
     </DropdownMenu>
     <button onclick={() => ai.toggle()} aria-pressed={ai.open}>{t('ai.title')}</button>
-    {#if environment && environment !== 'dev'}<span class="badge {environment}">
-        {t(`conn.env.${environment}`)}
-      </span>{/if}
-    {#if readOnly}<span class="badge readonly">{t('q.readOnly')}</span>{/if}
+    <TabBadges {environment} {readOnly} />
     <span class="spacer"></span>
     <SearchPathBar path={searchPath} schemas={allSchemas} onchange={changeSearchPath} />
     <span class="muted status">
@@ -437,24 +445,6 @@
   }
   .pane.staging {
     box-shadow: inset 0 3px 0 var(--env-staging);
-  }
-  .badge {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-subtle);
-    text-transform: uppercase;
-    font-size: 11px;
-  }
-  .badge.prod {
-    color: var(--env-prod);
-    border-color: var(--env-prod);
-  }
-  .badge.staging {
-    color: var(--env-staging);
-    border-color: var(--env-staging);
-  }
-  .badge.readonly {
-    color: var(--text-muted);
   }
   .toolbar {
     display: flex;
