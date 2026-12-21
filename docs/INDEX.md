@@ -11,6 +11,8 @@
 - docs/specs/005-cell-editing.md — read when working on editing result cells
 - docs/specs/006-table-window.md — read when working on the table window
 - docs/plans/006-table-window.md — read when implementing spec 006
+- docs/specs/007-row-insert-delete.md — read when working on inserting or deleting rows
+- docs/plans/007-row-insert-delete.md — read when implementing spec 007
 - docs/plans/004-data-import.md — read when implementing spec 004
 - docs/plans/005-cell-editing.md — read when implementing spec 005
 - docs/data/ems-features.toon — read when you need the EMS SQL Manager feature inventory + priority
