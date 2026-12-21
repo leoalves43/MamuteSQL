@@ -134,4 +134,4 @@ jobs:
         run: |
           mapfile -t files < <(find dist -type f ! -name '*.sig')
           gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft \
-            --title "MamuteSQL ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+            --title "MamuteSQL ${GITHUB_REF_NAME#v}" --notes-file <(jq -r .notes dist/latest.json)
