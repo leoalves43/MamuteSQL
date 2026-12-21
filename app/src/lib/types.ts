@@ -317,7 +317,7 @@ export interface ImportPreview {
 export interface EditInfo {
   schema: string;
   table: string;
-  columns: { name: string | null; editable: boolean; key: boolean }[];
+  columns: { name: string | null; editable: boolean; key: boolean; insertable: boolean }[];
   indexed_key: boolean;
   refusal: string | null;
 }
@@ -337,6 +337,15 @@ export interface TableEdits {
   table: string;
   indexed_key: boolean;
   rows: RowEdit[];
+  /** Per new row, only the columns the user gave a value. */
+  inserts: ColumnValue[][];
+  deletes: RowDelete[];
+}
+
+export interface RowDelete {
+  key: ColumnValue[];
+  /** What the other columns showed: a row changed since then is not deleted. */
+  olds: ColumnValue[];
 }
 
 export interface TableField {

@@ -193,15 +193,21 @@ export const mockApi: Api = {
       schema: 'geo',
       table: 'lotes',
       columns: [
-        { name: 'id', editable: false, key: true },
-        { name: 'name', editable: true, key: false },
+        { name: 'id', editable: false, key: true, insertable: true },
+        { name: 'name', editable: true, key: false, insertable: true },
       ],
       indexed_key: true,
       refusal: null,
     };
   },
   async previewEdits(edits) {
-    return edits.rows.map((row) => `update "geo"."lotes" set "name" = '${row.changes[0]?.new}'`);
+    return [
+      ...edits.deletes.map(
+        (row) => `delete from "geo"."lotes" where "id" = '${row.key[0]?.value}'`,
+      ),
+      ...edits.rows.map((row) => `update "geo"."lotes" set "name" = '${row.changes[0]?.new}'`),
+      ...edits.inserts.map((values) => `insert into "geo"."lotes" -- ${values.length}`),
+    ];
   },
   async saveEdits() {},
   async tableFields() {
