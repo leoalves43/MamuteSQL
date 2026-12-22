@@ -1,6 +1,6 @@
 //! Connection registry use-cases: book file + password store. No Tauri types, so it is unit-testable.
 use mamutesql_core::book::ConnectionBook;
-use mamutesql_core::connection::{ServerEntry, SshTunnelConfig, SslMode};
+use mamutesql_core::connection::{Environment, ServerEntry, SshTunnelConfig, SslMode};
 use mamutesql_core::driver::{ConnectionParams, ResultSet};
 use mamutesql_core::params::{find_params, substitute, unique_names, ParamPrefix, ParamValue};
 use mamutesql_core::result_filter::{filterable, filtered_sql, ResultFilter};
@@ -207,6 +207,12 @@ impl ConnectionService {
         self.book()
             .get(server_id)
             .and_then(|server| server.ssh.clone())
+    }
+
+    pub fn is_production(&self, server_id: &str) -> bool {
+        self.book()
+            .get(server_id)
+            .is_some_and(|server| server.environment == Environment::Prod)
     }
 
     pub fn is_read_only(&self, server_id: &str) -> bool {

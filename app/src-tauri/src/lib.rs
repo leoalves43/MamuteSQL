@@ -4,6 +4,7 @@ mod backup_commands;
 mod column_commands;
 mod commands;
 mod compare_commands;
+mod copy_commands;
 mod edit_commands;
 mod er_commands;
 mod import_commands;
@@ -34,6 +35,7 @@ pub fn run() {
         .manage(AiService::cli_default())
         .manage(import_commands::ImportRegistry::default())
         .manage(backup_commands::Jobs::default())
+        .manage(copy_commands::CopyRegistry::default())
         .setup(|app| {
             let path = default_book_path()
                 .ok_or("cannot locate a config directory: set HOME or XDG_CONFIG_HOME")?;
@@ -97,6 +99,10 @@ pub fn run() {
             compare_commands::compare_schema_names,
             compare_commands::compare_schemas,
             compare_commands::compare_script,
+            copy_commands::copy_table_names,
+            copy_commands::copy_preview,
+            copy_commands::copy_run,
+            copy_commands::copy_cancel,
             er_commands::er_diagram,
             table_commands::table_data_sql,
             update_commands::can_self_update,

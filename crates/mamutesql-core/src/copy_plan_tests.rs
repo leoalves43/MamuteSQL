@@ -221,3 +221,12 @@ fn references_are_read_with_quotes_and_schemas() {
     assert_eq!((bare.schema, bare.name.as_str()), (None, "orders"));
     assert!(parse_reference("CHECK (a > 0)").is_none());
 }
+
+#[test]
+fn the_script_reads_in_run_order() {
+    let result = plan(&[choice("customers", "customers")], &[], ALL);
+    let sql = result.script("stage", true);
+    assert!(sql.starts_with("SET search_path TO \"stage\";"));
+    assert!(sql.find("CREATE TABLE").unwrap() < sql.find("rows of each table").unwrap());
+    assert!(!result.script("stage", false).contains("rows of each table"));
+}

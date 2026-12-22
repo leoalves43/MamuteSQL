@@ -47,6 +47,24 @@ pub struct CopyPlan {
     pub notes: Vec<String>,
 }
 
+impl CopyPlan {
+    /// The statements in the order they run, for the owner to read. The rows are only a comment:
+    /// they travel by `COPY`, not by a statement.
+    pub fn script(&self, target_schema: &str, include_data: bool) -> String {
+        let mut sql = format!("SET search_path TO {};\n", quote_identifier(target_schema));
+        for statement in &self.before_data {
+            sql.push_str(&format!("{statement};\n"));
+        }
+        if include_data {
+            sql.push_str("-- The rows of each table are copied here.\n");
+        }
+        for statement in &self.after_data {
+            sql.push_str(&format!("{statement};\n"));
+        }
+        sql
+    }
+}
+
 /// `sources` are the chosen tables as read from the source schema, with the source schema as the
 /// session's `search_path`; `existing` are the table names already in the target.
 ///

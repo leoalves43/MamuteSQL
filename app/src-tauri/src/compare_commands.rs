@@ -14,7 +14,7 @@ pub struct SchemaRef {
     pub schema: String,
 }
 
-fn refuse_same_schema(source: &SchemaRef, target: &SchemaRef) -> Result<(), String> {
+pub(crate) fn refuse_same_schema(source: &SchemaRef, target: &SchemaRef) -> Result<(), String> {
     if source == target {
         return Err(format!(
             "source and target are both {}.{}; expected two different schemas",
