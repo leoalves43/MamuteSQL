@@ -9,6 +9,7 @@ mod instance;
 mod object_actions;
 mod results;
 mod roles;
+mod schema_snapshot;
 mod search;
 mod search_path;
 mod session;
