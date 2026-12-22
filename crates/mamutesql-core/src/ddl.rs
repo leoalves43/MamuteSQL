@@ -97,8 +97,14 @@ pub(crate) fn constraint_sql(constraint: &ConstraintDef) -> String {
     )
 }
 
-/// The table's CREATE script: foreign keys go last as ALTERs so creation order never matters.
-pub fn table_ddl(table: &TableDef) -> Script {
+/// The statements of a table's CREATE script, one by one, so callers can place them.
+pub(crate) struct TableParts {
+    pub create: String,
+    pub indexes: Vec<String>,
+    pub foreign_keys: Vec<String>,
+}
+
+pub(crate) fn table_parts(table: &TableDef) -> TableParts {
     let target = qualified(&table.schema, &table.name);
     let inline: Vec<String> = table
         .columns
@@ -112,18 +118,24 @@ pub fn table_ddl(table: &TableDef) -> Script {
                 .map(constraint_sql),
         )
         .collect();
-    let mut sql = format!(
-        "{SCRIPT_NOTICE}\nCREATE TABLE {target} (\n    {}\n);\n",
-        inline.join(",\n    ")
-    );
-    for index in &table.indexes {
-        sql.push_str(&format!("{};\n", index.definition));
+    TableParts {
+        create: format!("CREATE TABLE {target} (\n    {}\n)", inline.join(",\n    ")),
+        indexes: table.indexes.iter().map(|i| i.definition.clone()).collect(),
+        foreign_keys: table
+            .constraints
+            .iter()
+            .filter(|c| c.is_foreign_key)
+            .map(|c| format!("ALTER TABLE {target} ADD {}", constraint_sql(c)))
+            .collect(),
     }
-    for foreign_key in table.constraints.iter().filter(|c| c.is_foreign_key) {
-        sql.push_str(&format!(
-            "ALTER TABLE {target} ADD {};\n",
-            constraint_sql(foreign_key)
-        ));
+}
+
+/// The table's CREATE script: foreign keys go last as ALTERs so creation order never matters.
+pub fn table_ddl(table: &TableDef) -> Script {
+    let parts = table_parts(table);
+    let mut sql = format!("{SCRIPT_NOTICE}\n{};\n", parts.create);
+    for statement in parts.indexes.iter().chain(&parts.foreign_keys) {
+        sql.push_str(&format!("{statement};\n"));
     }
     Script {
         sql,
@@ -155,7 +167,7 @@ pub fn duplicate_table(
     script
 }
 
-fn rename_table(source: &TableDef, target_schema: &str, new_name: &str) -> TableDef {
+pub(crate) fn rename_table(source: &TableDef, target_schema: &str, new_name: &str) -> TableDef {
     let spellings = table_spellings(&source.schema, &source.name);
     let new_qualified = qualified(target_schema, new_name);
     let constraints = source.constraints.iter().map(|constraint| ConstraintDef {
@@ -289,7 +301,7 @@ fn copy_data_sql(source: &TableDef, copy: &TableDef) -> String {
 
 /// The copy has its own identity sequence, which starts at 1 even though rows were copied in.
 /// `pg_get_serial_sequence` takes the column name verbatim (no identifier quoting) as its 2nd argument.
-fn restart_identity_sql(table: &str, column: &str) -> String {
+pub(crate) fn restart_identity_sql(table: &str, column: &str) -> String {
     let quoted = quote_identifier(column);
     let sequence = format!(
         "pg_get_serial_sequence({}, {})",

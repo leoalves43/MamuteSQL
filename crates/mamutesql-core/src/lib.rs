@@ -4,6 +4,7 @@ pub mod book;
 pub mod column_change;
 pub mod column_filter;
 pub mod connection;
+pub mod copy_plan;
 pub mod ddl;
 mod diff_entries;
 pub mod diff_script;

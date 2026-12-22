@@ -1,4 +1,4 @@
-# Plan 017 — Copy tables between schemas. Status: DRAFT, waiting for owner approval. Spec: docs/specs/017-copy-tables.md
+# Plan 017 — Copy tables between schemas. Status: approved by owner 2026-12-22. Spec: docs/specs/017-copy-tables.md
 
 ## Architecture delta
 - `core/copy_plan.rs` (pure): from the source `TableDef`s, the owner's choices (names, structure/data, keys, foreign keys) and the table names already in the target, builds the structure statements in execution order, the notes ("foreign key X left out"), the conflicts, and per table the column list to copy. Reuses `ddl::table_ddl` and the renaming of `duplicate_table`.
@@ -8,7 +8,7 @@
 - No new dependency.
 
 ## Tasks (one commit each)
-- [ ] T1 Plan builder (AC131-AC133): structure statements, renames, conflicts skipped, foreign keys only between copied tables, own sequences for serial columns. Files: crates/mamutesql-core/src/{copy_plan.rs,lib.rs}. Done: unit tests (rename, conflict, fk kept/left out with note, keys off, serial default rewritten, generated columns not copied, order).
+- [x] T1 Plan builder (AC131-AC133): structure statements, renames, conflicts skipped, foreign keys only between copied tables, own sequences for serial columns. Files: crates/mamutesql-core/src/{copy_plan.rs,lib.rs}. Done: unit tests (rename, conflict, fk kept/left out with note, keys off, serial default rewritten, generated columns not copied, order).
 - [ ] T2 Row copy and run (AC134, AC135, AC137): count rows, stream COPY between sessions, one transaction on the target, setval, progress callback, cancel. Files: crates/mamutesql-pg/{src/copy_tables.rs,src/lib.rs,tests/copy_tables.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, same database and a second database: rows and nulls identical, identity ALWAYS and serial continue after the maximum, an existing table is skipped, a failing table leaves the target unchanged, cancel leaves nothing, the source is not changed.
 - [ ] T3 Commands (AC133, AC136): preview, run with progress events, cancel; read-only refused; production confirmation checked server side too. Files: app/src-tauri/src/{copy_commands.rs,lib.rs}. Done: clippy and tests.
 - [ ] T4 Window (AC130-AC136): schema menu entry, target pickers, table list with find box, options, conflict rows with rename, SQL and row counts, typed confirmation on production, progress and cancel, summary. Files: app/src/lib/{CopyTablesDialog,CopyTableList}.svelte, copy.svelte.ts + test, api.ts, mock.ts, types.ts, ObjectBrowser.svelte, i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.
