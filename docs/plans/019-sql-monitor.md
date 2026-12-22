@@ -1,4 +1,4 @@
-# Plan 019 — SQL monitor. Status: DRAFT, waiting for owner approval. Spec: docs/specs/019-sql-monitor.md
+# Plan 019 — SQL monitor. Status: approved by owner 2026-12-22. Spec: docs/specs/019-sql-monitor.md
 
 ## Architecture delta
 - `core/sql_log.rs` (pure): `SqlEntry` (id, time, connection, origin, duration, rows, sql, error), the `SqlSink` trait (`record(entry)`), a 1000-entry ring buffer, the password redaction of statements, and the filter function (text, connection, origin, only errors). Tested without a server.

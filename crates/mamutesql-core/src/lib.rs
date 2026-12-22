@@ -16,6 +16,7 @@ pub mod import_plan;
 pub mod import_value;
 mod lex;
 pub mod maintenance;
+pub mod master_detail;
 pub mod object_sql;
 pub mod params;
 pub mod result_filter;

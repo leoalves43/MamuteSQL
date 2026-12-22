@@ -1,4 +1,4 @@
-# Plan 018 — Master-detail panel. Status: DRAFT, waiting for owner approval. Spec: docs/specs/018-master-detail.md
+# Plan 018 — Master-detail panel. Status: approved by owner 2026-12-22. Spec: docs/specs/018-master-detail.md
 
 ## Architecture delta
 - `core/master_detail.rs` (pure): from one foreign key and the selected row's values builds the child query (`WHERE child_col = value`, composite keys with AND, values quoted as literals) and its count query; builds the filter that opens a table on one row. A null in any key column means "no rows" without a query.
@@ -7,7 +7,7 @@
 - No new dependency.
 
 ## Tasks (one commit each)
-- [ ] T1 Query builder (AC142, AC143, AC144, AC145). Files: crates/mamutesql-core/{src/master_detail.rs,src/lib.rs}. Done: unit tests (single and composite keys, null key gives no query, quotes and odd characters in values, filter for opening a row, names quoted).
+- [x] T1 Query builder (AC142, AC143, AC144, AC145). Files: crates/mamutesql-core/{src/master_detail.rs,src/lib.rs}. Done: unit tests (single and composite keys, null key gives no query, quotes and odd characters in values, filter for opening a row, names quoted).
 - [ ] T2 Links reader and command (AC140, AC141, AC144, AC147). Files: crates/mamutesql-pg/{src/table_links.rs,src/lib.rs,tests/table_links.rs}, app/src-tauri/src/{table_commands.rs,lib.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17 a seeded pair of tables, a composite key and two keys from the same child give the right incoming and outgoing links; nothing is written.
 - [ ] T3 Panel state (AC141-AC143, AC146). Files: app/src/lib/{detail.svelte.ts,detail.test.ts}, api.ts, mock.ts, types.ts. Done: unit tests with a named fake backend (counts per tab, null key message, newer selection wins over older, failure stays in the panel).
 - [ ] T4 Panel (AC140-AC147): toolbar toggle shown only with incoming keys, tabs with counts, child grid, parents list, click a parent and double click a child open that table filtered on the row, draggable height remembered. Files: app/src/lib/{DetailPanel.svelte,TableData.svelte,TableTab.svelte,ObjectBrowser.svelte or the open-table path},i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.
