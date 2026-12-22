@@ -513,3 +513,19 @@ export interface TableLink {
   parent_table: string;
   parent_columns: string[];
 }
+
+// Spec 019: SQL monitor.
+export type SqlOrigin =
+  'editor' | 'grid' | 'navigator' | 'script' | 'import' | 'copy' | 'instance' | 'other';
+
+export interface SqlEntry {
+  id: number;
+  at_ms: number;
+  connection: string;
+  origin: SqlOrigin;
+  duration_ms: number;
+  rows: number | null;
+  sql: string;
+  error: string | null;
+  slow: boolean;
+}

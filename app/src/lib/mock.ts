@@ -1,6 +1,7 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import { mockTransfer } from './backupApi';
+import { startDemoMonitor } from './monitorMock';
 import { DEMO_COPY_TABLES, demoCopyPreview, demoCopyRun } from './copyMock';
 import { DEMO_DIFFERENCES, DEMO_ER, demoScript } from './compareMock';
 import type {
@@ -141,6 +142,9 @@ function mockFiltered(outcome: QueryOutcome, filter: ResultFilter): QueryOutcome
   return { ...outcome, sets };
 }
 
+let demoMonitorTimer: ReturnType<typeof setInterval> | undefined;
+const stopDemoMonitor = () => clearInterval(demoMonitorTimer);
+
 export const mockApi: Api = {
   transfer: mockTransfer,
   async tableComment() {
@@ -186,6 +190,13 @@ export const mockApi: Api = {
     return demoCopyRun(request, onProgress);
   },
   async copyCancel() {},
+  async monitorStart(onEntry) {
+    stopDemoMonitor();
+    demoMonitorTimer = startDemoMonitor(onEntry);
+  },
+  async monitorStop() {
+    stopDemoMonitor();
+  },
   async tableLinks(_serverId, _database, schema, table) {
     const child = (name: string, other: string) => ({
       name,

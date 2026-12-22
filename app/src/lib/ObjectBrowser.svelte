@@ -9,6 +9,7 @@
   import ImportDialog from './ImportDialog.svelte';
   import CompareDialog from './CompareDialog.svelte';
   import CopyTablesDialog from './CopyTablesDialog.svelte';
+  import SqlMonitorDialog from './SqlMonitorDialog.svelte';
   import ErDiagramDialog from './ErDiagramDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
@@ -40,8 +41,10 @@
     /** Opens `sql` in a new query tab of this database. */
     onopenscript: (title: string, sql: string) => void;
     onopentable: (schema: string, name: string) => void;
+    /** Opens `sql` in a new editor tab of the connection named like `user@host:port/database`. */
+    onopensqlon: (connection: string, sql: string) => void;
   }
-  let { server, database, onopenscript, onopentable }: Props = $props();
+  let { server, database, onopenscript, onopentable, onopensqlon }: Props = $props();
 
   let sessionId = $state<string | null>(null);
   let schemas = $state<string[]>([]);
@@ -58,6 +61,7 @@
   let granting = $state<CatalogObject | null>(null);
   let importing = $state<{ object: CatalogObject; path: string } | null>(null);
   let managingRoles = $state(false);
+  let monitoring = $state(false);
   /** Set while the compare dialog is open; the schema it was asked from, if any. */
   let comparing = $state<{ schema: string | null } | null>(null);
   /** The schema whose tables are being copied. */
@@ -247,6 +251,12 @@
       label: t('cmp.menu'),
       onselect: () => (comparing = { schema: null }),
     },
+    {
+      kind: 'item',
+      id: 'sql-monitor',
+      label: t('mon.menu'),
+      onselect: () => (monitoring = true),
+    },
     ...transferEntries(server, database),
   ]);
 
@@ -369,6 +379,12 @@
     schema={diagramOf}
     {onopentable}
     onclose={() => (diagramOf = null)}
+  />
+{/if}
+{#if monitoring}
+  <SqlMonitorDialog
+    onopen={(connection, sql) => onopensqlon(connection, sql)}
+    onclose={() => (monitoring = false)}
   />
 {/if}
 {#if copyingFrom}

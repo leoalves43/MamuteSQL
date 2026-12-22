@@ -40,7 +40,7 @@
   const data = new TableData(
     {
       statement: async (filter) => api.tableDataSql(schema, table, await key(), filter),
-      run: async (sql) => api.runQuery(await session(), sql, PREFIX, {}),
+      run: async (sql) => api.runQuery(await session(), sql, PREFIX, {}, undefined, 'grid'),
     },
     releaseEdits,
   );
@@ -61,13 +61,20 @@
     condition: (columns, values, nullsMatch) => api.detailCondition(columns, values, nullsMatch),
     count: async (childSchema, child, condition) => {
       const sql = await api.detailCountSql(childSchema, child, condition);
-      const outcome = await api.runQuery(await session(), sql, PREFIX, {});
+      const outcome = await api.runQuery(await session(), sql, PREFIX, {}, undefined, 'grid');
       return Number(outcome.sets[0]?.rows[0]?.[0] ?? 0);
     },
     rows: async (childSchema, child, condition) => {
       const filter = { condition, columns: [] };
       const statement = await api.tableDataSql(childSchema, child, [], filter);
-      const outcome = await api.runQuery(await session(), statement.shown, PREFIX, {});
+      const outcome = await api.runQuery(
+        await session(),
+        statement.shown,
+        PREFIX,
+        {},
+        undefined,
+        'grid',
+      );
       const set = outcome.sets[0];
       if (!set) throw new Error(`expected rows of ${child}, got no result set`);
       return set;

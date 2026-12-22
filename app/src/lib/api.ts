@@ -53,6 +53,7 @@ import type {
   QueryOutcome,
   ResultFilter,
   SchemaRef,
+  SqlEntry,
   TableLink,
   Script,
   ServerEntry,
@@ -77,6 +78,8 @@ export interface Api {
     prefix: string,
     values: Record<string, ParamValue>,
     filter?: ResultFilter,
+    /** Who asks, for the SQL monitor: the editor by default. */
+    origin?: 'grid' | 'script',
   ): Promise<QueryOutcome>;
   cancelQuery(sessionId: string): Promise<void>;
   listSchemas(sessionId: string): Promise<string[]>;
@@ -185,6 +188,8 @@ export interface Api {
     onProgress: (step: CopyProgress) => void,
   ): Promise<CopiedTable[]>;
   copyCancel(copyId: string): Promise<void>;
+  monitorStart(onEntry: (entry: SqlEntry) => void): Promise<void>;
+  monitorStop(): Promise<void>;
   tableLinks(
     serverId: string,
     database: string,
@@ -241,6 +246,12 @@ const tauriApi: Api = {
     return invoke('copy_run', { copyId, request, confirm, progress });
   },
   copyCancel: (copyId) => invoke('copy_cancel', { copyId }),
+  monitorStart: (onEntry) => {
+    const entries = new Channel<SqlEntry>();
+    entries.onmessage = onEntry;
+    return invoke('monitor_start', { entries });
+  },
+  monitorStop: () => invoke('monitor_stop'),
   tableLinks: (serverId, database, schema, table) =>
     invoke('table_links', { serverId, database, schema, table }),
   detailCondition: (columns, values, nullsMatch) =>
@@ -262,8 +273,8 @@ const tauriApi: Api = {
   openSession: (serverId, database) => invoke('open_session', { serverId, database }),
   closeSession: (sessionId) => invoke('close_session', { sessionId }),
   queryParams: (sql, prefix) => invoke('query_params', { sql, prefix }),
-  runQuery: (sessionId, sql, prefix, values, filter) =>
-    invoke('run_query', { sessionId, sql, prefix, values, filter }),
+  runQuery: (sessionId, sql, prefix, values, filter, origin) =>
+    invoke('run_query', { sessionId, sql, prefix, values, filter, origin }),
   cancelQuery: (sessionId) => invoke('cancel_query', { sessionId }),
   listSchemas: (sessionId) => invoke('list_schemas', { sessionId }),
   getSearchPath: (sessionId) => invoke('get_search_path', { sessionId }),

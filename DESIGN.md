@@ -73,3 +73,5 @@ ER diagram: opened from a schema's menu; table boxes on --bg-raised with a --bor
 Copy tables: opened from "⋯" of a schema; target pickers, a list with a checkbox and an editable copy name per ticked table (existing names get a --danger note), three option checkboxes, then Review shows row counts and the SQL in a read-only code-font box on --bg-base. Production adds a typed-name field; running shows a native progress bar with Cancel.
 
 Master-detail: the "Details" toggle sits in the data toolbar (only when another table points at this one). The panel under the grid is separated by a 5px --border-subtle bar that is dragged to resize; tabs reuse the table window's sub-tab style (2px --accent-primary underline) with the row count in --text-muted; parents are compact buttons under the tabs.
+
+SQL monitor: opened from Tools; filter row (find box, connection, kind, only errors) over a row of Pause / Clear / Copy shown; the list is code font, one line per command (time, kind, duration, rows, SQL); failed commands have a 3px --danger left border, slow ones show their time in --danger; a click expands the full text on --bg-hover with Copy and Open in editor.

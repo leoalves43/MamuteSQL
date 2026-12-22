@@ -108,6 +108,17 @@
   const serverOfTab = (tab: { serverId: string }) =>
     servers.find((server) => server.id === tab.serverId);
 
+  /** The monitor names a connection `user@host:port/database`: opens the SQL on that one, else on the selected. */
+  function openSqlOn(connection: string, sql: string) {
+    const title = t('mon.tab');
+    for (const server of servers) {
+      const prefix = `${server.user}@${server.host}:${server.port}/`;
+      const database = server.databases.find((entry) => connection === prefix + entry.name);
+      if (database) return openTab(server, database, title, sql);
+    }
+    if (selected) openTab(selected.server, selected.database, title, sql);
+  }
+
   function openTab(server: ServerEntry, database: DatabaseEntry, title?: string, sql = '') {
     const tabTitle = title ?? nextTitle(tabsState, databaseLabel(database));
     const id = crypto.randomUUID();
@@ -223,6 +234,7 @@
               selected && openTab(selected.server, selected.database, title, sql)}
             onopentable={(schema, name) =>
               selected && openTable(selected.server, selected.database, schema, name)}
+            onopensqlon={openSqlOn}
           />
         {/if}
         {#if servers.length === 0 && !loadError}

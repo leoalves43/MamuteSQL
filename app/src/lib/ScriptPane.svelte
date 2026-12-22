@@ -34,7 +34,7 @@
       async (text) => {
         const startedAt = Date.now();
         try {
-          const outcome = await api.runQuery(id, text, prefix, values);
+          const outcome = await api.runQuery(id, text, prefix, values, undefined, 'script');
           onlogged({ sql: text, at: startedAt, elapsedMs: outcome.elapsed_ms, ok: true });
           return outcome;
         } catch (failure) {
