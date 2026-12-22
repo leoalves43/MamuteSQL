@@ -1,4 +1,4 @@
-# Spec 018 — Master-detail grid. Status: DRAFT, waiting for owner approval
+# Spec 018 — Master-detail grid. Status: approved by owner 2026-12-22
 
 ## Intent
 In a table's window, selecting a row shows, right below, the rows of other tables that point to it through foreign keys, so the owner can follow the data without writing joins. Read-only in this version.

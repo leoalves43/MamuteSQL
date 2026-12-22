@@ -1,4 +1,4 @@
-# Spec 019 — SQL monitor. Status: DRAFT, waiting for owner approval
+# Spec 019 — SQL monitor. Status: approved by owner 2026-12-22
 
 ## Intent
 A window that shows, as it happens, every SQL command MamuteSQL sends to the server, so the owner can see what the app is doing, how long it took and what failed, and reuse the text. It is about what this app ran, not about other clients (the instance window already covers those).
