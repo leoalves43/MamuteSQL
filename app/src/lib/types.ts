@@ -456,3 +456,47 @@ export interface ErDiagram {
   tables: ErTable[];
   links: ErLink[];
 }
+
+// Spec 017: copy tables between schemas.
+export interface CopyChoice {
+  source: string;
+  target: string;
+}
+
+export interface CopyOptions {
+  include_data: boolean;
+  include_keys: boolean;
+  include_foreign_keys: boolean;
+}
+
+export interface CopyRequest {
+  server_id: string;
+  source: SchemaRef;
+  target: SchemaRef;
+  choices: CopyChoice[];
+  options: CopyOptions;
+}
+
+export interface CopyPreviewTable {
+  source: string;
+  target: string;
+  conflict: boolean;
+  rows: number;
+}
+
+export interface CopyPreview {
+  tables: CopyPreviewTable[];
+  sql: string;
+  notes: string[];
+}
+
+export interface CopyProgress {
+  table: string;
+  done: number;
+  total: number;
+}
+
+export interface CopiedTable {
+  table: string;
+  rows: number;
+}

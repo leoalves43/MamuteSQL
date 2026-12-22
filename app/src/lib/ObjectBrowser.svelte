@@ -8,6 +8,7 @@
   import GrantDialog from './GrantDialog.svelte';
   import ImportDialog from './ImportDialog.svelte';
   import CompareDialog from './CompareDialog.svelte';
+  import CopyTablesDialog from './CopyTablesDialog.svelte';
   import ErDiagramDialog from './ErDiagramDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
@@ -59,6 +60,8 @@
   let managingRoles = $state(false);
   /** Set while the compare dialog is open; the schema it was asked from, if any. */
   let comparing = $state<{ schema: string | null } | null>(null);
+  /** The schema whose tables are being copied. */
+  let copyingFrom = $state<string | null>(null);
   /** The schema whose ER diagram is open. */
   let diagramOf = $state<string | null>(null);
   let showingInstance = $state(false);
@@ -262,6 +265,12 @@
     },
     {
       kind: 'item',
+      id: 'copy-tables',
+      label: t('cp.menu'),
+      onselect: () => (copyingFrom = schema),
+    },
+    {
+      kind: 'item',
       id: 'er-diagram',
       label: t('er.menu'),
       onselect: () => (diagramOf = schema),
@@ -361,6 +370,9 @@
     {onopentable}
     onclose={() => (diagramOf = null)}
   />
+{/if}
+{#if copyingFrom}
+  <CopyTablesDialog {server} {database} schema={copyingFrom} onclose={() => (copyingFrom = null)} />
 {/if}
 {#if comparing}
   <CompareDialog

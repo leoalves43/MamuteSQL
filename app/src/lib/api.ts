@@ -1,5 +1,5 @@
 // Typed wrappers over the Tauri commands (see app/src-tauri/src/commands.rs).
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -36,6 +36,10 @@ import type {
   TableDef,
   ColumnChange,
   ColumnDependent,
+  CopiedTable,
+  CopyPreview,
+  CopyProgress,
+  CopyRequest,
   Difference,
   ErDiagram,
   TableEdit,
@@ -171,6 +175,15 @@ export interface Api {
   compareSchemaNames(serverId: string, database: string): Promise<string[]>;
   compareSchemas(serverId: string, source: SchemaRef, target: SchemaRef): Promise<Difference[]>;
   compareScript(target: SchemaRef, chosen: Difference[]): Promise<string>;
+  copyTableNames(serverId: string, database: string, schema: string): Promise<string[]>;
+  copyPreview(request: CopyRequest): Promise<CopyPreview>;
+  copyRun(
+    copyId: string,
+    request: CopyRequest,
+    confirm: string | null,
+    onProgress: (step: CopyProgress) => void,
+  ): Promise<CopiedTable[]>;
+  copyCancel(copyId: string): Promise<void>;
   erDiagram(serverId: string, database: string, schema: string): Promise<ErDiagram>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
@@ -206,6 +219,15 @@ const tauriApi: Api = {
   compareSchemas: (serverId, source, target) =>
     invoke('compare_schemas', { serverId, source, target }),
   compareScript: (target, chosen) => invoke('compare_script', { target, chosen }),
+  copyTableNames: (serverId, database, schema) =>
+    invoke('copy_table_names', { serverId, database, schema }),
+  copyPreview: (request) => invoke('copy_preview', { request }),
+  copyRun: (copyId, request, confirm, onProgress) => {
+    const progress = new Channel<CopyProgress>();
+    progress.onmessage = onProgress;
+    return invoke('copy_run', { copyId, request, confirm, progress });
+  },
+  copyCancel: (copyId) => invoke('copy_cancel', { copyId }),
   erDiagram: (serverId, database, schema) => invoke('er_diagram', { serverId, database, schema }),
   applyColumnChange: (serverId, database, schema, table, change) =>
     invoke('apply_column_change', { serverId, database, schema, table, change }),

@@ -1,6 +1,7 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import { mockTransfer } from './backupApi';
+import { DEMO_COPY_TABLES, demoCopyPreview, demoCopyRun } from './copyMock';
 import { DEMO_DIFFERENCES, DEMO_ER, demoScript } from './compareMock';
 import type {
   AiProviderInfo,
@@ -175,6 +176,16 @@ export const mockApi: Api = {
   async compareScript(_target, chosen) {
     return demoScript(chosen);
   },
+  async copyTableNames() {
+    return [...DEMO_COPY_TABLES];
+  },
+  async copyPreview(request) {
+    return demoCopyPreview(request);
+  },
+  async copyRun(_copyId, request, _confirm, onProgress) {
+    return demoCopyRun(request, onProgress);
+  },
+  async copyCancel() {},
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },
