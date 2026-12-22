@@ -428,3 +428,31 @@ export interface Difference {
   /** Removes something from the target. */
   destructive: boolean;
 }
+
+// Spec 016: ER diagram of a schema.
+export interface ErColumn {
+  name: string;
+  type_name: string;
+  primary_key: boolean;
+  foreign_key: boolean;
+}
+
+export interface ErTable {
+  name: string;
+  columns: ErColumn[];
+}
+
+export interface ErLink {
+  name: string;
+  from_table: string;
+  from_columns: string[];
+  to_schema: string;
+  to_table: string;
+  to_columns: string[];
+}
+
+export interface ErDiagram {
+  schema: string;
+  tables: ErTable[];
+  links: ErLink[];
+}
