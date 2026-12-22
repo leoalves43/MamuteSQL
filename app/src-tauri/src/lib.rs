@@ -106,6 +106,8 @@ pub fn run() {
             er_commands::er_diagram,
             er_commands::table_links,
             table_commands::table_data_sql,
+            table_commands::detail_condition,
+            table_commands::detail_count_sql,
             update_commands::can_self_update,
             backup_commands::backup_tools,
             backup_commands::run_backup,

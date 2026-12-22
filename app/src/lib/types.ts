@@ -500,3 +500,16 @@ export interface CopiedTable {
   table: string;
   rows: number;
 }
+
+// Spec 018: master-detail panel.
+export interface TableLink {
+  name: string;
+  /** Incoming: another table points at this one (its rows are children). */
+  direction: 'incoming' | 'outgoing';
+  child_schema: string;
+  child_table: string;
+  child_columns: string[];
+  parent_schema: string;
+  parent_table: string;
+  parent_columns: string[];
+}

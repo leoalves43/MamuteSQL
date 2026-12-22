@@ -17,11 +17,7 @@ pub fn match_condition(
     values: &[Option<String>],
 ) -> Result<Option<String>, String> {
     if columns.is_empty() || columns.len() != values.len() {
-        return Err(format!(
-            "expected one value per key column, got {} columns {columns:?} and {} values",
-            columns.len(),
-            values.len()
-        ));
+        return Err(mismatch(columns, values.len()));
     }
     let mut parts = Vec::new();
     for (column, value) in columns.iter().zip(values) {
@@ -35,6 +31,35 @@ pub fn match_condition(
         ));
     }
     Ok(Some(parts.join(" AND ")))
+}
+
+/// Pins one row by every column it has: a null becomes `IS NULL`, so the row is still found.
+///
+/// ```
+/// use mamutesql_core::master_detail::row_condition;
+/// let condition = row_condition(&["a".into(), "b".into()], &[Some("1".into()), None]).unwrap();
+/// assert_eq!(condition, "\"a\" = '1' AND \"b\" IS NULL");
+/// ```
+pub fn row_condition(columns: &[String], values: &[Option<String>]) -> Result<String, String> {
+    if columns.is_empty() || columns.len() != values.len() {
+        return Err(mismatch(columns, values.len()));
+    }
+    let parts: Vec<String> = columns
+        .iter()
+        .zip(values)
+        .map(|(column, value)| match value {
+            Some(value) => format!("{} = {}", quote_identifier(column), quote_literal(value)),
+            None => format!("{} IS NULL", quote_identifier(column)),
+        })
+        .collect();
+    Ok(parts.join(" AND "))
+}
+
+fn mismatch(columns: &[String], values: usize) -> String {
+    format!(
+        "expected one value per key column, got {} columns {columns:?} and {values} values",
+        columns.len()
+    )
 }
 
 /// How many rows of the table satisfy the condition.
@@ -78,6 +103,14 @@ mod tests {
         let error = match_condition(&names(&["a", "b"]), &[Some("1".into())]).unwrap_err();
         assert!(error.contains("2 columns") && error.contains("1 values"));
         assert!(match_condition(&[], &[]).is_err());
+    }
+
+    #[test]
+    fn a_row_is_pinned_with_is_null_for_its_nulls() {
+        let values = [Some("1".to_string()), None];
+        let condition = row_condition(&names(&["a", "b"]), &values).unwrap();
+        assert_eq!(condition, "\"a\" = '1' AND \"b\" IS NULL");
+        assert!(row_condition(&names(&["a"]), &[]).is_err());
     }
 
     #[test]

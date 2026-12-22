@@ -53,6 +53,7 @@ import type {
   QueryOutcome,
   ResultFilter,
   SchemaRef,
+  TableLink,
   Script,
   ServerEntry,
   TableColumns,
@@ -184,6 +185,18 @@ export interface Api {
     onProgress: (step: CopyProgress) => void,
   ): Promise<CopiedTable[]>;
   copyCancel(copyId: string): Promise<void>;
+  tableLinks(
+    serverId: string,
+    database: string,
+    schema: string,
+    table: string,
+  ): Promise<TableLink[]>;
+  detailCondition(
+    columns: string[],
+    values: (string | null)[],
+    nullsMatch: boolean,
+  ): Promise<string | null>;
+  detailCountSql(schema: string, table: string, condition: string): Promise<string>;
   erDiagram(serverId: string, database: string, schema: string): Promise<ErDiagram>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
@@ -228,6 +241,12 @@ const tauriApi: Api = {
     return invoke('copy_run', { copyId, request, confirm, progress });
   },
   copyCancel: (copyId) => invoke('copy_cancel', { copyId }),
+  tableLinks: (serverId, database, schema, table) =>
+    invoke('table_links', { serverId, database, schema, table }),
+  detailCondition: (columns, values, nullsMatch) =>
+    invoke('detail_condition', { columns, values, nullsMatch }),
+  detailCountSql: (schema, table, condition) =>
+    invoke('detail_count_sql', { schema, table, condition }),
   erDiagram: (serverId, database, schema) => invoke('er_diagram', { serverId, database, schema }),
   applyColumnChange: (serverId, database, schema, table, change) =>
     invoke('apply_column_change', { serverId, database, schema, table, change }),

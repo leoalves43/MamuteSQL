@@ -186,6 +186,36 @@ export const mockApi: Api = {
     return demoCopyRun(request, onProgress);
   },
   async copyCancel() {},
+  async tableLinks(_serverId, _database, schema, table) {
+    const child = (name: string, other: string) => ({
+      name,
+      direction: 'incoming' as const,
+      child_schema: schema,
+      child_table: other,
+      child_columns: ['order_id'],
+      parent_schema: schema,
+      parent_table: table,
+      parent_columns: ['id'],
+    });
+    const parent = {
+      name: 'customer_fk',
+      direction: 'outgoing' as const,
+      child_schema: schema,
+      child_table: table,
+      child_columns: ['name'],
+      parent_schema: schema,
+      parent_table: 'customers',
+      parent_columns: ['name'],
+    };
+    return [child('lines_fk', 'lines'), child('audit_fk', 'audit'), parent];
+  },
+  async detailCondition(columns, values, nullsMatch) {
+    if (!nullsMatch && values.includes(null)) return null;
+    return columns.map((column, at) => `${column} = ${values[at]}`).join(' AND ');
+  },
+  async detailCountSql(schema, table, condition) {
+    return `select count(*) from ${schema}.${table} where ${condition}`;
+  },
   async listServers(): Promise<ServerEntry[]> {
     return structuredClone(servers);
   },
