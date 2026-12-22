@@ -26,6 +26,7 @@
 - docs/plans/014-column-actions.md — read when implementing spec 014
 - docs/specs/015-compare-schemas.md — read when working on comparing schemas
 - docs/plans/015-compare-schemas.md — read when implementing spec 015 (approved)
+- docs/specs/016-er-diagram.md — read when working on the ER diagram (draft, not approved)
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
