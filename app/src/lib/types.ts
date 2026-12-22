@@ -403,3 +403,28 @@ export interface TableDataSql {
   /** Every matching row. */
   all: string;
 }
+
+// Spec 015: comparing two schemas.
+export type DiffKind =
+  'sequence' | 'table' | 'column' | 'constraint' | 'index' | 'view' | 'routine' | 'trigger';
+export type DiffChange = 'only_in_source' | 'only_in_target' | 'different';
+
+export interface SchemaRef {
+  database: string;
+  schema: string;
+}
+
+export interface Difference {
+  id: string;
+  kind: DiffKind;
+  table: string | null;
+  name: string;
+  change: DiffChange;
+  source: string | null;
+  target: string | null;
+  /** Sent back untouched when the script is built. */
+  statements: { phase: string; sql: string }[];
+  notes: string[];
+  /** Removes something from the target. */
+  destructive: boolean;
+}

@@ -36,6 +36,7 @@ import type {
   TableDef,
   ColumnChange,
   ColumnDependent,
+  Difference,
   TableEdit,
   ExportFormat,
   ExportSummary,
@@ -46,6 +47,7 @@ import type {
   ProbeResult,
   QueryOutcome,
   ResultFilter,
+  SchemaRef,
   Script,
   ServerEntry,
   TableColumns,
@@ -165,6 +167,9 @@ export interface Api {
     table: string,
     change: ColumnChange,
   ): Promise<void>;
+  compareSchemaNames(serverId: string, database: string): Promise<string[]>;
+  compareSchemas(serverId: string, source: SchemaRef, target: SchemaRef): Promise<Difference[]>;
+  compareScript(target: SchemaRef, chosen: Difference[]): Promise<string>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
   importCancel(importId: string): Promise<void>;
@@ -194,6 +199,11 @@ const tauriApi: Api = {
     invoke('column_change_script', { sessionId, schema, table, change }),
   columnDependents: (sessionId, schema, table, column) =>
     invoke('column_dependents', { sessionId, schema, table, column }),
+  compareSchemaNames: (serverId, database) =>
+    invoke('compare_schema_names', { serverId, database }),
+  compareSchemas: (serverId, source, target) =>
+    invoke('compare_schemas', { serverId, source, target }),
+  compareScript: (target, chosen) => invoke('compare_script', { target, chosen }),
   applyColumnChange: (serverId, database, schema, table, change) =>
     invoke('apply_column_change', { serverId, database, schema, table, change }),
   onCloseRequested: async (mayClose) => {

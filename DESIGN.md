@@ -67,3 +67,4 @@ Grid filtering: condition box above the grid (code font); funnel icon on each he
 Backup and restore: opened from the database or schema menu (right-click or "⋯") and from Tools; one dialog shell with the program output in the code font, success in --cor-sucesso, the confirm button in --cor-erro when data can be destroyed.
 Sidebar: its right border is a 4px handle (--cor-destaque on hover and focus); 200px to half the window, 280px by default, double-click restores it.
 Selectable table row (Fields tab): --bg-hover with a 2px --cor-destaque bar on the left.
+Compare schemas: opened from Tools (or "⋯" of a schema); two pickers (source, target) then a list grouped by kind with a checkbox per difference; "Only in target" rows and their "Removes from the target" mark are in --danger and start unticked; definitions open side by side in the code font on --bg-hover.

@@ -7,6 +7,7 @@
   import DependencyDialog from './DependencyDialog.svelte';
   import GrantDialog from './GrantDialog.svelte';
   import ImportDialog from './ImportDialog.svelte';
+  import CompareDialog from './CompareDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -55,6 +56,8 @@
   let granting = $state<CatalogObject | null>(null);
   let importing = $state<{ object: CatalogObject; path: string } | null>(null);
   let managingRoles = $state(false);
+  /** Set while the compare dialog is open; the schema it was asked from, if any. */
+  let comparing = $state<{ schema: string | null } | null>(null);
   let showingInstance = $state(false);
   let error = $state('');
   /** Searches still loading schemas. */
@@ -232,6 +235,12 @@
       onselect: () => (showingInstance = true),
     },
     { kind: 'item', id: 'roles', label: t('ob.roles'), onselect: () => (managingRoles = true) },
+    {
+      kind: 'item',
+      id: 'compare',
+      label: t('cmp.menu'),
+      onselect: () => (comparing = { schema: null }),
+    },
     ...transferEntries(server, database),
   ]);
 
@@ -241,6 +250,12 @@
       id: 'backup-schema',
       label: t('bk.backupSchema'),
       onselect: () => askBackup(server, database, schema),
+    },
+    {
+      kind: 'item',
+      id: 'compare-schema',
+      label: t('cmp.menuSchema'),
+      onselect: () => (comparing = { schema }),
     },
   ];
 
@@ -327,6 +342,15 @@
     readOnly={server.read_only}
     onscript={onopenscript}
     onclose={() => (showingInstance = false)}
+  />
+{/if}
+{#if comparing}
+  <CompareDialog
+    {server}
+    {database}
+    schema={comparing.schema}
+    onscript={onopenscript}
+    onclose={() => (comparing = null)}
   />
 {/if}
 {#if managingRoles}
