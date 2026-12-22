@@ -9,6 +9,7 @@ mod edit_commands;
 mod er_commands;
 mod import_commands;
 mod live;
+mod monitor_commands;
 mod object_commands;
 mod service;
 mod sessions;
@@ -27,6 +28,9 @@ use std::sync::Arc;
 const KEYRING_SERVICE: &str = "mamutesql";
 
 pub fn run() {
+    // Every session reports to this one monitor, which records only while its window is open.
+    let monitor = Arc::new(monitor_commands::SqlMonitor::default());
+    live::install_sql_sink(monitor.clone());
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -36,6 +40,7 @@ pub fn run() {
         .manage(import_commands::ImportRegistry::default())
         .manage(backup_commands::Jobs::default())
         .manage(copy_commands::CopyRegistry::default())
+        .manage(monitor)
         .setup(|app| {
             let path = default_book_path()
                 .ok_or("cannot locate a config directory: set HOME or XDG_CONFIG_HOME")?;
@@ -103,6 +108,8 @@ pub fn run() {
             copy_commands::copy_preview,
             copy_commands::copy_run,
             copy_commands::copy_cancel,
+            monitor_commands::monitor_start,
+            monitor_commands::monitor_stop,
             er_commands::er_diagram,
             er_commands::table_links,
             table_commands::table_data_sql,

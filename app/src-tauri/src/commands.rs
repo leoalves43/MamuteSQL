@@ -23,6 +23,7 @@ use mamutesql_core::result_filter::ResultFilter;
 use mamutesql_core::roles::{self, GrantRequest, RoleDef, RoleOperation};
 use mamutesql_core::safety::{find_risks, Finding};
 use mamutesql_core::script::{split_statements, StatementSpan};
+use mamutesql_core::sql_log::Origin;
 use mamutesql_export::Format;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -104,12 +105,13 @@ pub async fn run_query(
     prefix: String,
     values: HashMap<String, ParamValue>,
     filter: Option<ResultFilter>,
+    origin: Option<Origin>,
 ) -> Result<QueryOutcome, String> {
     let session = sessions.get(&session_id)?;
     let ready_sql = prepare_filtered_sql(&sql, &prefix, &values, filter.as_ref())?;
     let started = Instant::now();
     let sets = session
-        .run(&ready_sql)
+        .run_as(origin.unwrap_or(Origin::Editor), &ready_sql)
         .await
         .map_err(|error| error.to_string())?;
     let sets = sets.into_iter().map(|set| set.capped(MAX_ROWS)).collect();

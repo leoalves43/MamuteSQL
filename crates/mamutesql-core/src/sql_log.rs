@@ -1,7 +1,7 @@
 //! Spec 019: what the SQL monitor keeps. The driver reports every statement it sends; this module
 //! holds the shared types, the bounded buffer and the redaction of passwords. Pure: the window and
 //! the clock live elsewhere.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
 /// Commands kept in memory; the oldest are dropped first.
@@ -11,10 +11,11 @@ pub const SLOW_MS: u64 = 1000;
 const MASK: &str = "'********'";
 
 /// Which part of the app sent the command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Origin {
     Editor,
+    /// A table window's own reads.
     Grid,
     Navigator,
     Script,
