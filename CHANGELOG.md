@@ -1,3 +1,16 @@
+# MamuteSQL 2.5.0
+
+Detalhes das linhas, monitor de SQL e correção do Tab. / Row details, SQL monitor and a Tab fix. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Painel de detalhes** na janela da tabela (botão **Detalhes**, quando outra tabela aponta para ela): ao selecionar uma linha, uma aba por chave estrangeira mostra as linhas que apontam para ela, com a contagem. Abaixo, as tabelas "pai" da linha: um clique abre o pai já filtrado; duplo clique numa linha filha abre a tabela dela naquela linha. A altura do painel se arrasta e fica lembrada. Só lê, então funciona em conexões somente leitura.
+  / **Details panel** in the table window (the **Details** button, when another table points at it): selecting a row shows one tab per foreign key with the rows that point to it, and their count. Below, the row's parents: a click opens the parent already filtered; double clicking a child row opens its table on that row. The panel height can be dragged and is remembered. It only reads, so it works on read-only connections.
+- **Monitor de SQL** (menu Ferramentas): cada comando que o app manda ao servidor, na hora, com hora, tipo, duração, linhas e texto; erros e comandos lentos (1 s ou mais) marcados; filtro por texto, conexão, tipo e só erros; Pausar, Limpar, copiar e abrir no editor. Só grava enquanto a janela está aberta, fica na memória (últimos 1000) e senhas de comandos como CREATE ROLE ficam mascaradas.
+  / **SQL monitor** (Tools menu): every command the app sends to the server, as it happens, with time, kind, duration, rows and text; errors and slow commands (1 s or more) marked; filters by text, connection, kind and only errors; Pause, Clear, copy and open in editor. It records only while its window is open, keeps the last 1000 in memory, and passwords in commands such as CREATE ROLE are masked.
+
+## Correções / Fixed
+- No editor de SQL, **Tab** agora indenta (e Shift+Tab recua) em vez de sair do editor. / In the SQL editor, **Tab** now indents (and Shift+Tab outdents) instead of leaving the editor.
+
 # MamuteSQL 2.4.0
 
 Copiar tabelas entre schemas. / Copy tables between schemas. Testado contra PostgreSQL 9.6 e 17.
