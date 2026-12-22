@@ -37,6 +37,7 @@ import type {
   ColumnChange,
   ColumnDependent,
   Difference,
+  ErDiagram,
   TableEdit,
   ExportFormat,
   ExportSummary,
@@ -170,6 +171,7 @@ export interface Api {
   compareSchemaNames(serverId: string, database: string): Promise<string[]>;
   compareSchemas(serverId: string, source: SchemaRef, target: SchemaRef): Promise<Difference[]>;
   compareScript(target: SchemaRef, chosen: Difference[]): Promise<string>;
+  erDiagram(serverId: string, database: string, schema: string): Promise<ErDiagram>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
   importCancel(importId: string): Promise<void>;
@@ -204,6 +206,7 @@ const tauriApi: Api = {
   compareSchemas: (serverId, source, target) =>
     invoke('compare_schemas', { serverId, source, target }),
   compareScript: (target, chosen) => invoke('compare_script', { target, chosen }),
+  erDiagram: (serverId, database, schema) => invoke('er_diagram', { serverId, database, schema }),
   applyColumnChange: (serverId, database, schema, table, change) =>
     invoke('apply_column_change', { serverId, database, schema, table, change }),
   onCloseRequested: async (mayClose) => {

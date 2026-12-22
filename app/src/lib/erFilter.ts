@@ -9,6 +9,8 @@ export interface DiagramBox {
   /** `table`, or `schema.table` for a table of another schema. */
   id: string;
   title: string;
+  schema: string;
+  table: string;
   columns: ErColumn[];
   /** Belongs to another schema: only its name is known. */
   external: boolean;
@@ -44,16 +46,29 @@ export function diagramGraph(diagram: ErDiagram, filter: string): DiagramGraph {
     .map((table) => ({
       id: table.name,
       title: table.name,
+      schema: diagram.schema,
+      table: table.name,
       columns: table.columns,
       external: false,
     }));
-  const links = diagram.links.filter((link) => shown.has(link.from_table));
+  // A line is drawn when both ends are drawn; a table of another schema is always an end.
+  const links = diagram.links.filter(
+    (link) =>
+      shown.has(link.from_table) && (link.to_schema !== diagram.schema || shown.has(link.to_table)),
+  );
   const known = new Set(boxes.map((box) => box.id));
   for (const link of links) {
     const id = targetId(link, diagram.schema);
     if (known.has(id)) continue;
     known.add(id);
-    boxes.push({ id, title: id, columns: [], external: true });
+    boxes.push({
+      id,
+      title: id,
+      schema: link.to_schema,
+      table: link.to_table,
+      columns: [],
+      external: true,
+    });
   }
   const edges = links.map((link) => ({
     from: link.from_table,

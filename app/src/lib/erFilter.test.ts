@@ -45,6 +45,14 @@ describe('diagramGraph', () => {
   });
 });
 
+describe('lines of the filtered diagram', () => {
+  it('leaves out a table that matched only by being a neighbour of a neighbour', () => {
+    const graph = diagramGraph(diagram, 'items');
+    expect(graph.boxes.map((box) => box.id).sort()).toEqual(['items', 'orders']);
+    expect(graph.edges).toEqual([{ from: 'items', to: 'orders' }]);
+  });
+});
+
 describe('needsConfirmation', () => {
   it('asks only above the limit', () => {
     expect(needsConfirmation(BIG_SCHEMA)).toBe(false);

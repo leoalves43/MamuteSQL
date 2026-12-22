@@ -1,7 +1,7 @@
 // In-memory stand-in for the Rust side so the UI can be developed and tested in a plain browser.
 import type { Api } from './api';
 import { mockTransfer } from './backupApi';
-import { DEMO_DIFFERENCES, demoScript } from './compareMock';
+import { DEMO_DIFFERENCES, DEMO_ER, demoScript } from './compareMock';
 import type {
   AiProviderInfo,
   AiReply,
@@ -163,6 +163,9 @@ export const mockApi: Api = {
     return column === 'id' ? [{ name: `${table}_pkey`, definition: 'PRIMARY KEY (id)' }] : [];
   },
   async applyColumnChange() {},
+  async erDiagram() {
+    return structuredClone(DEMO_ER);
+  },
   async compareSchemaNames() {
     return ['public', 'stage'];
   },

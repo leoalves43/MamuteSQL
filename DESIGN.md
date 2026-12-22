@@ -68,3 +68,4 @@ Backup and restore: opened from the database or schema menu (right-click or "⋯
 Sidebar: its right border is a 4px handle (--cor-destaque on hover and focus); 200px to half the window, 280px by default, double-click restores it.
 Selectable table row (Fields tab): --bg-hover with a 2px --cor-destaque bar on the left.
 Compare schemas: opened from Tools (or "⋯" of a schema); two pickers (source, target) then a list grouped by kind with a checkbox per difference; "Only in target" rows and their "Removes from the target" mark are in --danger and start unticked; definitions open side by side in the code font on --bg-hover.
+ER diagram: opened from a schema's menu; table boxes on --bg-raised with a --border-subtle outline and a --bg-hover header, tables of other schemas dashed; PK in --cor-atencao, FK in --cor-destaque; foreign key lines and arrowheads in --cor-controle; the drawing area is --bg-base.

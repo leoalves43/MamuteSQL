@@ -11,7 +11,7 @@
 - [x] T2 Command (AC126). Files: app/src-tauri/src/{er_commands.rs,lib.rs}. Done: clippy and tests.
 - [x] T3 Layout (AC122): groups tables by connection, orders them to shorten links, grid per group, links routed box edge to box edge. Files: app/src/lib/{erLayout.ts,erLayout.test.ts}. Done: unit tests (connected tables are neighbours, no overlap, deterministic, isolated tables placed, 300 tables lay out fast).
 - [x] T4 Filter rule (AC123, AC124): pure functions for "matching tables plus their neighbours" and the over-200 gate. Files: app/src/lib/erFilter.ts + test. Done: unit tests.
-- [ ] T5 Window (AC120-AC124): schema menu entry, SVG boxes and links, pan/zoom/drag, double click opens the table, filter box, big-schema prompt, empty message. Files: app/src/lib/{ErDiagramDialog,ErTableBox}.svelte, er.svelte.ts + test, api.ts, mock.ts, types.ts, ObjectBrowser.svelte, i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.
+- [x] T5 Window (AC120-AC124): schema menu entry, SVG boxes and links, pan/zoom/drag, double click opens the table, filter box, big-schema prompt, empty message. Files: app/src/lib/{ErDiagramDialog,ErTableBox}.svelte, er.svelte.ts + test, api.ts, mock.ts, types.ts, ObjectBrowser.svelte, i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.
 - [ ] T6 Export (AC125): Save as SVG and Copy as image (PNG). Files: app/src/lib/{erExport.ts,erExport.test.ts}, ErDiagramDialog.svelte, i18n/*. Done: unit test of the SVG text; PNG copy tried in the browser, native clipboard noted as untested.
 - [ ] T7 CHANGELOG, LOG, HANDOFF. Done: CI green. No release until the owner asks.
 

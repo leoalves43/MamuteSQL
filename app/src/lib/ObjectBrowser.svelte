@@ -8,6 +8,7 @@
   import GrantDialog from './GrantDialog.svelte';
   import ImportDialog from './ImportDialog.svelte';
   import CompareDialog from './CompareDialog.svelte';
+  import ErDiagramDialog from './ErDiagramDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
@@ -58,6 +59,8 @@
   let managingRoles = $state(false);
   /** Set while the compare dialog is open; the schema it was asked from, if any. */
   let comparing = $state<{ schema: string | null } | null>(null);
+  /** The schema whose ER diagram is open. */
+  let diagramOf = $state<string | null>(null);
   let showingInstance = $state(false);
   let error = $state('');
   /** Searches still loading schemas. */
@@ -257,6 +260,12 @@
       label: t('cmp.menuSchema'),
       onselect: () => (comparing = { schema }),
     },
+    {
+      kind: 'item',
+      id: 'er-diagram',
+      label: t('er.menu'),
+      onselect: () => (diagramOf = schema),
+    },
   ];
 
   // Only from an object, schema or folder button: fields and open menus keep their keys.
@@ -342,6 +351,15 @@
     readOnly={server.read_only}
     onscript={onopenscript}
     onclose={() => (showingInstance = false)}
+  />
+{/if}
+{#if diagramOf}
+  <ErDiagramDialog
+    {server}
+    {database}
+    schema={diagramOf}
+    {onopentable}
+    onclose={() => (diagramOf = null)}
   />
 {/if}
 {#if comparing}
