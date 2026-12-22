@@ -167,3 +167,10 @@ function selfLoop(box: PlacedBox): string {
   const top = box.y + HEADER_HEIGHT;
   return `M ${x} ${top} C ${x + 50} ${top - 10}, ${x + 50} ${top + 40}, ${x} ${top + 30}`;
 }
+
+export const NAME_MAX = 14;
+export const TYPE_MAX = 10;
+
+/** `text` cut to `max` characters, with an ellipsis when it was longer. */
+export const truncate = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;

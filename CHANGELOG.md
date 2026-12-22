@@ -1,3 +1,17 @@
+# MamuteSQL 2.3.0
+
+Diagrama ER. / ER diagram. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Diagrama ER** (menu de um schema): cada tabela vira uma caixa com colunas e tipos, chaves primárias (PK) e estrangeiras (FK) marcadas, e uma linha para cada chave estrangeira, inclusive para tabelas de outro schema. Arraste as caixas, mova e dê zoom, e dê duplo clique numa tabela para abri-la. O filtro mostra só as tabelas que combinam e as ligadas a elas; acima de 200 tabelas o app pergunta antes de desenhar tudo.
+  / **ER diagram** (a schema's menu): each table is a box with its columns and types, primary (PK) and foreign (FK) keys marked, and a line for every foreign key, including to tables of another schema. Drag boxes, pan and zoom, and double click a table to open it. The filter shows only matching tables and the ones linked to them; above 200 tables the app asks before drawing everything.
+- **Salvar como SVG** e **Copiar como imagem** (PNG). / **Save as SVG** and **Copy as image** (PNG).
+- Só lê o catálogo, então funciona em conexões somente leitura. / It only reads the catalog, so it works on read-only connections.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it.
+
 # MamuteSQL 2.2.0
 
 Comparar schemas. / Compare schemas. Testado contra PostgreSQL 9.6 e 17.

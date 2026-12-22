@@ -1,6 +1,13 @@
 <script lang="ts">
   import type { DiagramBox } from './erFilter';
-  import { HEADER_HEIGHT, ROW_HEIGHT, type PlacedBox } from './erLayout';
+  import {
+    HEADER_HEIGHT,
+    NAME_MAX,
+    ROW_HEIGHT,
+    TYPE_MAX,
+    truncate,
+    type PlacedBox,
+  } from './erLayout';
   import { t } from './i18n/index.svelte';
 
   interface Props {
@@ -10,11 +17,6 @@
     onopen: () => void;
   }
   let { placed, info, onpointerdown, onopen }: Props = $props();
-
-  const NAME_MAX = 14;
-  const TYPE_MAX = 10;
-  const short = (text: string, max: number): string =>
-    text.length > max ? `${text.slice(0, max - 1)}…` : text;
 </script>
 
 <g
@@ -29,16 +31,16 @@
   <title>{info.external ? t('er.otherSchema', { schema: info.schema }) : info.title}</title>
   <rect class="body" width={placed.width} height={placed.height} rx="6" />
   <rect class="header" width={placed.width} height={HEADER_HEIGHT} rx="6" />
-  <text class="title" x="10" y={HEADER_HEIGHT / 2 + 4}>{short(info.title, 26)}</text>
+  <text class="title" x="10" y={HEADER_HEIGHT / 2 + 4}>{truncate(info.title, 26)}</text>
   {#each info.columns as column, row (column.name)}
     {@const y = HEADER_HEIGHT + row * ROW_HEIGHT + 15}
     <g>
       <title>{column.name} {column.type_name}</title>
       {#if column.primary_key}<text class="key primary" x="6" {y}>PK</text>{/if}
       {#if column.foreign_key}<text class="key foreign" x="22" {y}>FK</text>{/if}
-      <text class="name" x="42" {y}>{short(column.name, NAME_MAX)}</text>
+      <text class="name" x="42" {y}>{truncate(column.name, NAME_MAX)}</text>
       <text class="type" x={placed.width - 8} {y} text-anchor="end">
-        {short(column.type_name, TYPE_MAX)}
+        {truncate(column.type_name, TYPE_MAX)}
       </text>
     </g>
   {/each}

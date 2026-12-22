@@ -2,7 +2,9 @@
   import { onMount, tick, untrack } from 'svelte';
   import { api } from './api';
   import { ErView } from './er.svelte';
+  import { targetId } from './erFilter';
   import ErTableBox from './ErTableBox.svelte';
+  import { copySvgAsImage, diagramBounds, diagramSvg, themeColors } from './erExport';
   import { linkPath, type PlacedBox } from './erLayout';
   import { t } from './i18n/index.svelte';
   import type { ServerEntry } from './types';
@@ -18,6 +20,8 @@
 
   const er = untrack(() => new ErView({ load: () => api.erDiagram(server.id, database, schema) }));
   let canvas = $state<SVGSVGElement | null>(null);
+  /** Result of the last export, shown beside the buttons. */
+  let note = $state('');
   let drag: { id: string | null; x: number; y: number } | null = null;
 
   const byId = $derived(new Map(er.placed.map((box) => [box.id, box])));
@@ -54,6 +58,31 @@
     return a && b ? linkPath(a, b) : '';
   }
 
+  const exported = () =>
+    diagramSvg(
+      er.placed,
+      infoOf,
+      er.graph.edges,
+      themeColors(getComputedStyle(document.documentElement)),
+    );
+
+  async function saveSvg() {
+    const path = await api.pickSavePath(`${schema}.svg`, 'svg');
+    if (!path) return;
+    await api.writeSettingsFile(path, exported());
+    note = t('er.saved', { file: path });
+  }
+
+  async function copyImage() {
+    try {
+      const bounds = diagramBounds(er.placed);
+      await copySvgAsImage(exported(), bounds);
+      note = t('er.copied');
+    } catch (failure) {
+      note = t('er.copyFailed', { reason: String(failure) });
+    }
+  }
+
   // A new set of boxes (first load, filter, "draw all") is shown whole.
   $effect(() => {
     if (er.graph.boxes.length === 0) return;
@@ -82,6 +111,12 @@
       <button onclick={() => er.zoom(1.25, middle())} aria-label={t('er.zoomIn')}>+</button>
       <button onclick={() => er.zoom(0.8, middle())} aria-label={t('er.zoomOut')}>−</button>
       <button onclick={() => er.fit(size())}>{t('er.fit')}</button>
+      <button disabled={er.placed.length === 0} onclick={() => void saveSvg()}>
+        {t('er.saveSvg')}
+      </button>
+      <button disabled={er.placed.length === 0} onclick={() => void copyImage()}>
+        {t('er.copyImage')}
+      </button>
       <span class="grow"></span>
       <button onclick={onclose}>{t('common.close')}</button>
     </div>
@@ -125,9 +160,7 @@
         </defs>
         <g transform="translate({er.viewport.x} {er.viewport.y}) scale({er.viewport.scale})">
           {#each er.graph.links as link (link.from_table + link.name)}
-            {@const target = infoOf.get(
-              link.to_schema === schema ? link.to_table : `${link.to_schema}.${link.to_table}`,
-            )}
+            {@const target = infoOf.get(targetId(link, er.diagram?.schema ?? schema))}
             {#if target}
               <path class="link" d={path(link.from_table, target.id)} marker-end="url(#er-arrow)">
                 <title>
@@ -150,7 +183,7 @@
         </g>
       </svg>
     </div>
-    <p class="muted hint">{t('er.hint')}</p>
+    <p class="muted hint">{note || t('er.hint')}</p>
   </div>
 </div>
 
