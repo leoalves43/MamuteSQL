@@ -1,3 +1,18 @@
+# MamuteSQL 2.2.0
+
+Comparar schemas. / Compare schemas. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Comparar schemas** (menu Ferramentas, ou o menu de um schema): escolha origem e destino entre os bancos do servidor e veja o que só existe de um lado ou é diferente em tabelas, colunas, restrições, índices, views, funções, triggers e sequences, com as duas definições lado a lado.
+  / **Compare schemas** (Tools menu, or a schema's menu): pick a source and a target among the server's databases and see what exists on one side only or differs in tables, columns, constraints, indexes, views, functions, triggers and sequences, with both definitions side by side.
+- **Gerar script**: monta o SQL que deixa o destino igual à origem a partir das diferenças marcadas, na ordem certa (dependências), dentro de uma transação. O script abre no editor; nada é executado sozinho. O que só existe no destino (remoções) começa desmarcado e vem sinalizado no script.
+  / **Generate script**: builds the SQL that makes the target match the source from the ticked differences, in dependency order, inside one transaction. It opens in the editor; nothing runs by itself. What exists only in the target (removals) starts unticked and is marked in the script.
+- Só lê o catálogo, então funciona em conexões somente leitura. / It only reads the catalog, so it works on read-only connections.
+
+## Como atualizar / Upgrading
+A partir da 1.2.0, use **Ajuda → Verificar atualizações**. Em `deb`, `rpm` e Arch, instale o pacote do mesmo tipo por cima.
+/ From 1.2.0, use **Help → Check for updates**. On `deb`, `rpm` and Arch, install the same package type over it.
+
 # MamuteSQL 2.1.0
 
 Alterar e excluir colunas, e uma barra lateral mais limpa. / Change and drop columns, and a cleaner sidebar. Testado contra PostgreSQL 9.6 e 17.

@@ -69,3 +69,4 @@
 2026-12-21 | New column from the table window: UI sends a ColumnDef, backend builds it with the ALTER diff and applies it; the webview context menu is off outside text fields | one SQL builder; Reload lost unsaved work | -
 2026-12-21 | Sidebar: "Recent" and "Matches on the server" removed; the tree filter is the only search (backend search_metadata kept, unused) | owner request | spec 002 "recent objects + metadata search"
 2026-12-21 | Sidebar search loads every schema from 2 characters and lists those with a match | owner request; one search box, no separate result list | -
+2026-12-22 | Compare schemas (spec 015): snapshots are compared as text with the schema's own name stripped, the script targets the target schema through SET LOCAL search_path and is only opened in the editor; sequences on servers before 10 are compared by existence only | one pure diff in core, drivers only read; owner chose view + generate script, never apply | -

@@ -13,7 +13,7 @@
 - [x] T3 Catalog reader (AC111, AC117): snapshot of one schema, read-only. Files: crates/mamutesql-pg/{src/schema_snapshot.rs,src/lib.rs,tests/schema_compare.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, two seeded schemas give the expected differences; comparing writes nothing.
 - [x] T4 Commands (AC110, AC117): list databases/schemas, compare, build script; allowed on read-only connections. Files: app/src-tauri/src/{compare_commands.rs,lib.rs}. Done: clippy and tests.
 - [x] T5 Window (AC110, AC112, AC114, AC115): menu entry, source/target pickers, differences grouped by kind with side-by-side definitions, ticks (target-only unticked), "Generate script" opens the editor. Files: app/src/lib/{CompareDialog,CompareDiffList}.svelte, compare.svelte.ts + test, api.ts, mock.ts, types.ts, menu.ts, i18n/* (pt-BR and English); DESIGN.md only if a new token is needed. Done: vitest, seen in ?demo.
-- [ ] T6 CHANGELOG, HANDOFF, ARCHITECTURE note if structure changed. Done: CI green. No release without the owner asking.
+- [x] T6 CHANGELOG, HANDOFF, ARCHITECTURE note if structure changed. Done: CI green. No release without the owner asking.
 
 ## Risks
 - A generated script can drop objects or data (dropped tables, columns). Mitigated: drops start unticked, are marked in the script, and nothing runs automatically. Still, the owner must read it.
