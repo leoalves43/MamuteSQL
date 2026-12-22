@@ -1,3 +1,13 @@
+# MamuteSQL 2.4.0
+
+Copiar tabelas entre schemas. / Copy tables between schemas. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Copiar tabelas** (menu de um schema): escolha o banco e o schema de destino (podem ser de outro banco do mesmo servidor), marque as tabelas, com ou sem as linhas, chaves e índices, e chaves estrangeiras entre as tabelas copiadas. Revisar mostra o SQL exato e quantas linhas passam. Tudo roda numa transação: se algo falhar ou você cancelar, o destino fica como estava.
+  / **Copy tables** (a schema's menu): pick the target database and schema (it may be another database of the same server), tick the tables, with or without rows, keys and indexes, and foreign keys between the copied tables. Review shows the exact SQL and how many rows move. It all runs in one transaction: if anything fails or you cancel, the target stays as it was.
+- Tabelas que já existem no destino são puladas, nunca alteradas; dá para dar outro nome à cópia. Colunas serial/identity continuam depois do maior valor copiado. / Tables already in the target are skipped, never changed; a copy can be renamed. Serial and identity columns continue after the highest copied value.
+- Em produção é preciso digitar o nome do schema de destino; conexões somente leitura não podem copiar. / On production you must type the target schema name; read-only connections cannot copy.
+
 # MamuteSQL 2.3.0
 
 Diagrama ER. / ER diagram. Testado contra PostgreSQL 9.6 e 17.

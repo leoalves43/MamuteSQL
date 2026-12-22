@@ -12,7 +12,7 @@
 - [x] T2 Row copy and run (AC134, AC135, AC137): count rows, stream COPY between sessions, one transaction on the target, setval, progress callback, cancel. Files: crates/mamutesql-pg/{src/copy_tables.rs,src/lib.rs,tests/copy_tables.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, same database and a second database: rows and nulls identical, identity ALWAYS and serial continue after the maximum, an existing table is skipped, a failing table leaves the target unchanged, cancel leaves nothing, the source is not changed.
 - [x] T3 Commands (AC133, AC136): preview, run with progress events, cancel; read-only refused; production confirmation checked server side too. Files: app/src-tauri/src/{copy_commands.rs,lib.rs}. Done: clippy and tests.
 - [x] T4 Window (AC130-AC136): schema menu entry, target pickers, table list with find box, options, conflict rows with rename, SQL and row counts, typed confirmation on production, progress and cancel, summary. Files: app/src/lib/{CopyTablesDialog,CopyTableList}.svelte, copy.svelte.ts + test, api.ts, mock.ts, types.ts, ObjectBrowser.svelte, i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.
-- [ ] T5 CHANGELOG (2.4.0 section), LOG, HANDOFF. Done: CI green. No release until the owner asks.
+- [x] T5 CHANGELOG (2.4.0 section), LOG, HANDOFF. Done: CI green. No release until the owner asks.
 
 ## Risks
 - Writes data to the target. Mitigated: one transaction, never overwrites, shows the SQL and counts first, typed confirmation on production, read-only connections refused.
