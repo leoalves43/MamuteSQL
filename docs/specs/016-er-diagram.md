@@ -1,4 +1,4 @@
-# Spec 016 — ER diagram of a schema. Status: DRAFT, waiting for owner approval
+# Spec 016 — ER diagram of a schema. Status: approved by owner 2026-12-22
 
 ## Intent
 See the tables of a schema and how they point at each other through foreign keys, as a picture, to understand a database that is new to you. View only: it never changes the database.
