@@ -24,6 +24,8 @@
 - docs/plans/013-coworker-suggestions.md — read when implementing spec 013
 - docs/specs/014-column-actions.md — read when changing or dropping columns from the table window
 - docs/plans/014-column-actions.md — read when implementing spec 014
+- docs/specs/015-compare-schemas.md — read when working on comparing schemas
+- docs/plans/015-compare-schemas.md — read when implementing spec 015 (approved)
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
