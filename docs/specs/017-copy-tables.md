@@ -1,4 +1,4 @@
-# Spec 017 — Copy tables between schemas. Status: DRAFT, waiting for owner approval
+# Spec 017 — Copy tables between schemas. Status: approved by owner 2026-12-22
 
 ## Intent
 Copy chosen tables (their structure and, if wanted, their rows) from one schema to another on the same server, including a schema of another database, without writing SQL and without touching what is already there.
