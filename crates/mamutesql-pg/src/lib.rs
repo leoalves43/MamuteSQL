@@ -18,6 +18,7 @@ mod session;
 mod table;
 mod table_links;
 mod tls;
+mod traced;
 mod triggers;
 mod typedef;
 mod version;

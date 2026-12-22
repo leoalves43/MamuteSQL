@@ -5,6 +5,7 @@ use futures_util::SinkExt;
 use mamutesql_core::driver::DriverError;
 use mamutesql_core::identifiers::quote_identifier;
 use mamutesql_core::import_plan::{ImportColumn, ImportPlan};
+use mamutesql_core::sql_log::Origin;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const ROWS_PER_CHUNK: usize = 1000;
@@ -26,6 +27,7 @@ impl PgSession {
     ) -> Result<Vec<ImportColumn>, DriverError> {
         let rows = self
             .client
+            .tagged(Origin::Import)
             .query(COLUMNS, &[&schema, &table])
             .await
             .map_err(|error| driver_error("import_columns", &error))?;
@@ -65,7 +67,8 @@ impl PgSession {
         );
         let sink = self
             .client
-            .copy_in::<_, Bytes>(&statement)
+            .tagged(Origin::Import)
+            .copy_in::<Bytes>(&statement)
             .await
             .map_err(|error| copy_error(&error, plan))?;
         let mut sink = std::pin::pin!(sink);

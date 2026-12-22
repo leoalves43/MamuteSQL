@@ -2,6 +2,7 @@
 //! pg_blocking_pids and wait_event_type exist since 9.6, our minimum.
 use crate::session::{driver_error, PgSession};
 use mamutesql_core::driver::{BackendActivity, DriverError, PreparedTransaction};
+use mamutesql_core::sql_log::Origin;
 
 const ACTIVITY: &str = "select a.pid, a.usename::text, a.datname::text, a.application_name::text, \
      a.client_addr::text, a.state::text, \
@@ -17,6 +18,7 @@ impl PgSession {
     pub async fn list_activity(&self) -> Result<Vec<BackendActivity>, DriverError> {
         let rows = self
             .client
+            .tagged(Origin::Instance)
             .query(ACTIVITY, &[])
             .await
             .map_err(|error| driver_error("list_activity", &error))?;
@@ -42,6 +44,7 @@ impl PgSession {
     ) -> Result<Vec<PreparedTransaction>, DriverError> {
         let rows = self
             .client
+            .tagged(Origin::Instance)
             .query(PREPARED, &[])
             .await
             .map_err(|error| driver_error("list_prepared_transactions", &error))?;
@@ -66,6 +69,7 @@ impl PgSession {
         };
         let rows = self
             .client
+            .tagged(Origin::Instance)
             .query(&format!("select {function}($1)"), &[&pid])
             .await
             .map_err(|error| driver_error("signal_backend", &error))?;

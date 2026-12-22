@@ -1,9 +1,12 @@
 //! One live connection to one database.
 use crate::results::collect_result_sets;
 use crate::tls::make_tls;
+use crate::traced::TracedClient;
 use crate::version::{ServerVersion, MIN_SUPPORTED};
 use mamutesql_core::connection::SslMode;
 use mamutesql_core::driver::{ConnectionParams, DriverError, ResultSet};
+use mamutesql_core::sql_log::{Origin, SqlSink};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio_postgres::{Client, Config, NoTls};
@@ -11,7 +14,7 @@ use tokio_postgres::{Client, Config, NoTls};
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct PgSession {
-    pub(crate) client: Client,
+    pub(crate) client: TracedClient,
     connection_task: JoinHandle<()>,
     version: ServerVersion,
     ssl_mode: SslMode,
@@ -34,11 +37,16 @@ impl PgSession {
             });
         }
         Ok(Self {
-            client,
+            client: TracedClient::new(client),
             connection_task,
             version,
             ssl_mode: params.ssl_mode,
         })
+    }
+
+    /// Reports every statement this session sends to `sink`, labelled `connection` (spec 019).
+    pub fn attach_log(&self, sink: Arc<dyn SqlSink>, connection: String) {
+        self.client.attach(sink, connection);
     }
 
     pub fn version(&self) -> ServerVersion {
@@ -47,8 +55,14 @@ impl PgSession {
 
     /// Runs one or more statements (text protocol) and returns one `ResultSet` per statement.
     pub async fn run(&self, sql: &str) -> Result<Vec<ResultSet>, DriverError> {
+        self.run_as(Origin::Editor, sql).await
+    }
+
+    /// Like `run`, reported to the SQL monitor as sent by `origin`.
+    pub async fn run_as(&self, origin: Origin, sql: &str) -> Result<Vec<ResultSet>, DriverError> {
         let messages = self
             .client
+            .tagged(origin)
             .simple_query(sql)
             .await
             .map_err(|error| driver_error("run", &error))?;

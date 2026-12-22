@@ -8,6 +8,7 @@ use mamutesql_core::copy_plan::{CopyPlan, PlannedTable};
 use mamutesql_core::ddl::{qualified, TableDef};
 use mamutesql_core::driver::DriverError;
 use mamutesql_core::identifiers::quote_identifier;
+use mamutesql_core::sql_log::Origin;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::pin::pin;
@@ -52,6 +53,7 @@ impl PgSession {
     pub async fn table_names(&self, schema: &str) -> Result<HashSet<String>, DriverError> {
         let rows = self
             .client
+            .tagged(Origin::Copy)
             .query(TABLE_NAMES, &[&schema])
             .await
             .map_err(|error| driver_error("table_names", &error))?;
@@ -79,6 +81,7 @@ impl PgSession {
         let sql = format!("select count(*) from {}", qualified(schema, table));
         let row = self
             .client
+            .tagged(Origin::Copy)
             .query_one(&sql, &[])
             .await
             .map_err(|error| driver_error("count_rows", &error))?;
@@ -98,9 +101,17 @@ pub async fn run_copy(
 ) -> Result<Vec<CopiedTable>, DriverError> {
     let outcome = copy_in_transactions(source, target, job, cancel, progress).await;
     if outcome.is_err() {
-        let _ = target.client.batch_execute("rollback").await;
+        let _ = target
+            .client
+            .tagged(Origin::Copy)
+            .batch_execute("rollback")
+            .await;
     }
-    let _ = source.client.batch_execute("rollback").await;
+    let _ = source
+        .client
+        .tagged(Origin::Copy)
+        .batch_execute("rollback")
+        .await;
     outcome.map_err(|error| copy_error(format!("{} Nothing was changed.", error.reason)))
 }
 
@@ -158,6 +169,7 @@ async fn execute_all(session: &PgSession, statements: &[String]) -> Result<(), D
     let script = statements.join(";\n");
     session
         .client
+        .tagged(Origin::Copy)
         .batch_execute(&script)
         .await
         .map_err(|error| driver_error("copy_tables", &error))
@@ -181,12 +193,14 @@ async fn copy_rows(
     let to = qualified(job.target_schema, &table.target);
     let out = source
         .client
+        .tagged(Origin::Copy)
         .copy_out(&format!("copy (select {columns} from {from}) to stdout"))
         .await
         .map_err(|error| driver_error("copy_tables", &error))?;
     let sink = target
         .client
-        .copy_in::<_, Bytes>(&format!("copy {to} ({columns}) from stdin"))
+        .tagged(Origin::Copy)
+        .copy_in::<Bytes>(&format!("copy {to} ({columns}) from stdin"))
         .await
         .map_err(|error| driver_error("copy_tables", &error))?;
     let (mut out, mut sink) = (pin!(out), pin!(sink));
