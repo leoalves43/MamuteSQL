@@ -1,5 +1,6 @@
 //! PostgreSQL driver (tokio-postgres): sessions, version-aware catalog queries (min 9.6).
 mod catalog;
+mod copy_tables;
 mod definition;
 mod dependencies;
 mod edit;
@@ -20,6 +21,7 @@ mod triggers;
 mod typedef;
 mod version;
 
+pub use copy_tables::{run_copy, CopiedTable, CopyJob, CopyProgress};
 pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
 pub use edit::{EditColumn, EditInfo, RowStatement};
 pub use er_diagram::{ErColumn, ErDiagram, ErLink, ErTable};
