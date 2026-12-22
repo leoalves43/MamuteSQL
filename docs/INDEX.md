@@ -29,6 +29,8 @@
 - docs/specs/016-er-diagram.md — read when working on the ER diagram
 - docs/plans/016-er-diagram.md — read when implementing spec 016 (approved)
 - docs/specs/017-copy-tables.md — read when working on copying tables between schemas (approved)
+- docs/specs/018-master-detail.md — read when working on the master-detail panel (draft, not approved)
+- docs/specs/019-sql-monitor.md — read when working on the SQL monitor (draft, not approved)
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004
