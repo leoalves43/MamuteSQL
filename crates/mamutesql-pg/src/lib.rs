@@ -3,6 +3,7 @@ mod catalog;
 mod definition;
 mod dependencies;
 mod edit;
+mod er_diagram;
 mod foreign;
 mod import;
 mod instance;
@@ -21,6 +22,7 @@ mod version;
 
 pub use dependencies::MAX_DEPTH as MAX_DEPENDENCY_DEPTH;
 pub use edit::{EditColumn, EditInfo, RowStatement};
+pub use er_diagram::{ErColumn, ErDiagram, ErLink, ErTable};
 pub use object_actions::{ObjectChange, ObjectRequest};
 pub use session::PgSession;
 pub use table::{ColumnDependent, TableField};

@@ -1,4 +1,4 @@
-# Plan 016 — ER diagram of a schema. Status: DRAFT, waiting for owner approval. Spec: docs/specs/016-er-diagram.md
+# Plan 016 — ER diagram of a schema. Status: approved by owner 2026-12-22. Spec: docs/specs/016-er-diagram.md
 
 ## Architecture delta
 - `pg/er_diagram.rs`: one read of a schema's tables, columns (type, key marks) and foreign keys (including those that point to another schema). Types `ErDiagram`, `ErTable`, `ErColumn`, `ErLink` live next to it and are serialized to the UI.
@@ -7,7 +7,7 @@
 - No new dependency: layout and SVG are written here.
 
 ## Tasks (one commit each)
-- [ ] T1 Catalog reader (AC120, AC121, AC126). Files: crates/mamutesql-pg/{src/er_diagram.rs,src/lib.rs,tests/er_diagram.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, a seeded schema gives its tables, columns, PK and FK marks, composite keys and a link to another schema; nothing is written.
+- [x] T1 Catalog reader (AC120, AC121, AC126). Files: crates/mamutesql-pg/{src/er_diagram.rs,src/lib.rs,tests/er_diagram.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, a seeded schema gives its tables, columns, PK and FK marks, composite keys and a link to another schema; nothing is written.
 - [ ] T2 Command (AC126). Files: app/src-tauri/src/{er_commands.rs,lib.rs}. Done: clippy and tests.
 - [ ] T3 Layout (AC122): groups tables by connection, orders them to shorten links, grid per group, links routed box edge to box edge. Files: app/src/lib/{erLayout.ts,erLayout.test.ts}. Done: unit tests (connected tables are neighbours, no overlap, deterministic, isolated tables placed, 300 tables lay out fast).
 - [ ] T4 Filter rule (AC123, AC124): pure functions for "matching tables plus their neighbours" and the over-200 gate. Files: app/src/lib/erFilter.ts + test. Done: unit tests.
