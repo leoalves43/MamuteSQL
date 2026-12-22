@@ -104,6 +104,7 @@ pub fn run() {
             copy_commands::copy_run,
             copy_commands::copy_cancel,
             er_commands::er_diagram,
+            er_commands::table_links,
             table_commands::table_data_sql,
             update_commands::can_self_update,
             backup_commands::backup_tools,
