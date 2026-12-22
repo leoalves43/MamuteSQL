@@ -1,5 +1,5 @@
 import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -81,6 +81,12 @@ export const editorThemeSpec = {
 // Colors come from CSS variables, so the base theme must not assume dark.
 const theme = EditorView.theme(editorThemeSpec, { dark: false });
 
+/**
+ * Tab and Shift-Tab indent and outdent. Without indentWithTab the browser moves focus out of the
+ * editor, which made Tab leave the text instead of indenting it.
+ */
+export const editingKeymap = [...defaultKeymap, indentWithTab, ...historyKeymap];
+
 const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });
 
 export function createEditor(parent: HTMLElement, options: EditorOptions): EditorHandle {
@@ -104,7 +110,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
         syntaxHighlighting(highlight),
         theme,
         bindings.of(actionKeys(options.keys)),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of(editingKeymap),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) options.onChange(update.state.doc.toString());
         }),
