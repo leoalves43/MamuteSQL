@@ -23,8 +23,20 @@
     actions?: Snippet;
     /** Absent where cells cannot be edited (script runs). */
     edits?: CellEdits;
+    /** Tells which row is the only one selected (null for none or several): the detail panel. */
+    onselect?: (row: Row | null) => void;
+    /** Double click on a row; set where cells cannot be edited, since that click edits there. */
+    onrowopen?: (row: Row) => void;
   }
-  let { result, filtering, filterRefusal = null, actions, edits }: Props = $props();
+  let {
+    result,
+    filtering,
+    filterRefusal = null,
+    actions,
+    edits,
+    onselect,
+    onrowopen,
+  }: Props = $props();
 
   const ROW_HEIGHT = 24;
   const COLUMN_WIDTH = 180;
@@ -45,6 +57,7 @@
   let selection = $state.raw(noSelection);
   // Rows of an earlier result may linger in the selection: only shown ones count.
   let selected = $derived(displayed.filter((row) => selection.rows.has(row)));
+  $effect(() => onselect?.(selected.length === 1 ? (selected[0] ?? null) : null));
   let grid = $state<HTMLDivElement>();
   /** Rows waiting for the user to say which columns identify them. */
   let deleting: Row[] = [];
@@ -146,9 +159,11 @@
       {#each shown as row, offset (range.start + offset)}
         {@const fresh = edits?.isNew(row) ?? false}
         {@const number = range.start + offset + 1 - added.length}
+        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_interactive_supports_focus -->
         <div
           class="row"
           role="row"
+          ondblclick={() => onrowopen?.(row)}
           class:fresh
           class:removed={edits?.isRemoved(row)}
           class:selected={selection.rows.has(row)}

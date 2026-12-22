@@ -644,6 +644,19 @@ export const en = {
   'cp.starting': 'Starting…',
   'cp.cancel': 'Cancel copy',
   'cp.done': 'Copied {tables} tables, {rows} rows in {seconds} s.',
+  'dt.toggle': 'Details',
+  'dt.toggleHint': 'Show the rows that point to the selected row',
+  'dt.none': 'Select one row to see the rows that point to it.',
+  'dt.nullKey': 'The key of this row is empty, so no row points to it.',
+  'dt.noRows': 'No rows point to this one.',
+  'dt.count': '{count}',
+  'dt.loading': 'Loading…',
+  'dt.parents': 'This row points to',
+  'dt.parentNull': '{table}: empty',
+  'dt.openParent': 'Open {table} where {value}',
+  'dt.hint': 'Double click a row to open it in its table.',
+  'dt.resize': 'Resize the details panel',
+  'dt.truncated': 'Showing the first {count} rows.',
 } as const;
 
 export type MessageKey = keyof typeof en;

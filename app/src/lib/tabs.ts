@@ -6,7 +6,7 @@ export interface QueryTab {
   serverId: string;
   database: string;
   /** Set on a table window; such tabs are not restored after a restart. */
-  table?: { schema: string; name: string };
+  table?: { schema: string; name: string; condition?: string };
 }
 
 export interface TabsState {

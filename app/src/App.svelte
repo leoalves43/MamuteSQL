@@ -120,16 +120,23 @@
     });
   }
 
-  function openTable(server: ServerEntry, database: DatabaseEntry, schema: string, name: string) {
+  /** With a `condition` the table always opens in a window of its own, already filtered. */
+  function openTable(
+    server: ServerEntry,
+    database: DatabaseEntry,
+    schema: string,
+    name: string,
+    condition?: string,
+  ) {
     const open = findTableTab(tabsState, server.id, database.name, schema, name);
-    if (open) return void (tabsState = activateTab(tabsState, open.id));
+    if (open && !condition) return void (tabsState = activateTab(tabsState, open.id));
     tabsState = addTab(tabsState, {
       id: crypto.randomUUID(),
       title: `${schema}.${name}`,
       sql: '',
       serverId: server.id,
       database: database.name,
-      table: { schema, name },
+      table: { schema, name, condition },
     });
   }
 
@@ -246,6 +253,11 @@
                 readOnly={serverOfTab(tab)?.read_only ?? false}
                 active={tab.id === tabsState.activeId}
                 {unsaved}
+                onopentable={(schema, name, condition) => {
+                  const server = serverOfTab(tab);
+                  const database = server?.databases.find((entry) => entry.name === tab.database);
+                  if (server && database) openTable(server, database, schema, name, condition);
+                }}
               />
             {:else}
               <QueryTab

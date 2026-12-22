@@ -2,6 +2,8 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import { api } from './api';
   import { CellEdits } from './cellEdits.svelte';
+  import DetailPanel from './DetailPanel.svelte';
+  import { MasterDetail } from './detail.svelte';
   import EditBar from './EditBar.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import type { ExportChoice } from './exportFormat';
@@ -23,10 +25,15 @@
     key: () => Promise<string[]>;
     tabId: string;
     unsaved: UnsavedChanges;
+    /** Opens a table window, on the rows matching `condition` when given. */
+    onopentable: (schema: string, name: string, condition: string) => void;
+    /** A condition to apply as soon as the rows are in: this tab was opened on one row. */
+    initialCondition?: string;
   }
   let props: Props = $props();
   // A table tab never changes its table, so the first values are the only ones.
-  const { serverId, database, schema, table, session, key, tabId, unsaved } = untrack(() => props);
+  const { serverId, database, schema, table, session, key, tabId, unsaved, initialCondition } =
+    untrack(() => props);
   const releaseEdits = () => unsaved.confirm([tabId]);
 
   const PREFIX = ':';
@@ -49,17 +56,68 @@
   );
   onDestroy(unsaved.register(tabId, edits));
 
+  const detail = new MasterDetail({
+    links: () => api.tableLinks(serverId, database, schema, table),
+    condition: (columns, values, nullsMatch) => api.detailCondition(columns, values, nullsMatch),
+    count: async (childSchema, child, condition) => {
+      const sql = await api.detailCountSql(childSchema, child, condition);
+      const outcome = await api.runQuery(await session(), sql, PREFIX, {});
+      return Number(outcome.sets[0]?.rows[0]?.[0] ?? 0);
+    },
+    rows: async (childSchema, child, condition) => {
+      const filter = { condition, columns: [] };
+      const statement = await api.tableDataSql(childSchema, child, [], filter);
+      const outcome = await api.runQuery(await session(), statement.shown, PREFIX, {});
+      const set = outcome.sets[0];
+      if (!set) throw new Error(`expected rows of ${child}, got no result set`);
+      return set;
+    },
+  });
+  const HEIGHT_KEY = 'mamutesql.detailHeight';
+  let showingDetail = $state(false);
+  let detailHeight = $state(Number(localStorage.getItem(HEIGHT_KEY)) || 220);
   let keyed = $state(true);
   let exporting = $state(false);
   let notice = $state('');
 
   onMount(async () => {
+    void detail.load();
     await data.load();
+    if (initialCondition) {
+      data.filtering.draft = initialCondition;
+      await data.filtering.submitCondition();
+    }
     keyed = await key().then(
       (columns) => columns.length > 0,
       () => true,
     );
   });
+
+  /** Dragging the bar up makes the panel taller. */
+  function resize(event: PointerEvent) {
+    const bar = event.currentTarget as HTMLElement;
+    const startY = event.clientY;
+    const startHeight = detailHeight;
+    const move = (next: PointerEvent) =>
+      (detailHeight = Math.max(80, startHeight + startY - next.clientY));
+    const stop = () => {
+      bar.removeEventListener('pointermove', move);
+      localStorage.setItem(HEIGHT_KEY, String(detailHeight));
+    };
+    bar.setPointerCapture(event.pointerId);
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', stop, { once: true });
+  }
+
+  async function openRow(
+    childSchema: string,
+    child: string,
+    columns: string[],
+    row: (string | null)[],
+  ) {
+    const condition = await detail.pinRow(columns, row);
+    if (condition) props.onopentable(childSchema, child, condition);
+  }
 
   async function refresh() {
     if (!(await releaseEdits())) return;
@@ -96,13 +154,37 @@
   <pre class="failure">{data.error}</pre>
   <div><button onclick={refresh}>{t('tw.refresh')}</button></div>
 {:else if data.result}
-  <VirtualGrid result={data.result} filtering={data.filtering} {edits} {actions} />
+  <VirtualGrid
+    result={data.result}
+    filtering={data.filtering}
+    {edits}
+    {actions}
+    onselect={(row) =>
+      void detail.select(row && data.result ? { columns: data.result.columns, values: row } : null)}
+  />
+  {#if showingDetail}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <div class="resize" role="separator" aria-label={t('dt.resize')} onpointerdown={resize}></div>
+    <div class="detail" style:height="{detailHeight}px">
+      <DetailPanel {detail} onopen={props.onopentable} onopenrow={openRow} />
+    </div>
+  {/if}
 {:else}
   <p class="notice">{t('tw.loading')}</p>
 {/if}
 
 {#snippet actions()}
   <EditBar {edits} />
+  {#if detail.available}
+    <button
+      class="compact"
+      aria-pressed={showingDetail}
+      title={t('dt.toggleHint')}
+      onclick={() => (showingDetail = !showingDetail)}
+    >
+      {t('dt.toggle')}
+    </button>
+  {/if}
   <button class="compact" onclick={refresh} disabled={data.loading}>
     {t('tw.refresh')}
   </button>
@@ -121,6 +203,17 @@
     padding: var(--space-1) var(--space-2);
     color: var(--text-muted);
     font-size: var(--size-small);
+  }
+  .resize {
+    flex: 0 0 auto;
+    height: 5px;
+    cursor: row-resize;
+    background: var(--border-subtle);
+  }
+  .detail {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: hidden;
   }
   .failure {
     margin: 0;

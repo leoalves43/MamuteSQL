@@ -54,7 +54,7 @@ async function ready(backend = new FakeDetailBackend(links)) {
 
 describe('MasterDetail', () => {
   it('is available only when something points at the table', async () => {
-    const { detail } = await ready(new FakeDetailBackend([links[2]]));
+    const { detail } = await ready(new FakeDetailBackend([links[2] as TableLink]));
     expect(detail.available).toBe(false);
     expect((await ready()).detail.available).toBe(true);
   });

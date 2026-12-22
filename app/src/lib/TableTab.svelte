@@ -13,13 +13,14 @@
 
   interface Props {
     tab: QueryTab;
-    table: { schema: string; name: string };
+    table: { schema: string; name: string; condition?: string };
     environment: Environment | undefined;
     readOnly: boolean;
     active: boolean;
     unsaved: UnsavedChanges;
+    onopentable: (schema: string, name: string, condition?: string) => void;
   }
-  let { tab, table, environment, readOnly, active, unsaved }: Props = $props();
+  let { tab, table, environment, readOnly, active, unsaved, onopentable }: Props = $props();
   const { schema, name } = untrack(() => table);
 
   type View = 'fields' | 'constraints' | 'ddl' | 'data' | 'triggers';
@@ -32,9 +33,10 @@
     triggers: () => t('tw.triggers'),
   };
 
-  let view = $state<View>('fields');
+  // A window opened on one row (master-detail) goes straight to the data it was opened for.
+  let view = $state<View>(untrack(() => (table.condition ? 'data' : 'fields')));
   /** Data is mounted on first visit and kept, so filter and pending edits survive switching. */
-  let dataOpened = $state(false);
+  let dataOpened = $state(untrack(() => !!table.condition));
   let fields = $state.raw<TableField[] | null>(null);
   let fieldsError = $state('');
   let ddl = $state<string | null>(null);
@@ -175,6 +177,8 @@
         key={keyColumns}
         tabId={tab.id}
         {unsaved}
+        {onopentable}
+        initialCondition={table.condition}
       />
     </div>
   {/if}
