@@ -1,7 +1,7 @@
 {
   "name": "mamutesql-app",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
@@ -32,7 +32,7 @@
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
-    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-process": "^2.5.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "sql-formatter": "^15.10.1"
   }
