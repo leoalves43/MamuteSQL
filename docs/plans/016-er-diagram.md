@@ -8,7 +8,7 @@
 
 ## Tasks (one commit each)
 - [x] T1 Catalog reader (AC120, AC121, AC126). Files: crates/mamutesql-pg/{src/er_diagram.rs,src/lib.rs,tests/er_diagram.rs}, scripts/test-integration.sh. Done: on PG 9.6 and 17, a seeded schema gives its tables, columns, PK and FK marks, composite keys and a link to another schema; nothing is written.
-- [ ] T2 Command (AC126). Files: app/src-tauri/src/{er_commands.rs,lib.rs}. Done: clippy and tests.
+- [x] T2 Command (AC126). Files: app/src-tauri/src/{er_commands.rs,lib.rs}. Done: clippy and tests.
 - [ ] T3 Layout (AC122): groups tables by connection, orders them to shorten links, grid per group, links routed box edge to box edge. Files: app/src/lib/{erLayout.ts,erLayout.test.ts}. Done: unit tests (connected tables are neighbours, no overlap, deterministic, isolated tables placed, 300 tables lay out fast).
 - [ ] T4 Filter rule (AC123, AC124): pure functions for "matching tables plus their neighbours" and the over-200 gate. Files: app/src/lib/erFilter.ts + test. Done: unit tests.
 - [ ] T5 Window (AC120-AC124): schema menu entry, SVG boxes and links, pan/zoom/drag, double click opens the table, filter box, big-schema prompt, empty message. Files: app/src/lib/{ErDiagramDialog,ErTableBox}.svelte, er.svelte.ts + test, api.ts, mock.ts, types.ts, ObjectBrowser.svelte, i18n/*; DESIGN.md. Done: vitest, svelte-check, seen in ?demo.

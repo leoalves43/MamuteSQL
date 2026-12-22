@@ -1,0 +1,25 @@
+//! Spec 016: the data of the ER diagram. Catalog reads on a short-lived read-only session, so it
+//! is allowed on read-only connections.
+use crate::live;
+use crate::service::ConnectionService;
+use mamutesql_pg::ErDiagram;
+use tauri::State;
+
+#[tauri::command]
+pub async fn er_diagram(
+    service: State<'_, ConnectionService>,
+    server_id: String,
+    database: String,
+    schema: String,
+) -> Result<ErDiagram, String> {
+    let params = service.params_for_server(&server_id, &database)?;
+    let session = live::connect(params, service.ssh_for_server(&server_id)).await?;
+    session
+        .set_read_only()
+        .await
+        .map_err(|error| error.to_string())?;
+    session
+        .er_diagram(&schema)
+        .await
+        .map_err(|error| error.to_string())
+}

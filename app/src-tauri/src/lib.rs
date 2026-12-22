@@ -5,6 +5,7 @@ mod column_commands;
 mod commands;
 mod compare_commands;
 mod edit_commands;
+mod er_commands;
 mod import_commands;
 mod live;
 mod object_commands;
@@ -96,6 +97,7 @@ pub fn run() {
             compare_commands::compare_schema_names,
             compare_commands::compare_schemas,
             compare_commands::compare_script,
+            er_commands::er_diagram,
             table_commands::table_data_sql,
             update_commands::can_self_update,
             backup_commands::backup_tools,
