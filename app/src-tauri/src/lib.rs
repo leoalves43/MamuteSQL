@@ -3,6 +3,7 @@ mod ai;
 mod backup_commands;
 mod column_commands;
 mod commands;
+mod compare_commands;
 mod edit_commands;
 mod import_commands;
 mod live;
@@ -92,6 +93,9 @@ pub fn run() {
             column_commands::column_change_script,
             column_commands::column_dependents,
             column_commands::apply_column_change,
+            compare_commands::compare_schema_names,
+            compare_commands::compare_schemas,
+            compare_commands::compare_script,
             table_commands::table_data_sql,
             update_commands::can_self_update,
             backup_commands::backup_tools,
