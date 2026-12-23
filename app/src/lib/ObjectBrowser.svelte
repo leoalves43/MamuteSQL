@@ -13,7 +13,8 @@
   import ErDiagramDialog from './ErDiagramDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
   import QueryBuilderDialog from './QueryBuilderDialog.svelte';
-  import { schemaMenu } from './schemaMenu';
+  import { schemaMenu, toolMenu } from './schemaMenu';
+  import ServerConfigDialog from './ServerConfigDialog.svelte';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
   import ObjectRow from './ObjectRow.svelte';
@@ -71,6 +72,7 @@
   /** The schema whose ER diagram is open. */
   let diagramOf = $state<string | null>(null);
   let showingInstance = $state(false);
+  let configuring = $state(false);
   /** The schema the query builder is working on. */
   let buildingIn = $state<string | null>(null);
   let error = $state('');
@@ -242,25 +244,13 @@
   }
 
   const toolEntries = $derived<MenuEntry[]>([
-    {
-      kind: 'item',
-      id: 'instance',
-      label: t('ob.instance'),
-      onselect: () => (showingInstance = true),
-    },
-    { kind: 'item', id: 'roles', label: t('ob.roles'), onselect: () => (managingRoles = true) },
-    {
-      kind: 'item',
-      id: 'compare',
-      label: t('cmp.menu'),
-      onselect: () => (comparing = { schema: null }),
-    },
-    {
-      kind: 'item',
-      id: 'sql-monitor',
-      label: t('mon.menu'),
-      onselect: () => (monitoring = true),
-    },
+    ...toolMenu({
+      instance: () => (showingInstance = true),
+      roles: () => (managingRoles = true),
+      configure: () => (configuring = true),
+      compare: () => (comparing = { schema: null }),
+      monitor: () => (monitoring = true),
+    }),
     ...transferEntries(server, database),
   ]);
 
@@ -357,6 +347,9 @@
     onscript={onopenscript}
     onclose={() => (showingInstance = false)}
   />
+{/if}
+{#if configuring}
+  <ServerConfigDialog {server} {database} onclose={() => (configuring = false)} />
 {/if}
 {#if buildingIn}
   <QueryBuilderDialog

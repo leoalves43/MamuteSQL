@@ -90,7 +90,11 @@
   .name {
     min-width: 200px;
   }
-  .limit {
+  .row :global(select),
+  .row input:not([type='checkbox']) {
+    width: auto;
+  }
+  .row input.limit {
     width: 7em;
   }
 </style>

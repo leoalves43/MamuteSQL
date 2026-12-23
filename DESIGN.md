@@ -75,3 +75,7 @@ Copy tables: opened from "⋯" of a schema; target pickers, a list with a checkb
 Master-detail: the "Details" toggle sits in the data toolbar (only when another table points at this one). The panel under the grid is separated by a 5px --border-subtle bar that is dragged to resize; tabs reuse the table window's sub-tab style (2px --accent-primary underline) with the row count in --text-muted; parents are compact buttons under the tabs.
 
 SQL monitor: opened from Tools; filter row (find box, connection, kind, only errors) over a row of Pause / Clear / Copy shown; the list is code font, one line per command (time, kind, duration, rows, SQL); failed commands have a 3px --danger left border, slow ones show their time in --danger; a click expands the full text on --bg-hover with Copy and Open in editor.
+
+Query builder: opened from a schema's menu; table list on the left, column cards, joins and conditions in rows with fields at their natural width, the SQL in a read-only code-font box on --bg-base.
+
+Server configuration: opened from Tools; two tabs (settings list with the chosen one on the right; pg_hba.conf in a code-font text area). Restart-needed notes in --cor-atencao; changes show their SQL before the primary button.

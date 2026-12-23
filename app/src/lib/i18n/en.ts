@@ -728,6 +728,31 @@ export const en = {
   'qb.distinct': 'No repeated rows',
   'qb.limit': 'Row limit',
   'qb.sql': 'SQL being built',
+  'sc.menu': 'Server configuration…',
+  'sc.title': 'Server configuration',
+  'sc.settings': 'Settings',
+  'sc.access': 'Who can connect (pg_hba.conf)',
+  'sc.find': 'Find a setting…',
+  'sc.pick': 'Pick a setting on the left to see what it does and change it.',
+  'sc.value': 'Value',
+  'sc.source': 'comes from: {source}',
+  'sc.needsRestart': 'Takes effect only after the PostgreSQL server restarts.',
+  'sc.internal': 'Fixed by the server; it cannot be changed.',
+  'sc.preloadRisk': 'A library name that does not exist stops the server from starting next time.',
+  'sc.change': 'Change…',
+  'sc.reset': 'Back to default…',
+  'sc.apply': 'Run on the server',
+  'sc.restartPending': 'Waiting for a server restart: {names}',
+  'sc.readOnly': 'This connection is read-only: you can look, not change.',
+  'sc.hbaHint': 'One rule per line. Saving keeps a copy of the current file beside it.',
+  'sc.hbaViewOnly':
+    'View only: a read-only connection, or a server older than PostgreSQL 10 (it cannot check the file).',
+  'sc.hbaConfirm':
+    'This changes who can connect. The server checks the file and a new connection is tried with your user from this computer; if either fails the old file comes back. Other users and computers are not tried.',
+  'sc.hbaSave': 'Save and reload',
+  'sc.hbaReload': 'Read from the server again',
+  'sc.hbaSaved': 'Saved. The previous file is at {file}',
+  'sc.unsaved': 'pg_hba.conf has unsaved changes. Close again to discard them.',
 } as const;
 
 export type MessageKey = keyof typeof en;

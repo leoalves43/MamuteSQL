@@ -4,6 +4,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
+import { tauriServerConfig, type ServerConfigApi } from './serverConfigApi';
 import type { UpdateBackend } from './appUpdate.svelte';
 import { tauriUpdate } from './tauriUpdate';
 import { mockApi } from './mock';
@@ -63,6 +64,7 @@ import type {
 export interface Api {
   update: UpdateBackend;
   transfer: TransferBackend;
+  serverConfig: ServerConfigApi;
   /** Asked when the window is about to close; false keeps it open. */
   onCloseRequested(mayClose: () => Promise<boolean>): Promise<void>;
   listServers(): Promise<ServerEntry[]>;
@@ -227,6 +229,7 @@ export interface Api {
 const tauriApi: Api = {
   update: tauriUpdate({ check, relaunch, canSelfUpdate: () => invoke('can_self_update') }),
   transfer: tauriTransfer,
+  serverConfig: tauriServerConfig,
   tableComment: (sessionId, schema, table) => invoke('table_comment', { sessionId, schema, table }),
   columnChangeScript: (sessionId, schema, table, change) =>
     invoke('column_change_script', { sessionId, schema, table, change }),

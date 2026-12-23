@@ -3,6 +3,7 @@ import type { Api } from './api';
 import { mockTransfer } from './backupApi';
 import { startDemoMonitor } from './monitorMock';
 import { DEMO_COPY_TABLES, demoCopyPreview, demoCopyRun } from './copyMock';
+import { demoServerConfig } from './serverConfigMock';
 import { DEMO_DIFFERENCES, DEMO_ER, demoScript } from './compareMock';
 import type {
   AiProviderInfo,
@@ -147,6 +148,7 @@ const stopDemoMonitor = () => clearInterval(demoMonitorTimer);
 
 export const mockApi: Api = {
   transfer: mockTransfer,
+  serverConfig: demoServerConfig(),
   async tableComment() {
     return 'Demo table: one row per order.';
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { schemaMenu } from './schemaMenu';
+import { schemaMenu, toolMenu } from './schemaMenu';
 
 describe('schemaMenu', () => {
   it('offers the query builder first and runs the chosen action', () => {
@@ -13,5 +13,14 @@ describe('schemaMenu', () => {
     first.onselect();
     expect(built).toBe(1);
     expect(entries).toHaveLength(5);
+  });
+});
+
+describe('toolMenu', () => {
+  it('lists the server configuration among the tools', () => {
+    const nothing = () => {};
+    const actions = { instance: nothing, roles: nothing, compare: nothing, monitor: nothing };
+    const ids = toolMenu({ ...actions, configure: nothing }).map((e) => 'id' in e && e.id);
+    expect(ids).toContain('config');
   });
 });

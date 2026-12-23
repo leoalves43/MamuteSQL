@@ -11,6 +11,7 @@ mod import_commands;
 mod live;
 mod monitor_commands;
 mod object_commands;
+mod server_config_commands;
 mod service;
 mod sessions;
 mod settings_file;
@@ -111,6 +112,11 @@ pub fn run() {
             monitor_commands::monitor_start,
             monitor_commands::monitor_stop,
             er_commands::er_diagram,
+            server_config_commands::server_settings,
+            server_config_commands::setting_script,
+            server_config_commands::apply_setting,
+            server_config_commands::hba_file,
+            server_config_commands::save_hba,
             er_commands::table_links,
             table_commands::table_data_sql,
             table_commands::detail_condition,

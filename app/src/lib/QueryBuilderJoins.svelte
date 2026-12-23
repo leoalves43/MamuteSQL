@@ -66,4 +66,7 @@
   .warn {
     color: var(--cor-atencao);
   }
+  .row :global(select) {
+    width: auto;
+  }
 </style>
