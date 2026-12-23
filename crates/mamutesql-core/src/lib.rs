@@ -27,6 +27,7 @@ pub mod schema_diff;
 pub mod schema_snapshot;
 pub mod script;
 pub mod secrets;
+pub mod server_config;
 pub mod sql_log;
 pub mod table_data;
 pub mod trigger_sql;

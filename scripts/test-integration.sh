@@ -12,5 +12,5 @@ for version in "${!SERVERS[@]}"; do
   until docker exec "mamutesql-it-pg$version" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done
   sleep 2 # the image restarts once after init; pg_isready can answer during the first boot
   echo "== PostgreSQL $version on port $port"
-  MAMUTESQL_TEST_PG_PORT=$port cargo test -p mamutesql-pg --test integration --test object_actions --test schema_compare --test er_diagram --test copy_tables --test table_links --test sql_log -- --ignored --skip embras
+  MAMUTESQL_TEST_PG_PORT=$port cargo test -p mamutesql-pg --test integration --test object_actions --test schema_compare --test er_diagram --test copy_tables --test table_links --test sql_log --test server_config -- --ignored --skip embras
 done

@@ -107,14 +107,35 @@ fn the_ring_stores_the_masked_text_only() {
 #[test]
 fn masks_dollar_quoted_and_commented_passwords() {
     let cases = [
-        ("create role a password $$s3cret$$", "create role a password '********'"),
-        ("create role a password $pw$s3$$cret$pw$ login", "create role a password '********' login"),
+        (
+            "create role a password $$s3cret$$",
+            "create role a password '********'",
+        ),
+        (
+            "create role a password $pw$s3$$cret$pw$ login",
+            "create role a password '********' login",
+        ),
         ("alter role a password$x$ 1", "alter role a password$x$ 1"),
-        ("alter role a password'x'", "alter role a password'********'"),
-        ("alter role a password /* new */ 'x'", "alter role a password /* new */ '********'"),
-        ("alter role a password -- new\n 'x'", "alter role a password -- new\n '********'"),
-        ("alter role a password $$never closed", "alter role a password '********'"),
-        ("select password, $1 from users", "select password, $1 from users"),
+        (
+            "alter role a password'x'",
+            "alter role a password'********'",
+        ),
+        (
+            "alter role a password /* new */ 'x'",
+            "alter role a password /* new */ '********'",
+        ),
+        (
+            "alter role a password -- new\n 'x'",
+            "alter role a password -- new\n '********'",
+        ),
+        (
+            "alter role a password $$never closed",
+            "alter role a password '********'",
+        ),
+        (
+            "select password, $1 from users",
+            "select password, $1 from users",
+        ),
     ];
     for (sql, expected) in cases {
         assert_eq!(mask_passwords(sql), expected, "{sql}");
