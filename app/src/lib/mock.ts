@@ -170,8 +170,10 @@ export const mockApi: Api = {
     return column === 'id' ? [{ name: `${table}_pkey`, definition: 'PRIMARY KEY (id)' }] : [];
   },
   async applyColumnChange() {},
-  async erDiagram() {
-    return structuredClone(DEMO_ER);
+  async erDiagram(_serverId, _database, schema, views) {
+    const demo = structuredClone(DEMO_ER);
+    if (views) demo.tables.push({ name: 'open_orders', kind: 'view', columns: [] });
+    return { ...demo, schema };
   },
   async compareSchemaNames() {
     return ['public', 'stage'];

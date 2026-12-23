@@ -11,6 +11,7 @@ pub async fn er_diagram(
     server_id: String,
     database: String,
     schema: String,
+    views: Option<bool>,
 ) -> Result<ErDiagram, String> {
     let params = service.params_for_server(&server_id, &database)?;
     let session = live::connect(params, service.ssh_for_server(&server_id)).await?;
@@ -18,10 +19,11 @@ pub async fn er_diagram(
         .set_read_only()
         .await
         .map_err(|error| error.to_string())?;
-    session
-        .er_diagram(&schema)
-        .await
-        .map_err(|error| error.to_string())
+    let catalog = match views {
+        Some(true) => session.query_catalog(&schema).await,
+        _ => session.er_diagram(&schema).await,
+    };
+    catalog.map_err(|error| error.to_string())
 }
 
 /// Spec 018: the foreign keys of one table, both directions, on a read-only session.

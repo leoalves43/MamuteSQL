@@ -204,7 +204,13 @@ export interface Api {
     nullsMatch: boolean,
   ): Promise<string | null>;
   detailCountSql(schema: string, table: string, condition: string): Promise<string>;
-  erDiagram(serverId: string, database: string, schema: string): Promise<ErDiagram>;
+  /** `views` adds views and materialized views (the query builder). */
+  erDiagram(
+    serverId: string,
+    database: string,
+    schema: string,
+    views?: boolean,
+  ): Promise<ErDiagram>;
   importPreview(request: ImportRequest): Promise<ImportPreview>;
   importRun(importId: string, request: ImportRequest): Promise<number>;
   importCancel(importId: string): Promise<void>;
@@ -261,7 +267,8 @@ const tauriApi: Api = {
     invoke('detail_condition', { columns, values, nullsMatch }),
   detailCountSql: (schema, table, condition) =>
     invoke('detail_count_sql', { schema, table, condition }),
-  erDiagram: (serverId, database, schema) => invoke('er_diagram', { serverId, database, schema }),
+  erDiagram: (serverId, database, schema, views) =>
+    invoke('er_diagram', { serverId, database, schema, views }),
   applyColumnChange: (serverId, database, schema, table, change) =>
     invoke('apply_column_change', { serverId, database, schema, table, change }),
   onCloseRequested: async (mayClose) => {

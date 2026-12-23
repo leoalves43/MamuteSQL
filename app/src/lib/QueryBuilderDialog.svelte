@@ -2,9 +2,12 @@
   import { onMount, untrack } from 'svelte';
   import { api } from './api';
   import { t } from './i18n/index.svelte';
-  import QueryBuilderClauses from './QueryBuilderClauses.svelte';
+  import QueryBuilderColumns from './QueryBuilderColumns.svelte';
+  import QueryBuilderFilters from './QueryBuilderFilters.svelte';
   import QueryBuilderJoins from './QueryBuilderJoins.svelte';
   import QueryBuilderTables from './QueryBuilderTables.svelte';
+  import QueryBuilderUnions from './QueryBuilderUnions.svelte';
+  import './queryBuilder.css';
   import { QueryBuilder } from './queryBuilder.svelte';
   import type { ServerEntry } from './types';
 
@@ -18,7 +21,14 @@
   let { server, database, schema, onscript, onclose }: Props = $props();
 
   const builder = untrack(
-    () => new QueryBuilder({ load: () => api.erDiagram(server.id, database, schema) }),
+    () =>
+      new QueryBuilder(
+        {
+          schemas: () => api.compareSchemaNames(server.id, database),
+          load: (name) => api.erDiagram(server.id, database, name, true),
+        },
+        schema,
+      ),
   );
 
   function open() {
@@ -40,27 +50,56 @@
     {#if builder.error}<p class="error" role="alert">{builder.error}</p>{/if}
     <div class="body">
       <nav>
+        <select
+          value={builder.browsing}
+          onchange={(event) => void builder.browse(event.currentTarget.value)}
+          aria-label={t('qb.schema')}
+        >
+          {#each builder.schemas as name (name)}<option>{name}</option>{/each}
+        </select>
         <input
           type="search"
           bind:value={builder.filter}
           placeholder={t('qb.find')}
           aria-label={t('qb.find')}
         />
-        {#if !builder.diagram && !builder.error}<p class="muted">{t('er.loading')}</p>{/if}
+        {#if !builder.browsing && !builder.error}<p class="muted">{t('er.loading')}</p>{/if}
+        <button class="pick" onclick={() => builder.addSubquery()}>{t('qb.addSubquery')}</button>
         {#each builder.available as table (table.name)}
-          <button class="pick" onclick={() => builder.addTable(table.name)}>+ {table.name}</button>
+          <button class="pick" onclick={() => builder.addTable(table.name)}>
+            + {table.name}
+            {#if table.kind && table.kind !== 'table'}
+              <span class="muted">{t(`qb.kind.${table.kind}`)}</span>
+            {/if}
+          </button>
         {/each}
       </nav>
       <section>
+        {#if builder.path.length > 0}
+          <div class="qb-row">
+            <button class="compact" onclick={() => builder.back(builder.path.length - 1)}>
+              ← {t('qb.back')}
+            </button>
+            <button class="compact" onclick={() => builder.back(0)}>{t('qb.main')}</button>
+            {#each builder.path as step, depth (depth)}
+              <span>› {t(`qb.step.${step.kind}`, { name: step.label })}</span>
+            {/each}
+          </div>
+        {/if}
         {#if builder.design.tables.length === 0}
           <p class="muted">{t('qb.start')}</p>
         {:else}
           <p class="muted">{t('qb.columnsHint')}</p>
-          <QueryBuilderTables {builder} />
-          <QueryBuilderJoins {builder} />
-          <QueryBuilderClauses {builder} />
-          <pre aria-label={t('qb.sql')}>{builder.sql}</pre>
+          <!-- Keyed: another query of the tree gets fresh controls, not the previous values. -->
+          {#key builder.design}
+            <QueryBuilderTables {builder} />
+            <QueryBuilderJoins {builder} />
+            <QueryBuilderColumns {builder} />
+            <QueryBuilderFilters {builder} />
+            {#if builder.path.length === 0}<QueryBuilderUnions {builder} />{/if}
+          {/key}
         {/if}
+        {#if builder.sql}<pre aria-label={t('qb.sql')}>{builder.sql}</pre>{/if}
       </section>
     </div>
   </div>

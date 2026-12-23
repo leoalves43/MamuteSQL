@@ -439,6 +439,7 @@ export interface ErColumn {
 
 export interface ErTable {
   name: string;
+  kind?: 'table' | 'view' | 'matview';
   columns: ErColumn[];
 }
 

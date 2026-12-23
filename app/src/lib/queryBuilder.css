@@ -1,0 +1,26 @@
+/* Shared by the query builder's parts: one line of controls. */
+.qb-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.qb-row select,
+.qb-row input:not([type='checkbox']) {
+  width: auto;
+}
+.qb-row input.qb-number {
+  width: 7em;
+}
+.qb-pair {
+  padding-left: var(--space-4);
+}
+.qb-name {
+  min-width: 200px;
+}
+.qb-warn {
+  color: var(--cor-atencao);
+}
+.qb-heading {
+  margin: 0;
+}

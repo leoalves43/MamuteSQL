@@ -59,6 +59,24 @@ async fn a_schema_gives_its_tables_keys_and_links() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a Postgres server"]
+async fn the_query_catalog_also_lists_views() {
+    let session = session().await;
+    let seed = "drop schema if exists qb_cat cascade; create schema qb_cat;
+        create table qb_cat.t(id int); create view qb_cat.v as select id from qb_cat.t;
+        create materialized view qb_cat.m as select id from qb_cat.t";
+    session.run(seed).await.unwrap();
+    let catalog = session.query_catalog("qb_cat").await.unwrap();
+    let kinds: Vec<(&str, &str)> = catalog
+        .tables
+        .iter()
+        .map(|t| (t.name.as_str(), t.kind.as_str()))
+        .collect();
+    assert_eq!(kinds, [("m", "matview"), ("t", "table"), ("v", "view")]);
+    assert_eq!(session.er_diagram("qb_cat").await.unwrap().tables.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Postgres server"]
 async fn an_empty_schema_has_no_tables() {
     let session = session().await;
     session

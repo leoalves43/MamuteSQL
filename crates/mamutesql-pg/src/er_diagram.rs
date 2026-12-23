@@ -15,6 +15,8 @@ pub struct ErColumn {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ErTable {
     pub name: String,
+    /// `table`, `view` or `matview`.
+    pub kind: String,
     pub columns: Vec<ErColumn>,
 }
 
@@ -41,10 +43,11 @@ const COLUMNS: &str = "select c.relname::text, a.attname::text, \
     exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p' \
             and a.attnum = any (k.conkey)), \
     exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'f' \
-            and a.attnum = any (k.conkey)) \
+            and a.attnum = any (k.conkey)), \
+    case c.relkind when 'v' then 'view' when 'm' then 'matview' else 'table' end \
     from pg_class c join pg_namespace n on n.oid = c.relnamespace \
     join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped \
-    where n.nspname = $1 and c.relkind in ('r', 'p') order by c.relname, a.attnum";
+    where n.nspname = $1 and c.relkind::text = any ($2) order by c.relname, a.attnum";
 
 // Column names in key order: the position inside conkey/confkey is what pairs them up.
 const LINKS: &str = "select k.conname::text, c.relname::text, tn.nspname::text, tc.relname::text, \
@@ -60,9 +63,19 @@ const LINKS: &str = "select k.conname::text, c.relname::text, tn.nspname::text, 
 impl PgSession {
     /// Every table of `schema` with its columns, and every foreign key leaving those tables.
     pub async fn er_diagram(&self, schema: &str) -> Result<ErDiagram, DriverError> {
+        self.relations(schema, &["r", "p"]).await
+    }
+
+    /// As [`Self::er_diagram`], plus views and materialized views (spec 022: the query builder).
+    /// `session.query_catalog("public").await`
+    pub async fn query_catalog(&self, schema: &str) -> Result<ErDiagram, DriverError> {
+        self.relations(schema, &["r", "p", "v", "m"]).await
+    }
+
+    async fn relations(&self, schema: &str, relkinds: &[&str]) -> Result<ErDiagram, DriverError> {
         let columns = self
             .client
-            .query(COLUMNS, &[&schema])
+            .query(COLUMNS, &[&schema, &relkinds])
             .await
             .map_err(|error| driver_error("er_diagram", &error))?;
         let links = self
@@ -76,6 +89,7 @@ impl PgSession {
             if tables.last().is_none_or(|last| last.name != table) {
                 tables.push(ErTable {
                     name: table,
+                    kind: row.get(5),
                     columns: vec![],
                 });
             }

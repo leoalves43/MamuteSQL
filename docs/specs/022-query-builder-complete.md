@@ -1,14 +1,20 @@
-# 022 — Query builder: views, several schemas, self join. Awaiting owner approval (2026-12-23).
+# 022 — Complete query builder. Approved by the owner 2026-12-23.
 
 ## Intent
 Cover the queries spec 020 cannot build.
 
 ## Acceptance criteria
-- Views and materialized views are listed, marked as such, and pickable like tables. They have no foreign keys: the owner chooses the join columns.
-- A schema picker in the window adds tables of other schemas to the same query; a foreign key between schemas joins by itself.
-- The same table can be added again; each copy gets its own name in the query (`employee`, `employee_2`), editable.
-- A filter "having" applies conditions to totals (count, sum, average, smallest, largest).
-- Everything spec 020 does keeps working. Never runs the SQL. pt-BR and English.
+- Views and materialized views are listed, marked as such, and pickable like tables; the owner chooses their join columns.
+- A schema picker adds tables of other schemas to the same query; a foreign key between schemas joins by itself.
+- The same table can be added again; each copy has its own editable name (`employee`, `employee_2`).
+- Joins: matching rows only, keep left, keep right, keep both.
+- A shown column can go through a function: lower, upper, trim, length, round, year, month, day, date, value when empty.
+- Conditions on totals (HAVING).
+- UNION / UNION ALL of further queries; the main query's order and limit apply to the whole result.
+- Subqueries as a source in FROM, and in conditions: in, not in, comparison, exists, not exists. A condition
+  inside one can compare with a column of the query around it.
+- Each query (main, part, subquery) is edited in the same window, one at a time; the SQL shown is the whole one.
+- Everything of spec 020 keeps working. Never runs the SQL. pt-BR and English.
 
 ## Out of scope
-Subqueries, UNION, right and full joins, functions other than the totals, reading typed SQL back into the builder.
+Functions on conditions, free expressions, UNION inside a subquery, INTERSECT/EXCEPT, CTEs, reading SQL back.
