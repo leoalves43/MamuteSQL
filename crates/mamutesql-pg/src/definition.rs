@@ -3,11 +3,11 @@
 use crate::session::{driver_error, PgSession};
 use crate::version::ServerVersion;
 use mamutesql_core::ddl::{
-    duplicate_table, qualified, table_ddl, ColumnDef, ConstraintDef, DuplicateOptions, Identity,
-    IndexDef, Script, TableDef,
+    duplicate_table, qualified, ColumnDef, ConstraintDef, DuplicateOptions, Identity, IndexDef,
+    Script, TableDef,
 };
 use mamutesql_core::driver::{DriverError, ObjectKind};
-use mamutesql_core::trigger_sql::trigger_statements;
+use mamutesql_core::full_ddl::full_table_ddl;
 use tokio_postgres::Row;
 
 const TABLE_OID: &str =
@@ -127,14 +127,11 @@ impl PgSession {
         }
     }
 
-    /// The CREATE TABLE script followed by the table's triggers.
+    /// The whole table: CREATE, sequences, triggers, owner, comments, policies and privileges.
     async fn table_script(&self, schema: &str, name: &str) -> Result<Script, DriverError> {
-        let mut script = table_ddl(&self.table_definition(schema, name).await?);
-        let triggers = self.table_triggers(schema, name).await?;
-        script
-            .sql
-            .push_str(&trigger_statements(schema, name, &triggers));
-        Ok(script)
+        let table = self.table_definition(schema, name).await?;
+        let extras = self.table_extras(schema, name).await?;
+        Ok(full_table_ddl(&table, &extras))
     }
 
     /// The script that copies `schema.name` to `target_schema.new_name`. Nothing is executed.
@@ -164,7 +161,7 @@ impl PgSession {
         Ok(duplicate_table(&source, target_schema, new_name, options))
     }
 
-    async fn table_oid(&self, schema: &str, name: &str) -> Result<u32, DriverError> {
+    pub(crate) async fn table_oid(&self, schema: &str, name: &str) -> Result<u32, DriverError> {
         let rows = self
             .client
             .query(TABLE_OID, &[&schema, &name])

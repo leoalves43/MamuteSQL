@@ -78,3 +78,4 @@
 2026-12-23 | pg_hba is written with COPY ... TO a server file (CSV with impossible quote/delimiter); save = backup, write, check pg_hba_file_rules, reload, probe a new connection, restore on failure; view only below PostgreSQL 10 | adminpack is gone in PG17; a bad file locks everyone out | -
 2026-12-23 | Detail panel runs on its own connection; a busy one is cancelled and dropped | cancel must not reach grid queries, and a late signal must not hit the next one |
 2026-12-23 | Query builder design is recursive and the window edits one query of it at a time | UNION and subqueries reuse the same controls | spec 020 limits
+2026-12-23 | Table DDL is complete (full_ddl); duplicate, compare and copy keep the small script | those must not carry owner or privileges | table DDL header 'Not included'

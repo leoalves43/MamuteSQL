@@ -726,7 +726,12 @@ async fn duplicating_into_another_schema_copies_structure_and_data() {
         .await
         .unwrap()
         .sql;
-    assert_eq!(normalise(&copy), normalise(&source));
+    // Only the source owns the serial sequence; the copy draws from it, and its script says so.
+    assert!(source.contains("CREATE SEQUENCE") && !copy.contains("CREATE SEQUENCE"));
+    assert_eq!(
+        normalise(&copy),
+        normalise(&without_owned_sequence(&source))
+    );
     let again = session
         .run("insert into t10_dup_target.orders_copy(owner_id, code) values (1, 'z') returning id")
         .await
@@ -736,6 +741,16 @@ async fn duplicating_into_another_schema_copies_structure_and_data() {
         Some("3"),
         "the original sequence continues"
     );
+}
+
+fn without_owned_sequence(sql: &str) -> String {
+    let start = sql.find("CREATE SEQUENCE").unwrap_or(0);
+    let end = sql.find("CREATE TABLE").unwrap_or(0);
+    let kept = format!("{}{}", &sql[..start], &sql[end..]);
+    let lines = kept.split_inclusive('\n');
+    lines
+        .filter(|line| !line.starts_with("ALTER SEQUENCE"))
+        .collect()
 }
 
 /// Names differ by design between source and copy; everything else must match.

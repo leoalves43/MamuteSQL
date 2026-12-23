@@ -10,6 +10,7 @@ mod diff_entries;
 pub mod diff_script;
 pub mod driver;
 pub mod duplicate_code;
+pub mod full_ddl;
 pub mod identifiers;
 pub mod import_cell;
 pub mod import_plan;

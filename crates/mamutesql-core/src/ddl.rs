@@ -104,9 +104,9 @@ pub(crate) struct TableParts {
     pub foreign_keys: Vec<String>,
 }
 
-pub(crate) fn table_parts(table: &TableDef) -> TableParts {
-    let target = qualified(&table.schema, &table.name);
-    let inline: Vec<String> = table
+/// The lines between the parentheses of CREATE TABLE.
+pub(crate) fn inline_items(table: &TableDef) -> Vec<String> {
+    table
         .columns
         .iter()
         .map(column_sql)
@@ -117,7 +117,12 @@ pub(crate) fn table_parts(table: &TableDef) -> TableParts {
                 .filter(|c| !c.is_foreign_key)
                 .map(constraint_sql),
         )
-        .collect();
+        .collect()
+}
+
+pub(crate) fn table_parts(table: &TableDef) -> TableParts {
+    let target = qualified(&table.schema, &table.name);
+    let inline = inline_items(table);
     TableParts {
         create: format!("CREATE TABLE {target} (\n    {}\n)", inline.join(",\n    ")),
         indexes: table.indexes.iter().map(|i| i.definition.clone()).collect(),
