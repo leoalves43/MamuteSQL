@@ -21,6 +21,10 @@ class FakeDetailBackend implements DetailBackend {
   asked: string[] = [];
   failRows = false;
   constructor(readonly all: TableLink[]) {}
+  abandoned = 0;
+  abandon() {
+    this.abandoned += 1;
+  }
   async links() {
     return this.all;
   }
@@ -49,6 +53,7 @@ const row = { columns: ['id', 'customer'], values: ['7', '3'] as (string | null)
 async function ready(backend = new FakeDetailBackend(links)) {
   const detail = new MasterDetail(backend);
   await detail.load();
+  await detail.setShown(true);
   return { backend, detail };
 }
 
@@ -114,6 +119,36 @@ describe('MasterDetail', () => {
     const two = [link('a', 'incoming', 'audit'), link('b', 'incoming', 'audit')];
     expect(childLabel(two[0] as TableLink, two)).toBe('audit (order_id)');
     expect(childLabel(links[0] as TableLink, links)).toBe('lines');
+  });
+
+  it('a closed panel asks nothing, and asks for the row when opened', async () => {
+    const { backend, detail } = await ready();
+    await detail.setShown(false);
+    await detail.select(row);
+    expect(backend.asked).toEqual([]);
+    await detail.setShown(true);
+    expect(backend.asked).toEqual(['lines:order_id=7']);
+  });
+
+  it('abandons the running queries on a new row, tab and close', async () => {
+    const { backend, detail } = await ready();
+    const before = backend.abandoned;
+    await detail.select(row);
+    await detail.activate('audit_fk');
+    await detail.setShown(false);
+    expect(backend.abandoned - before).toBe(3);
+  });
+
+  it('a tab change while counting keeps the counts and shows the new tab', async () => {
+    const { backend, detail } = await ready();
+    let release = () => {};
+    backend.gate = new Promise<void>((resolve) => (release = resolve));
+    const counting = detail.select(row);
+    await detail.activate('audit_fk');
+    release();
+    await counting;
+    expect(detail.states['lines_fk']).toMatchObject({ count: 3 });
+    expect(backend.asked).toEqual([]);
   });
 
   it('pins a whole row with nulls matching', async () => {

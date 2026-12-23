@@ -13,6 +13,8 @@ export interface DetailBackend {
   ): Promise<string | null>;
   count(schema: string, table: string, condition: string): Promise<number>;
   rows(schema: string, table: string, condition: string): Promise<ResultSet>;
+  /** Cancels the counts and searches still running; nobody will read their answers. */
+  abandon(): void;
 }
 
 /** A selected row as the grid hands it over. */
@@ -56,6 +58,10 @@ export class MasterDetail {
   error = $state('');
   hasSelection = $state(false);
   private selected: SelectedRow | null = null;
+  /** A closed panel remembers the row but asks the server nothing (spec 023). */
+  private shown = false;
+  /** The turn whose child counts are still being made. */
+  private counting = 0;
   /** Bumped by every selection and tab change, so an older answer is dropped on arrival. */
   private turn = 0;
 
@@ -78,26 +84,47 @@ export class MasterDetail {
   }
 
   async select(row: SelectedRow | null): Promise<void> {
-    const turn = ++this.turn;
     this.selected = row;
     this.hasSelection = row !== null;
-    this.error = '';
-    this.rows = null;
-    if (!row) return this.clear();
-    try {
-      const [states, lines] = await Promise.all([this.countChildren(row), this.lookParents(row)]);
-      if (turn !== this.turn) return;
-      this.states = states;
-      this.parentLines = lines;
-      await this.showRows(turn);
-    } catch (failure) {
-      if (turn === this.turn) this.error = String(failure);
-    }
+    await this.reload();
+  }
+
+  /** Opening the panel asks for the selected row; closing it cancels what is running. */
+  async setShown(shown: boolean): Promise<void> {
+    this.shown = shown;
+    await this.reload();
   }
 
   async activate(name: string): Promise<void> {
     this.active = name;
+    // The counts serve every tab: let them finish, they show the active one when done.
+    if (this.counting === this.turn) return;
+    this.backend.abandon();
     await this.showRows(++this.turn);
+  }
+
+  private async reload(): Promise<void> {
+    const turn = ++this.turn;
+    this.backend.abandon();
+    this.error = '';
+    this.rows = null;
+    this.loadingRows = false;
+    const row = this.selected;
+    if (!row || !this.shown) return this.clear();
+    this.counting = turn;
+    try {
+      const [states, lines] = await Promise.all([
+        this.countChildren(row, turn),
+        this.lookParents(row),
+      ]);
+      if (turn !== this.turn) return;
+      this.states = states;
+      this.parentLines = lines;
+      this.counting = 0;
+      await this.showRows(turn);
+    } catch (failure) {
+      if (turn === this.turn) this.error = String(failure);
+    }
   }
 
   private clear(): void {
@@ -105,11 +132,12 @@ export class MasterDetail {
     this.parentLines = [];
   }
 
-  private async countChildren(row: SelectedRow): Promise<Record<string, ChildState>> {
+  private async countChildren(row: SelectedRow, turn: number): Promise<Record<string, ChildState>> {
     const found: Record<string, ChildState> = {};
     for (const link of this.children) {
       const values = valuesOf(row, link.parent_columns);
       const condition = values && (await this.backend.condition(link.child_columns, values, false));
+      if (turn !== this.turn) break;
       if (!condition) {
         found[link.name] = { kind: values ? 'null' : 'empty' };
         continue;
@@ -135,6 +163,7 @@ export class MasterDetail {
     const state = this.states[this.active];
     const link = this.children.find((child) => child.name === this.active);
     this.rows = null;
+    this.loadingRows = false;
     if (!link || state?.kind !== 'counted' || state.count === 0) return;
     this.loadingRows = true;
     try {

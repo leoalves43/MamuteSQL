@@ -4,6 +4,7 @@
   import { CellEdits } from './cellEdits.svelte';
   import DetailPanel from './DetailPanel.svelte';
   import { MasterDetail } from './detail.svelte';
+  import { DetailSession } from './detailSession';
   import EditBar from './EditBar.svelte';
   import ExportDialog from './ExportDialog.svelte';
   import type { ExportChoice } from './exportFormat';
@@ -56,30 +57,33 @@
   );
   onDestroy(unsaved.register(tabId, edits));
 
+  const panel = new DetailSession(api, serverId, database);
   const detail = new MasterDetail({
     links: () => api.tableLinks(serverId, database, schema, table),
     condition: (columns, values, nullsMatch) => api.detailCondition(columns, values, nullsMatch),
     count: async (childSchema, child, condition) => {
       const sql = await api.detailCountSql(childSchema, child, condition);
-      const outcome = await api.runQuery(await session(), sql, PREFIX, {}, undefined, 'grid');
+      const outcome = await panel.run(sql);
       return Number(outcome.sets[0]?.rows[0]?.[0] ?? 0);
     },
     rows: async (childSchema, child, condition) => {
       const filter = { condition, columns: [] };
       const statement = await api.tableDataSql(childSchema, child, [], filter);
-      const outcome = await api.runQuery(
-        await session(),
-        statement.shown,
-        PREFIX,
-        {},
-        undefined,
-        'grid',
-      );
-      const set = outcome.sets[0];
+      const set = (await panel.run(statement.shown)).sets[0];
       if (!set) throw new Error(`expected rows of ${child}, got no result set`);
       return set;
     },
+    abandon: () => panel.abandon(),
   });
+  onDestroy(() => {
+    void detail.setShown(false);
+    panel.dispose();
+  });
+
+  function toggleDetail() {
+    showingDetail = !showingDetail;
+    void detail.setShown(showingDetail);
+  }
   const HEIGHT_KEY = 'mamutesql.detailHeight';
   let showingDetail = $state(false);
   let detailHeight = $state(Number(localStorage.getItem(HEIGHT_KEY)) || 220);
@@ -187,7 +191,7 @@
       class="compact"
       aria-pressed={showingDetail}
       title={t('dt.toggleHint')}
-      onclick={() => (showingDetail = !showingDetail)}
+      onclick={toggleDetail}
     >
       {t('dt.toggle')}
     </button>
