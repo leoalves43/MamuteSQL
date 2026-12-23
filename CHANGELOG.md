@@ -1,3 +1,8 @@
+# MamuteSQL 2.6.1
+
+## Correções / Fixed
+- **Esc e depois Tab** no editor leva ao resultado, ou ao botão **Executar** quando não há resultado, em vez do menu Arquivo. / **Esc then Tab** in the editor goes to the result, or to **Run** when there is none, instead of the File menu.
+
 # MamuteSQL 2.6.0
 
 Construtor de consultas e configuração do servidor. / Query builder and server configuration. Testado contra PostgreSQL 9.6 e 17.

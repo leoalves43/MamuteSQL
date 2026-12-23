@@ -12,7 +12,7 @@ workspace = true
 
 [dependencies]
 keyring = "4.2.0"
-mamutesql-core = { version = "2.6.0", path = "../mamutesql-core" }
+mamutesql-core = { version = "2.6.1", path = "../mamutesql-core" }
 toml = "1.2.3"
 
 [dev-dependencies]
