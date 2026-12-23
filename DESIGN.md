@@ -79,3 +79,5 @@ SQL monitor: opened from Tools; filter row (find box, connection, kind, only err
 Query builder: opened from a schema's menu; table list on the left, column cards, joins and conditions in rows with fields at their natural width, the SQL in a read-only code-font box on --bg-base.
 
 Server configuration: opened from Tools; two tabs (settings list with the chosen one on the right; pg_hba.conf in a code-font text area). Restart-needed notes in --cor-atencao; changes show their SQL before the primary button.
+
+Result grid columns: 180px by default; a space.2 grip on the right edge of each header (col-resize, --cor-destaque on hover) drags the width, double click fits it. Right click opens the menu: fit this column, fit all.

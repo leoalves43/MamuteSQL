@@ -5,6 +5,10 @@
   import GridCell from './GridCell.svelte';
   import KeyColumnsDialog from './KeyColumnsDialog.svelte';
   import ColumnFunnel from './ColumnFunnel.svelte';
+  import ColumnGrip from './ColumnGrip.svelte';
+  import { columnAt, ColumnWidths, fittedWidth, textMeasure } from './columnWidths.svelte';
+  import DropdownMenu from './DropdownMenu.svelte';
+  import type { MenuEntry } from './menu';
   import FilterBar from './FilterBar.svelte';
   import RowActions from './RowActions.svelte';
   import { t } from './i18n/index.svelte';
@@ -39,7 +43,6 @@
   }: Props = $props();
 
   const ROW_HEIGHT = 24;
-  const COLUMN_WIDTH = 180;
   const NUMBER_WIDTH = 56;
 
   let scrollTop = $state(0);
@@ -61,7 +64,48 @@
   let grid = $state<HTMLDivElement>();
   /** Rows waiting for the user to say which columns identify them. */
   let deleting: Row[] = [];
-  let totalWidth = $derived(NUMBER_WIDTH + columns.length * COLUMN_WIDTH);
+  const columnWidths = new ColumnWidths();
+  let widths = $derived(columnWidths.of(columns));
+  let totalWidth = $derived(widths.reduce((sum, width) => sum + width, NUMBER_WIDTH));
+  let menu = $state<ReturnType<typeof DropdownMenu>>();
+  /** The column the context menu was opened on; null on the row numbers. */
+  let menuColumn = $state<number | null>(null);
+  let menuEntries = $derived<MenuEntry[]>([
+    {
+      kind: 'item',
+      id: 'fit-column',
+      label: t('grid.fitColumn'),
+      disabled: menuColumn === null,
+      onselect: () => menuColumn !== null && fit([menuColumn]),
+    },
+    {
+      kind: 'item',
+      id: 'fit-all',
+      label: t('grid.fitAll'),
+      onselect: () => fit([...columns.keys()]),
+    },
+  ]);
+
+  /** Widens or narrows the columns to their longest loaded text, edits included. */
+  function fit(indexes: number[]) {
+    if (!grid) return;
+    const measure = textMeasure(grid);
+    for (const index of indexes) {
+      const values = displayed.map((row) =>
+        edits ? edits.valueOf(row, index) : (row[index] ?? null),
+      );
+      columnWidths.set(columns, index, fittedWidth(columns[index] ?? '', values, measure));
+    }
+  }
+
+  function openMenu(event: MouseEvent) {
+    // A cell being edited keeps the browser's menu, with copy and paste.
+    if (!grid || event.target instanceof HTMLTextAreaElement) return;
+    event.preventDefault();
+    const x = event.clientX - grid.getBoundingClientRect().left + grid.scrollLeft;
+    menuColumn = columnAt(x, widths, NUMBER_WIDTH);
+    menu?.showAt(event.clientX, event.clientY);
+  }
   let editing = $state.raw<{ row: Row; column: number } | null>(null);
   let choosingKey = $state(false);
 
@@ -129,13 +173,14 @@
   bind:this={grid}
   bind:clientHeight={viewportHeight}
   onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+  oncontextmenu={openMenu}
   role="table"
   aria-rowcount={displayed.length}
 >
   <div class="head" style:width="{totalWidth}px">
     <span class="num" style:width="{NUMBER_WIDTH}px">#</span>
     {#each columns as column, index}
-      <span class="cell heading" style:width="{COLUMN_WIDTH}px">
+      <span class="cell heading" style:width="{widths[index]}px">
         <button class="sortable" onclick={() => (sort = nextSort(sort, index))}>
           {column}{#if sort?.column === index}<span class="arrow">
               {sort.direction === 'asc' ? ' ▲' : ' ▼'}
@@ -151,6 +196,12 @@
             {filtering}
           />
         {/if}
+        <ColumnGrip
+          {column}
+          width={widths[index]!}
+          onresize={(width) => columnWidths.set(columns, index, width)}
+          onfit={() => fit([index])}
+        />
       </span>
     {/each}
   </div>
@@ -185,7 +236,7 @@
             {@const dirty = edits?.isDirty(row, columnIndex) ?? false}
             <GridCell
               value={edits ? edits.valueOf(row, columnIndex) : value}
-              width={COLUMN_WIDTH}
+              width={widths[columnIndex]!}
               {dirty}
               placeholder={fresh && !dirty ? t('row.default') : null}
               editing={editing?.row === row && editing.column === columnIndex}
@@ -202,10 +253,16 @@
   </div>
 </div>
 
+<DropdownMenu bind:this={menu} entries={menuEntries} ariaLabel={t('grid.menu')} variant="hidden">
+  ⋯
+</DropdownMenu>
+
 <style>
   .heading {
     display: flex;
     align-items: center;
+    position: relative;
+    box-sizing: border-box;
   }
   .sortable {
     font: inherit;

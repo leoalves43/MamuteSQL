@@ -6,8 +6,9 @@
     entries: MenuEntry[];
     ariaLabel: string;
     align?: 'start' | 'end';
-    /** `ghost` is a borderless icon-style trigger; `button` looks like a regular button. */
-    variant?: 'ghost' | 'button';
+    /** `ghost` is a borderless icon-style trigger; `button` looks like a regular button; `hidden`
+     * shows none, for a menu opened only with `showAt`. */
+    variant?: 'ghost' | 'button' | 'hidden';
     disabled?: boolean;
     children: Snippet;
   }
@@ -139,6 +140,9 @@
 {/if}
 
 <style>
+  .trigger.hidden {
+    display: none;
+  }
   .trigger.ghost {
     border-color: transparent;
     background: none;
