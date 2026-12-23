@@ -33,6 +33,8 @@
 - docs/plans/018-master-detail.md — read when implementing spec 018 (approved)
 - docs/specs/019-sql-monitor.md — read when working on the SQL monitor (approved)
 - docs/plans/019-sql-monitor.md — read when implementing spec 019 (approved)
+- docs/{specs,plans}/020-query-builder.md — read when working on the query builder
+- docs/{specs,plans}/021-server-config.md — read when working on server settings or pg_hba.conf
 - docs/plans/012-table-triggers.md — read when implementing spec 012
 - docs/plans/009-object-actions.md — read when implementing spec 009
 - docs/plans/004-data-import.md — read when implementing spec 004

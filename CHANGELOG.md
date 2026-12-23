@@ -1,3 +1,19 @@
+# MamuteSQL 2.6.0
+
+Construtor de consultas e configuração do servidor. / Query builder and server configuration. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Construtor de consultas** (menu de um schema, **Montar consulta…**): escolha tabelas e colunas, condições, totais, ordem e limite. Tabelas ligadas por chave estrangeira se juntam sozinhas. O SQL aparece enquanto você monta e vai para o editor; nada é executado.
+  / **Query builder** (a schema's menu, **Build a query…**): pick tables and columns, conditions, totals, order and limit. Tables linked by a foreign key join by themselves. The SQL shows as you build and opens in the editor; nothing is run.
+- **Configuração do servidor** (menu Ferramentas): todos os parâmetros com descrição; alterar ou voltar ao padrão mostra o SQL antes (ALTER SYSTEM) e recarrega a configuração.
+  / **Server configuration** (Tools menu): every setting with its description; changing or resetting one shows the SQL first (ALTER SYSTEM) and reloads the configuration.
+- **pg_hba.conf** na mesma janela (PostgreSQL 10 ou mais novo para salvar): o arquivo atual é copiado ao lado, o novo é conferido pelo servidor e uma conexão é testada; se algo falhar, o anterior volta.
+  / **pg_hba.conf** in the same window (PostgreSQL 10 or newer to save): the current file is copied beside it, the new one is checked by the server and a connection is tried; if anything fails, the previous one comes back.
+
+## Correções / Fixed
+- O monitor de SQL agora mascara também senhas escritas com `$$…$$` ou com comentário antes. / The SQL monitor now also masks passwords written as `$$…$$` or after a comment.
+- **Esc e depois Tab** sai do editor mesmo quando o Esc fechou as sugestões ou desfez uma seleção. / **Esc then Tab** leaves the editor even when Esc closed the suggestions or collapsed a selection.
+
 # MamuteSQL 2.5.0
 
 Detalhes das linhas, monitor de SQL e correção do Tab. / Row details, SQL monitor and a Tab fix. Testado contra PostgreSQL 9.6 e 17.

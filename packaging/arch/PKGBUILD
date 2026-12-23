@@ -2,7 +2,7 @@
 # Packages a binary already built by CI (see .github/workflows/release.yml): the build dir must
 # contain `mamutesql`, `mamutesql.desktop`, `mamutesql.png`, LICENSE and `pgtools/`.
 pkgname=mamutesql
-pkgver=${PKGVER:-2.5.0}
+pkgver=${PKGVER:-2.6.0}
 pkgrel=1
 pkgdesc='Fast, minimal PostgreSQL client'
 arch=('x86_64')
