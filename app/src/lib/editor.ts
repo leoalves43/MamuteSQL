@@ -7,6 +7,7 @@ import type { Keybindings } from './keymap';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import type { SqlNamespace } from './sqlSchema';
+import { tabOutOfEditor } from './tabOut';
 
 export interface EditorHandle {
   /** The selection when there is one, otherwise the whole text. */
@@ -130,6 +131,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
       ],
     }),
   });
+  // On the host, so it runs after CodeMirror had its chance to use the Tab.
+  parent.addEventListener('keydown', (event) => tabOutOfEditor(event, parent.parentElement!));
   return {
     sqlToRun() {
       const { from, to } = view.state.selection.main;
