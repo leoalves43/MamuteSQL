@@ -1,6 +1,7 @@
 //! Spec 019: what the SQL monitor keeps. The driver reports every statement it sends; this module
 //! holds the shared types, the bounded buffer and the redaction of passwords. Pure: the window and
 //! the clock live elsewhere.
+use crate::lex::{skip_block_comment, skip_dollar_quote, skip_line_comment, skip_quoted};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
@@ -98,9 +99,9 @@ impl SqlRing {
     }
 }
 
-/// Replaces the string after `PASSWORD` (`CREATE ROLE … PASSWORD 'x'`, `ENCRYPTED PASSWORD E'x'`)
-/// with a mask. Text based: a password written some other way (a dollar-quoted string) is not
-/// recognised, which the spec's reconcile notes.
+/// Replaces the string after `PASSWORD` (`CREATE ROLE … PASSWORD 'x'`, `E'x'`, `$$x$$`, with
+/// comments in between) with a mask. Text based: a password passed any other way (a parameter,
+/// a string built by a function) is not recognised.
 ///
 /// ```
 /// use mamutesql_core::sql_log::mask_passwords;
@@ -128,35 +129,34 @@ pub fn mask_passwords(sql: &str) -> String {
     out
 }
 
-/// Where the quoted string that follows `at` (after spaces, and an optional `E`) starts and
-/// ends. A string never closed is masked to the end of the text, the safer way to be wrong.
+/// Where the string that follows `at` (after spaces and comments) starts and ends. A string
+/// never closed is masked to the end of the text, the safer way to be wrong.
 fn literal_after(sql: &str, at: usize) -> Option<(usize, usize)> {
-    let rest = &sql[at..];
-    let spaces = rest.len() - rest.trim_start().len();
-    if spaces == 0 {
-        return None;
-    }
-    let start = at + spaces;
-    let escaped = sql[start..].starts_with(['E', 'e']) && sql[start + 1..].starts_with('\'');
-    let open = start + usize::from(escaped);
-    if !sql[open..].starts_with('\'') {
-        return None;
-    }
-    let mut chars = sql[open + 1..].char_indices();
-    while let Some((offset, character)) = chars.next() {
-        let end = open + 1 + offset + 1;
-        match character {
-            '\\' if escaped => {
-                chars.next();
-            }
-            '\'' if sql[end..].starts_with('\'') => {
-                chars.next();
-            }
-            '\'' => return Some((start, end)),
-            _ => {}
+    let bytes = sql.as_bytes();
+    let start = skip_blank(bytes, at);
+    match bytes.get(start..)? {
+        [b'\'', ..] => Some((start, skip_quoted(bytes, start, b'\'', false))),
+        [b'E' | b'e', b'\'', ..] if start > at => {
+            Some((start, skip_quoted(bytes, start + 1, b'\'', true)))
         }
+        // `password$x$` is one identifier, so a dollar quote needs a gap before it.
+        [b'$', ..] if start > at => {
+            Some((start, skip_dollar_quote(bytes, start))).filter(|&(_, end)| end > start + 1)
+        }
+        _ => None,
     }
-    Some((start, sql.len()))
+}
+
+/// The first byte at or after `from` that is neither white space nor part of a comment.
+fn skip_blank(bytes: &[u8], mut from: usize) -> usize {
+    loop {
+        from = match bytes.get(from..) {
+            Some([space, ..]) if space.is_ascii_whitespace() => from + 1,
+            Some([b'-', b'-', ..]) => skip_line_comment(bytes, from),
+            Some([b'/', b'*', ..]) => skip_block_comment(bytes, from),
+            _ => return from,
+        };
+    }
 }
 
 #[cfg(test)]
