@@ -12,6 +12,8 @@
   import SqlMonitorDialog from './SqlMonitorDialog.svelte';
   import ErDiagramDialog from './ErDiagramDialog.svelte';
   import InstanceManager from './InstanceManager.svelte';
+  import QueryBuilderDialog from './QueryBuilderDialog.svelte';
+  import { schemaMenu } from './schemaMenu';
   import MaintenanceDialog from './MaintenanceDialog.svelte';
   import DropdownMenu from './DropdownMenu.svelte';
   import ObjectRow from './ObjectRow.svelte';
@@ -69,6 +71,8 @@
   /** The schema whose ER diagram is open. */
   let diagramOf = $state<string | null>(null);
   let showingInstance = $state(false);
+  /** The schema the query builder is working on. */
+  let buildingIn = $state<string | null>(null);
   let error = $state('');
   /** Searches still loading schemas. */
   let pending = $state(0);
@@ -260,32 +264,14 @@
     ...transferEntries(server, database),
   ]);
 
-  const schemaEntries = (schema: string): MenuEntry[] => [
-    {
-      kind: 'item',
-      id: 'backup-schema',
-      label: t('bk.backupSchema'),
-      onselect: () => askBackup(server, database, schema),
-    },
-    {
-      kind: 'item',
-      id: 'compare-schema',
-      label: t('cmp.menuSchema'),
-      onselect: () => (comparing = { schema }),
-    },
-    {
-      kind: 'item',
-      id: 'copy-tables',
-      label: t('cp.menu'),
-      onselect: () => (copyingFrom = schema),
-    },
-    {
-      kind: 'item',
-      id: 'er-diagram',
-      label: t('er.menu'),
-      onselect: () => (diagramOf = schema),
-    },
-  ];
+  const schemaEntries = (schema: string): MenuEntry[] =>
+    schemaMenu({
+      build: () => (buildingIn = schema),
+      backup: () => askBackup(server, database, schema),
+      compare: () => (comparing = { schema }),
+      copyTables: () => (copyingFrom = schema),
+      diagram: () => (diagramOf = schema),
+    });
 
   // Only from an object, schema or folder button: fields and open menus keep their keys.
   function onListKey(event: KeyboardEvent) {
@@ -370,6 +356,15 @@
     readOnly={server.read_only}
     onscript={onopenscript}
     onclose={() => (showingInstance = false)}
+  />
+{/if}
+{#if buildingIn}
+  <QueryBuilderDialog
+    {server}
+    {database}
+    schema={buildingIn}
+    onscript={onopenscript}
+    onclose={() => (buildingIn = null)}
   />
 {/if}
 {#if diagramOf}
