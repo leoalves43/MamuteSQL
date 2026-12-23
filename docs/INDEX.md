@@ -48,3 +48,5 @@
 Missing on purpose until plan approved: ARCHITECTURE.md.
 Reference repos (read-only, outside MamuteSQL): ../referencias/{beekeeper-studio,dbeaver}.
 EMS manual extracted text: ../SQL Manager for PostgreSQL/pgmanager.chm (extract with `7z x`).
+- docs/specs/022-query-builder-complete.md — read when extending the query builder (awaiting approval)
+- docs/specs/023-detail-cancel.md — read when working on detail panel queries (approved)
