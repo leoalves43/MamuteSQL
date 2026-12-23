@@ -1,3 +1,15 @@
+# MamuteSQL 2.8.0
+
+DDL completo e colunas ajustáveis. / Complete DDL and adjustable columns. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **DDL da tabela completo**: sequences, collations, dono, permissões, comentários, rules, policies, particionamento, herança e opções de armazenamento. Ficam de fora as funções, os tipos e os roles de que a tabela depende.
+  / **Complete table DDL**: sequences, collations, owner, privileges, comments, rules, policies, partitioning, inheritance and storage options. The functions, types and roles the table depends on are not included.
+- **Grade de resultados**: arraste a borda do cabeçalho para mudar a largura; o botão direito ajusta uma coluna ou todas ao texto. / **Result grid**: drag a header edge to resize; right click fits one column or all to their text.
+
+## Correções / Fixed
+- **Enter** no editor mantém o recuo da linha. / **Enter** in the editor keeps the indentation of the line.
+
 # MamuteSQL 2.7.0
 
 Construtor de consultas completo. / Complete query builder. Testado contra PostgreSQL 9.6 e 17.
