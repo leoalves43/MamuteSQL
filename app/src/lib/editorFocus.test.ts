@@ -38,3 +38,33 @@ describe('leaving the editor with the keyboard', () => {
     expect(press(host, 'Tab', 9)).toBe(true);
   });
 });
+
+describe('Enter in indented code', () => {
+  const enter = (doc: string, at = doc.length) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const nothing = () => {};
+    const handle = createEditor(host, {
+      doc,
+      keys: { run: 'F9', format: 'Mod-Shift-f' },
+      onChange: nothing,
+      onRun: nothing,
+      onFormat: nothing,
+    });
+    handle.select(at, at);
+    const init = { key: 'Enter', keyCode: 13, bubbles: true, cancelable: true };
+    host.querySelector('.cm-content')?.dispatchEvent(new KeyboardEvent('keydown', init));
+    return handle.text();
+  };
+
+  it('starts the new line at the same indentation', () => {
+    expect(enter('select a,\n    b,')).toBe('select a,\n    b,\n    ');
+    expect(enter('where x\n\t\tand y')).toBe('where x\n\t\tand y\n\t\t');
+    expect(enter('select *\n  from (\n    select 1')).toBe(
+      'select *\n  from (\n    select 1\n    ',
+    );
+  });
+
+  it('leaves an unindented line unindented', () => {
+    expect(enter('select 1')).toBe('select 1\n');
+  });
+});

@@ -1,5 +1,11 @@
 import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  insertNewlineKeepIndent,
+} from '@codemirror/commands';
 import { PostgreSQL, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -86,7 +92,13 @@ const theme = EditorView.theme(editorThemeSpec, { dark: false });
  * Tab and Shift-Tab indent and outdent. Without indentWithTab the browser moves focus out of the
  * editor, which made Tab leave the text instead of indenting it.
  */
-export const editingKeymap = [...defaultKeymap, indentWithTab, ...historyKeymap];
+export const editingKeymap = [
+  // Before the defaults: SQL has no indentation rules, so theirs sends Enter back to column 0.
+  { key: 'Enter', run: insertNewlineKeepIndent, shift: insertNewlineKeepIndent },
+  ...defaultKeymap,
+  indentWithTab,
+  ...historyKeymap,
+];
 
 const TAB_LEAVES_FOR_MS = 2000;
 
