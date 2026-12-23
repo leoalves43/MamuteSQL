@@ -1,3 +1,14 @@
+# MamuteSQL 2.7.0
+
+Construtor de consultas completo. / Complete query builder. Testado contra PostgreSQL 9.6 e 17.
+
+## Novidades / New
+- **Construtor de consultas**: views e views materializadas, tabelas de vários schemas, a mesma tabela duas vezes, junções à direita e completa, funções nas colunas, condições sobre totais, `UNION` e subconsultas (como tabela ou em condições).
+  / **Query builder**: views and materialized views, tables of several schemas, the same table twice, right and full joins, functions on columns, conditions on totals, `UNION` and subqueries (as a table or in conditions).
+
+## Correções / Fixed
+- **Painel de detalhes**: cancela no servidor as consultas que não interessam mais, usa conexão própria e não consulta nada enquanto está fechado. / **Detail panel**: cancels on the server the queries no longer needed, has its own connection and asks nothing while closed.
+
 # MamuteSQL 2.6.1
 
 ## Correções / Fixed
