@@ -64,6 +64,7 @@ export const en = {
   'km.run': 'Run query',
   'km.format': 'Format SQL',
   'km.syntax': 'Write modifiers with +, e.g. F9, Ctrl+Enter, Ctrl+Shift+F.',
+  'km.leaveEditor': 'In the editor, Tab indents. To move on with the keyboard press Esc, then Tab.',
   'km.invalidKey':
     'Invalid key "{key}" for {action}; expected modifiers then a key, like "Ctrl+Shift+F"',
   'km.sameKey': 'Run and format cannot share the key "{key}"; expected two different keys',

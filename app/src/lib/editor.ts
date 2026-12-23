@@ -87,6 +87,18 @@ const theme = EditorView.theme(editorThemeSpec, { dark: false });
  */
 export const editingKeymap = [...defaultKeymap, indentWithTab, ...historyKeymap];
 
+const TAB_LEAVES_FOR_MS = 2000;
+
+/**
+ * Esc, then Tab, leaves the editor. CodeMirror arms this itself only when nothing else used the
+ * Esc; an observer also covers the Esc that closed the suggestions or collapsed a selection.
+ */
+const escapeThenTab = EditorView.domEventObservers({
+  keydown: (event, view) => {
+    if (event.key === 'Escape') view.setTabFocusMode(TAB_LEAVES_FOR_MS);
+  },
+});
+
 const sqlLanguage = (schema: SqlNamespace = {}) => sql({ dialect: PostgreSQL, schema });
 
 export function createEditor(parent: HTMLElement, options: EditorOptions): EditorHandle {
@@ -102,6 +114,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     state: EditorState.create({
       doc: options.doc,
       extensions: [
+        escapeThenTab,
         lineNumbers(),
         history(),
         closeBrackets(),

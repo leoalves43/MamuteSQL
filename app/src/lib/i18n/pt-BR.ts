@@ -65,6 +65,7 @@ export const ptBR: Record<MessageKey, string> = {
   'km.run': 'Executar consulta',
   'km.format': 'Formatar SQL',
   'km.syntax': 'Escreva os modificadores com +, ex.: F9, Ctrl+Enter, Ctrl+Shift+F.',
+  'km.leaveEditor': 'No editor, Tab indenta. Para sair dele pelo teclado, aperte Esc e depois Tab.',
   'km.invalidKey':
     'Tecla "{key}" inválida para {action}; informe modificadores e depois a tecla, como "Ctrl+Shift+F"',
   'km.sameKey':

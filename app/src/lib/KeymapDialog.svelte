@@ -30,6 +30,7 @@
     <label>{t('km.run')} <input bind:value={draft.run} /></label>
     <label>{t('km.format')} <input bind:value={draft.format} /></label>
     <p class="muted">{t('km.syntax')}</p>
+    <p class="muted">{t('km.leaveEditor')}</p>
     {#if error}<p class="error">{error}</p>{/if}
     <div class="row">
       <button onclick={oncancel}>{t('common.cancel')}</button>
