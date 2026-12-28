@@ -1,3 +1,13 @@
+# MamuteSQL 2.8.1
+
+Várias abas de consulta e correção para SQL grande. / Several query tabs and a fix for large SQL.
+
+## Novidades / New
+- **Várias abas de consulta por banco**: botão **+ Nova consulta** ou **Ctrl+N**; duplo clique renomeia; o botão direito fecha todas de um banco. / **Several query tabs per database**: **+ New query** button or **Ctrl+N**; double click renames; right click closes all of a database.
+
+## Correções / Fixed
+- **SQL muito grande** não estoura mais o armazenamento do histórico (`QuotaExceededError`). As entradas antigas que não cabem são descartadas. / **Very large SQL** no longer overflows the history storage. Old entries that do not fit are dropped.
+
 # MamuteSQL 2.8.0
 
 DDL completo e colunas ajustáveis. / Complete DDL and adjustable columns. Testado contra PostgreSQL 9.6 e 17.
