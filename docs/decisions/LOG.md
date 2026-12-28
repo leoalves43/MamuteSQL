@@ -79,3 +79,5 @@
 2026-12-23 | Detail panel runs on its own connection; a busy one is cancelled and dropped | cancel must not reach grid queries, and a late signal must not hit the next one |
 2026-12-23 | Query builder design is recursive and the window edits one query of it at a time | UNION and subqueries reuse the same controls | spec 020 limits
 2026-12-23 | Table DDL is complete (full_ddl); duplicate, compare and copy keep the small script | those must not carry owner or privileges | table DDL header 'Not included'
+2026-12-28 | Query history is capped at 2M chars (and 200 entries); a larger single statement is not logged; history is evicted before tabs or favorites | A big IN list filled the localStorage quota (QuotaExceededError) | -
+2026-12-28 | Several query tabs per database: '+ New query' button and Ctrl+N, right-click to rename or close all of a database; one strip for all servers | Owner asked for pgManager's behaviour (manual: Query Data tabs, Ctrl+N) | -

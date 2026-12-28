@@ -21,15 +21,16 @@ export function addTab(state: TabsState, tab: QueryTab): TabsState {
   return { tabs: [...state.tabs, tab], activeId: tab.id };
 }
 
-/** The first query tab already open on `database` of `serverId`, so the tree can focus it instead of duplicating. */
+/** The query tab to focus for a click on the tree: the active one if it is of `database`, else the first. */
 export function findTabFor(
   state: TabsState,
   serverId: string,
   database: string,
 ): QueryTab | undefined {
-  return state.tabs.find(
+  const open = state.tabs.filter(
     (tab) => !tab.table && tab.serverId === serverId && tab.database === database,
   );
+  return open.find((tab) => tab.id === state.activeId) ?? open[0];
 }
 
 /** The window already open on this table, so it is focused instead of duplicated. */
@@ -79,10 +80,28 @@ export function setSql(state: TabsState, id: string, sql: string): TabsState {
   return { ...state, tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, sql } : tab)) };
 }
 
-/** "Geo Producao", then "Geo Producao 2", ... so tabs of one database stay distinguishable. */
+/** "Geo Producao", then "Geo Producao 2", ...: the first one free, so two tabs never share a name. */
 export function nextTitle(state: TabsState, base: string): string {
-  const used = state.tabs.filter((tab) => tab.title === base || tab.title.startsWith(`${base} `));
-  return used.length === 0 ? base : `${base} ${used.length + 1}`;
+  const used = new Set(state.tabs.map((tab) => tab.title));
+  if (!used.has(base)) return base;
+  let number = 2;
+  while (used.has(`${base} ${number}`)) number++;
+  return `${base} ${number}`;
+}
+
+/** A blank name keeps the old one. */
+export function renameTab(state: TabsState, id: string, title: string): TabsState {
+  const name = title.trim();
+  if (!name) return state;
+  const tabs = state.tabs.map((tab) => (tab.id === id ? { ...tab, title: name } : tab));
+  return { ...state, tabs };
+}
+
+/** The query tabs of the same database as `of`, itself included; table windows are not queries. */
+export function queryTabIds(state: TabsState, of: QueryTab): string[] {
+  return state.tabs
+    .filter((tab) => !tab.table && tab.serverId === of.serverId && tab.database === of.database)
+    .map((tab) => tab.id);
 }
 
 export function serializeTabs(state: TabsState): string {

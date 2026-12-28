@@ -8,6 +8,8 @@ import {
   emptyTabs,
   moveTab,
   nextTitle,
+  queryTabIds,
+  renameTab,
   serializeTabs,
   setSql,
   type QueryTab,
@@ -97,5 +99,30 @@ describe('table windows', () => {
     expect(findTableTab(state, 's', 'd', 'geo', 'other')).toBeUndefined();
     expect(findTabFor(state, 's', 'd')?.id).toBe('q');
     expect(deserializeTabs(serializeTabs(state)).tabs).toEqual([query]);
+  });
+});
+
+describe('several queries per database', () => {
+  it('keeps the active query on a tree click, else takes the first of that database', () => {
+    const state = strip('a', 'b');
+    expect(findTabFor(state, 's', 'd')?.id).toBe('b');
+    const elsewhere = addTab(state, { ...tab('o'), database: 'other' });
+    expect(findTabFor(elsewhere, 's', 'd')?.id).toBe('a');
+  });
+  it('names a new tab with the first free number', () => {
+    const state = strip('Geo', 'Geo 3');
+    expect(nextTitle(state, 'Geo')).toBe('Geo 2');
+    expect(nextTitle(closeTab(state, 'Geo'), 'Geo')).toBe('Geo');
+  });
+  it('renames, keeping the old name when the new one is blank', () => {
+    const state = strip('a');
+    expect(renameTab(state, 'a', '  Lotes ').tabs[0]?.title).toBe('Lotes');
+    expect(renameTab(state, 'a', '   ')).toBe(state);
+  });
+  it('lists the query tabs of one database, without table windows or other databases', () => {
+    let state = strip('a', 'b');
+    state = addTab(state, { ...tab('t'), table: { schema: 'public', name: 'x' } });
+    state = addTab(state, { ...tab('o'), database: 'other' });
+    expect(queryTabIds(state, tab('a'))).toEqual(['a', 'b']);
   });
 });

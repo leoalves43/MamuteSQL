@@ -3,7 +3,7 @@
   import MenuBar from './lib/MenuBar.svelte';
   import AboutDialog from './lib/AboutDialog.svelte';
   import Splash from './lib/Splash.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { api } from './lib/api';
   import ConnectionDialog from './lib/ConnectionDialog.svelte';
   import KeymapDialog from './lib/KeymapDialog.svelte';
@@ -15,6 +15,7 @@
     loadBook,
     removeFavorite,
     saveBook,
+    storeOverLog,
     type LogEntry,
     type QueryBook,
   } from './lib/queryLog';
@@ -34,6 +35,8 @@
   import SidebarResizer from './lib/SidebarResizer.svelte';
   import { loadWidth } from './lib/sidebarWidth';
   import TabBar from './lib/TabBar.svelte';
+  import { asksNewQuery } from './lib/newTabShortcut';
+  import type { QueryTab as QueryTabState } from './lib/tabs';
   import TableTab from './lib/TableTab.svelte';
   import ConfirmDialog from './lib/ConfirmDialog.svelte';
   import UpdateDialog from './lib/UpdateDialog.svelte';
@@ -49,6 +52,8 @@
     deserializeTabs,
     moveTab,
     nextTitle,
+    queryTabIds,
+    renameTab,
     serializeTabs,
     setSql,
     emptyTabs,
@@ -92,9 +97,17 @@
   let book = $state<QueryBook>(loadBook(localStorage));
   let historyOpen = $state(false);
 
+  let favoritesUnsaved = $state(false);
+  let tabsUnsaved = $state(false);
+  // Frees the space a history saved by an older version may still take.
+  saveBook(
+    localStorage,
+    untrack(() => book),
+  );
+
   function updateBook(next: QueryBook) {
     book = next;
-    saveBook(localStorage, next);
+    favoritesUnsaved = !saveBook(localStorage, next);
   }
 
   const logRun = (entry: LogEntry) => updateBook(appendLog(book, entry));
@@ -117,6 +130,35 @@
       if (database) return openTab(server, database, title, sql);
     }
     if (selected) openTab(selected.server, selected.database, title, sql);
+  }
+
+  function databaseOf(tab: QueryTabState) {
+    const server = serverOfTab(tab);
+    const database = server?.databases.find((entry) => entry.name === tab.database);
+    return server && database ? { server, database } : null;
+  }
+
+  function originOf(tab: QueryTabState) {
+    const server = serverOfTab(tab);
+    return server ? `${serverLabel(server)} / ${tab.database}` : tab.database;
+  }
+
+  function newQuery(from = tabsState.tabs.find((tab) => tab.id === tabsState.activeId)) {
+    const target = (from && databaseOf(from)) ?? selected;
+    if (target) openTab(target.server, target.database);
+  }
+
+  function onShortcut(event: KeyboardEvent) {
+    if (!asksNewQuery(event) || document.querySelector('[aria-modal="true"]')) return;
+    event.preventDefault();
+    newQuery();
+  }
+
+  let closingAll = $state<string[] | null>(null);
+
+  async function closeMany(ids: string[]) {
+    closingAll = null;
+    if (await unsaved.confirm(ids)) tabsState = ids.reduce(closeTab, tabsState);
   }
 
   function openTab(server: ServerEntry, database: DatabaseEntry, title?: string, sql = '') {
@@ -153,7 +195,13 @@
 
   $effect(() => {
     const snapshot = serializeTabs($state.snapshot(tabsState));
-    if (tabsLoaded) localStorage.setItem(TABS_KEY, snapshot);
+    if (!tabsLoaded) return;
+    tabsUnsaved = !storeOverLog(
+      localStorage,
+      TABS_KEY,
+      snapshot,
+      untrack(() => book),
+    );
   });
 
   const newServer = () => (editing = { form: emptyForm(crypto.randomUUID()), isSaved: false });
@@ -187,6 +235,8 @@
   let sidebarWidth = $state(loadWidth(localStorage, window.innerWidth));
 </script>
 
+<svelte:window onkeydown={onShortcut} />
+
 <div class="window">
   <MenuBar
     onnewserver={newServer}
@@ -214,6 +264,8 @@
           </span>
         </header>
         {#if loadError}<p class="error">{loadError}</p>{/if}
+        {#if tabsUnsaved}<p class="error" role="alert">{t('app.tabsUnsaved')}</p>{/if}
+        {#if favoritesUnsaved}<p class="error" role="alert">{t('app.favoritesUnsaved')}</p>{/if}
         <ServerTree
           {servers}
           selectedKey={selected ? `${selected.server.id}/${selected.database.name}` : null}
@@ -254,6 +306,10 @@
           onactivate={(id) => (tabsState = activateTab(tabsState, id))}
           onclose={close}
           onmove={(id, index) => (tabsState = moveTab(tabsState, id, index))}
+          {originOf}
+          onnew={newQuery}
+          onrename={(id, title) => (tabsState = renameTab(tabsState, id, title))}
+          oncloseall={(of) => (closingAll = queryTabIds(tabsState, of))}
         />
         <div class="panes">
           {#each tabsState.tabs as tab (tab.id)}
@@ -266,9 +322,8 @@
                 active={tab.id === tabsState.activeId}
                 {unsaved}
                 onopentable={(schema, name, condition) => {
-                  const server = serverOfTab(tab);
-                  const database = server?.databases.find((entry) => entry.name === tab.database);
-                  if (server && database) openTable(server, database, schema, name, condition);
+                  const target = databaseOf(tab);
+                  if (target) openTable(target.server, target.database, schema, name, condition);
                 }}
               />
             {:else}
@@ -301,6 +356,15 @@
     confirmLabel={t('unsaved.discard')}
     onconfirm={() => unsaved.question?.answer(true)}
     oncancel={() => unsaved.question?.answer(false)}
+  />
+{/if}
+{#if closingAll}
+  <ConfirmDialog
+    title={t('tab.closeAll')}
+    lines={[t('tab.closeAllLine', { count: closingAll.length })]}
+    confirmLabel={t('common.close')}
+    onconfirm={() => void closeMany(closingAll ?? [])}
+    oncancel={() => (closingAll = null)}
   />
 {/if}
 {#if historyOpen}
